@@ -413,7 +413,7 @@ def hardware_preflight() -> dict[str, str]:
 
     cuda = False
     try:
-        import torch
+        import torch  # type: ignore[import-not-found]
 
         cuda = bool(torch.cuda.is_available())
     except ImportError:
