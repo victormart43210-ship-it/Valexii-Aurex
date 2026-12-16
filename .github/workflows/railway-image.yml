@@ -9,8 +9,18 @@ on:
       - workstation/**
       - .github/workflows/railway-image.yml
   workflow_dispatch:
+    inputs:
+      mirror_base:
+        description: 'Bootstrap approved Python base image into GHCR (no deployment)'
+        type: boolean
+        default: false
+      upstream_digest:
+        description: 'Reviewed python:3.12-slim source digest (sha256:...)'
+        type: string
+        required: false
 jobs:
   docker-build-and-smoke:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.mirror_base }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -35,3 +45,60 @@ jobs:
           docker exec aurex-ci python -c 'from aurex.database import DEFAULT_DB_PATH, get_db; assert DEFAULT_DB_PATH == "/data/aurex_jobs.db"; c=get_db(); c.execute("select 1"); c.close()'
           test -f ci-db/aurex_jobs.db
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/v1/jobs)" = 401
+
+  mirror-python-base:
+    # Only an explicit operator dispatch can write packages. No PR package writes.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mirror_base }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Install registry copy utility
+        run: |
+          set -euo pipefail
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
+          skopeo --version
+      - name: Copy reviewed upstream digest and verify GHCR manifest
+        env:
+          UPSTREAM_DIGEST: ${{ inputs.upstream_digest }}
+          REGISTRY_OWNER: ${{ github.repository_owner }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$UPSTREAM_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+            echo "::error::A reviewed immutable upstream digest is required."
+            exit 1
+          }
+          owner="${REGISTRY_OWNER,,}"
+          [[ "$owner" =~ ^[a-z0-9][a-z0-9-]*$ ]]
+          auth_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$auth_dir"' EXIT
+          auth_file="$auth_dir/auth.json"
+          printf '%s' "$GHCR_TOKEN" | skopeo login --authfile "$auth_file" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          if [[ -n "$DOCKERHUB_USERNAME" || -n "$DOCKERHUB_TOKEN" ]]; then
+            [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]] || {
+              echo "::error::Configure both upstream registry credential fields or neither."
+              exit 1
+            }
+            printf '%s' "$DOCKERHUB_TOKEN" | skopeo login --authfile "$auth_file" --username "$DOCKERHUB_USERNAME" --password-stdin docker.io
+          fi
+          source="docker://docker.io/library/python@$UPSTREAM_DIGEST"
+          destination="ghcr.io/$owner/base-python"
+          tag="sha-${UPSTREAM_DIGEST#sha256:}"
+          observed="$(skopeo inspect --authfile "$auth_file" --raw "$source" | sha256sum | cut -d' ' -f1)"
+          [[ "sha256:$observed" == "$UPSTREAM_DIGEST" ]]
+          skopeo copy --authfile "$auth_file" --all --preserve-digests --digestfile "$auth_dir/digest" "$source" "docker://$destination:$tag"
+          actual="$(cat "$auth_dir/digest")"
+          [[ "$actual" == "$UPSTREAM_DIGEST" ]]
+          remote="$(skopeo inspect --authfile "$auth_file" --raw "docker://$destination@$actual" | sha256sum | cut -d' ' -f1)"
+          [[ "sha256:$remote" == "$actual" ]]
+          printf 'Verified mirrored base: %s@%s\n' "$destination" "$actual" >> "$GITHUB_STEP_SUMMARY"
+          printf 'MIRROR_DIGEST=%s@%s\n' "$destination" "$actual"
