@@ -9,6 +9,7 @@ import json
 import sqlite3
 import time
 import uuid
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,8 +34,10 @@ class WorkflowEngine:
             conn.execute('''CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY AUTOINCREMENT,
                 job_id TEXT NOT NULL, action TEXT NOT NULL, data_json TEXT NOT NULL, at REAL NOT NULL)''')
 
+    @contextmanager
     def _db(self):
-        return sqlite3.connect(self.db_path)
+        with closing(sqlite3.connect(self.db_path)) as conn, conn:
+            yield conn
 
     def submit(self, request: JobRequest) -> str:
         if request.kind not in ALLOWED_KINDS:
@@ -58,7 +61,7 @@ class WorkflowEngine:
                      (job_id, action, json.dumps(data, sort_keys=True), time.time()))
 
     def approve(self, job_id: str, *, human_approval: bool):
-        if not human_approval:
+        if human_approval is not True:
             raise PermissionError('explicit human approval required')
         with self._db() as conn:
             changed = conn.execute("UPDATE jobs SET state='APPROVED',updated_at=? WHERE id=? AND state='PENDING_APPROVAL'",
@@ -90,6 +93,10 @@ class WorkflowEngine:
                 result = execute_local_model(payload=payload, approved=True)
             else:
                 result = self._local_evaluation(kind, payload)
+            if not isinstance(result, dict):
+                raise TypeError('workflow result must be an object')
+            serialized = json.dumps(result, sort_keys=True, allow_nan=False)
+            digest = hashlib.sha256(serialized.encode()).hexdigest()
         except Exception as exc:
             with self._db() as conn:
                 changed = conn.execute(
@@ -101,8 +108,6 @@ class WorkflowEngine:
                 self._event(conn, job_id, 'FAILED', {'error_type': type(exc).__name__})
             raise
 
-        serialized = json.dumps(result, sort_keys=True, allow_nan=False)
-        digest = hashlib.sha256(serialized.encode()).hexdigest()
         with self._db() as conn:
             changed = conn.execute(
                 "UPDATE jobs SET state='COMPLETED',result_json=?,updated_at=? WHERE id=? AND state='RUNNING'",
