@@ -106,6 +106,8 @@ function App(){
  const f=FIXTURES[sector];
  const counts=report?.counts||{jobs:f.jobs.length,invoices:f.invoices.length,findings:"—"};
  const records=f.jobs.length+f.invoices.length+f.payments.length+f.rates.length+f.evidence.length;
+ const reviewed=report?report.findings.filter(item=>item.disposition!=="NOT_REVIEWED").length:0;
+ const unreviewed=report?report.findings.length-reviewed:null;
  const changeSector=x=>{setSector(x);setReport(null);};
  const setDisposition=(id,value)=>{
    if(!report)return;
@@ -152,6 +154,11 @@ function App(){
      <button type="button" aria-pressed={sector==="oilfield"} onClick={()=>changeSector("oilfield")}>Oilfield Operations</button>
    </div></div><span className="shad-powered">AUREX/OX · SOURCE-BASED REVIEW MODEL</span></div>
    <div className="shad-backend-status" role="status" aria-live="polite"><div><strong>AUREX/OX STAGING CONNECTION</strong><span>{backendStatus}</span><small>Read-only backend health check · Audit runtime NOT CONNECTED · No customer data sent · Authority NONE{backendCheckedAt?" · Checked "+backendCheckedAt:""}</small></div><Button variant="subtle" onClick={checkBackend} disabled={backendStatus==="CHECKING"}>CHECK CONNECTION ↻</Button></div>
+   <dl className="shad-command-summary" aria-label="Current workspace summary" aria-live="polite">
+    <div><dt>NOW · DATA SCOPE</dt><dd>{f.title}</dd><small>Fictional example only · {records} source records</small></div>
+    <div><dt>CHANGED · REVIEW QUEUE</dt><dd>{report?unreviewed+" not reviewed":"Awaiting example check"}</dd><small>{report?reviewed+" of "+report.findings.length+" dispositions recorded in this session":"No reconciliation has been run in this session"}</small></div>
+    <div><dt>NEXT · AUTHORITY</dt><dd>{!report?"Run fictional check":unreviewed?"Inspect evidence":"Review dispositions"}</dd><small>Human review required · financial authority NONE</small></div>
+   </dl>
    <div className="shad-stats-grid">
      <Stat label="Source records" value={String(records)} foot="Fictional indexed records" tone="cyan"/>
      <Stat label="Candidate exceptions" value={String(counts.findings)} foot="Review required, not findings of noncompliance"/>
