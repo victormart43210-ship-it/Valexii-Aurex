@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from tools import rea_capability_router as router
+# The checkout-only tools directory is not installed as a Python package.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools import rea_capability_router as router  # noqa: E402
 
 
 def test_catalog_covers_staged_projects() -> None:
