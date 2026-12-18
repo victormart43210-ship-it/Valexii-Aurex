@@ -5,9 +5,9 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import json
 import os
 import stat
-import json
 from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
