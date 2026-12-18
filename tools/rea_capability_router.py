@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import hashlib
+import os
+import stat
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -43,11 +47,40 @@ def plan(operation: str) -> RoutePlan:
     return {
         "operation": operation,
         "candidates": list(OPERATIONS[operation]),
-        "builtin": "git-three-way" if operation == "compare-source" else None,
+        "builtin": {"compare-source": "git-three-way", "analyze-source": "python-ast"}.get(operation),
         "candidate_status": "NOT_QUALIFIED",
         "qualification": "HOLD",
         "authority": "NONE",
     }
+
+
+def inventory(path: Path) -> dict[str, object]:
+    """Inspect one authorized local Python file without importing it."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK) if not path.is_symlink() else -1
+    if fd == -1:
+        raise ValueError("expected regular file")
+    with os.fdopen(fd, "rb") as source:
+        if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+            raise ValueError("expected regular file")
+        raw = source.read(262145)
+    if len(raw) > 262144:
+        raise ValueError("source size exceeds limit")
+    tree = ast.parse(raw)
+    imports: set[str] = set()
+    classes: set[str] = set()
+    functions: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imports.add("." * node.level + (node.module or ""))
+        elif isinstance(node, ast.ClassDef):
+            classes.add(node.name)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            functions.add(node.name)
+    return {**plan("analyze-source"), "sha256": hashlib.sha256(raw).hexdigest(),
+            "imports": sorted(imports), "classes": sorted(classes),
+            "functions": sorted(functions)}
 
 
 def main() -> None:
@@ -59,9 +92,13 @@ def main() -> None:
     comparator.add_argument("repo", type=Path)
     comparator.add_argument("main_sha")
     comparator.add_argument("candidate_sha")
+    scanner = commands.add_parser("inventory", help="inspect one local Python source file")
+    scanner.add_argument("source", type=Path)
     args = parser.parse_args()
     if args.command == "plan":
         output: dict[str, object] = dict(plan(args.operation))
+    elif args.command == "inventory":
+        output = inventory(args.source)
     else:
         output = dict(plan("compare-source"))
         output["comparison"] = rea_tree_compare.compare(args.repo, args.main_sha, args.candidate_sha)
