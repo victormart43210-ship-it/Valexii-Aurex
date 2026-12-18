@@ -1,10 +1,12 @@
-import sys
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from rea_tree_compare import classify, compare  # noqa: E402
+
 
 class TreeTests(unittest.TestCase):
     def test_candidate_change(self):
@@ -26,15 +28,21 @@ class TreeTests(unittest.TestCase):
                 return subprocess.check_output(['git', '-C', str(repo), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args], text=True).strip()
             run('init', '-q')
             (repo / 'a.py').write_text('x=1')
-            run('add', 'a.py'); run('commit', '-qm', 'base')
+            run('add', 'a.py')
+            run('commit', '-qm', 'base')
             base = run('rev-parse', 'HEAD')
             (repo / 'a.py').write_text('x=2')
-            run('commit', '-qam', 'main'); main = run('rev-parse', 'HEAD')
+            run('commit', '-qam', 'main')
+            main = run('rev-parse', 'HEAD')
             run('checkout', '-q', '--detach', base)
             (repo / 'a.py').write_text('x=3')
-            run('commit', '-qam', 'candidate'); candidate = run('rev-parse', 'HEAD')
+            run('commit', '-qam', 'candidate')
+            candidate = run('rev-parse', 'HEAD')
             result = compare(repo, main, candidate)
             self.assertEqual(result['base'], base)
             self.assertEqual(result['rows'][0]['status'], 'DIVERGENT_REVIEW')
             self.assertEqual(result['qualification'], 'HOLD')
-if __name__=='__main__': unittest.main()
+
+
+if __name__ == '__main__':
+    unittest.main()
