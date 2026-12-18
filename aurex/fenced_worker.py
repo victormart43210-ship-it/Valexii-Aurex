@@ -25,12 +25,41 @@ def _ensure_generation(conn: sqlite3.Connection) -> None:
 
 
 def claim_job(db_path: str, job_id: str, worker_id: str, ttl_seconds: int = 60) -> dict[str, Any] | None:
-    if not worker_id or not 1 <= ttl_seconds <= 3600:
+    return _claim(db_path, job_id, worker_id, ttl_seconds, next_regression=False)
+
+
+def claim_next_regression_job(
+    db_path: str, worker_id: str, ttl_seconds: int = 60,
+) -> dict[str, Any] | None:
+    """Claim the oldest queued zero-budget regression job using the existing lease fence.
+
+    Internal primitive for an already authorized worker; not an authentication
+    boundary or permission to execute an effect. No automatic retry of expired jobs.
+    """
+    return _claim(db_path, None, worker_id, ttl_seconds, next_regression=True)
+
+
+def _claim(
+    db_path: str, job_id: str | None, worker_id: str, ttl_seconds: int,
+    *, next_regression: bool,
+) -> dict[str, Any] | None:
+    if (not isinstance(worker_id, str) or not worker_id.strip()
+            or type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 3600):
         raise ValueError("Invalid worker or lease TTL")
     conn = get_db(db_path)
     try:
         conn.execute("BEGIN IMMEDIATE")
         _ensure_generation(conn)
+        if next_regression:
+            selected = conn.execute(
+                """SELECT id FROM jobs WHERE state='queued'
+                   AND kind='regression_scan' AND reservation_usd=0
+                   ORDER BY created_at, id LIMIT 1"""
+            ).fetchone()
+            if selected is None:
+                conn.commit()
+                return None
+            job_id = str(selected["id"])
         now = _now()
         token = secrets.token_hex(24)
         cur = conn.execute(
