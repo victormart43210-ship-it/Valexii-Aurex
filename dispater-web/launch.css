@@ -513,3 +513,88 @@ main::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 .dispater-quickbar>a:nth-of-type(4) strong{color:#b4e3b9}
 .dispater-quickbar>a:nth-of-type(4):hover{border-color:#69a889}
 .shad-topline .shad-badge.cyan{box-shadow:0 0 0 1px #69a88930}
+
+
+/* UAE-inspired command workspace: architectural geometry, sandstone gold,
+   midnight glass and mineral-green status accents. Dashboard only.
+   No simulated telemetry, no animation or changes to audit authority. */
+.shad-shell{
+ --uae-bg:#091218;--uae-panel:#112229;--uae-line:#3e4b49;
+ --uae-gold:#dfbf86;--uae-text:#f4f1e9;--uae-muted:#b9c9ca;--uae-teal:#91dec7;
+ color-scheme:dark;background:var(--uae-bg);border:1px solid #84704f;
+ border-radius:16px;box-shadow:0 24px 64px #0006;
+}
+.shad-shell .shad-sidebar{
+ background:linear-gradient(165deg,#172629,#0a141a 65%);
+ border-color:var(--uae-line);
+}
+.shad-shell .shad-main{
+ background:radial-gradient(ellipse at 96% 0%,#b4934c13,transparent 40%),
+ linear-gradient(155deg,#111f25,#09151b 60%);
+}
+.shad-shell .shad-side-brand{color:var(--uae-gold)}
+.shad-shell .shad-side-section,.shad-shell .shad-breadcrumb{color:var(--uae-gold);letter-spacing:.13em}
+.shad-shell .shad-side-link{color:var(--uae-muted);min-height:44px}
+.shad-shell .shad-side-link.selected{
+ color:var(--uae-text);background:#25332e;border-color:#aa9163;
+ box-shadow:inset 3px 0 var(--uae-gold);
+}
+.shad-shell .shad-topline{border-color:var(--uae-line);align-items:flex-start;flex-wrap:wrap}
+.shad-shell .shad-topline h3,.shad-shell .shad-pane-header h4{color:var(--uae-text)}
+.shad-shell .shad-topline h3{font-family:inherit;font-weight:650;letter-spacing:-.035em}
+.shad-shell .shad-card{
+ background:linear-gradient(150deg,#17292e,#101e24);
+ border-color:var(--uae-line);border-radius:11px;box-shadow:inset 0 1px #ffffff09;
+}
+.shad-shell .shad-card:hover{border-color:#aa9163}
+.shad-shell .shad-stat{position:relative;min-height:128px;border-top:2px solid #b49a6b;padding:clamp(12px,1.5vw,20px)}
+.shad-shell .shad-stat-label,.shad-shell .shad-stat-foot,.shad-shell .shad-toolbar-left>span,
+.shad-shell .shad-powered,.shad-shell .shad-caption,.shad-shell .shad-card p,
+.shad-shell .shad-pane-header p{color:var(--uae-muted)}
+.shad-shell .shad-stat-value{color:var(--uae-text);font-variant-numeric:tabular-nums}
+.shad-shell .shad-stat-value.cyan{color:var(--uae-teal)}
+.shad-shell .shad-stat-label>span{color:var(--uae-gold)}
+.shad-shell .shad-button{min-height:44px;white-space:normal;border-color:#8d7952;font-size:11px}
+.shad-shell .shad-button.primary{background:var(--uae-gold);color:#18201d;border-color:var(--uae-gold)}
+.shad-shell .shad-button.subtle{background:#18292e;color:var(--uae-text)}
+.shad-shell .shad-toggle button{min-height:44px;color:var(--uae-muted)}
+.shad-shell .shad-toggle button[aria-pressed=true]{background:#24443b;color:#e2fff2;box-shadow:inset 0 2px var(--uae-teal)}
+.shad-shell .shad-tab-list{border-color:var(--uae-line)}
+.shad-shell .shad-tab-list button{color:var(--uae-muted)}
+.shad-shell .shad-tab-list button[data-state=active]{color:var(--uae-gold);border-bottom-color:var(--uae-gold)}
+.shad-shell .shad-backend-status{
+ border-color:#54675c;background:linear-gradient(110deg,#192d2b,#132229);
+}
+.shad-shell .shad-backend-status strong{color:var(--uae-teal)}
+.shad-shell .shad-backend-status small{color:var(--uae-muted)}
+.shad-shell .shad-table th{background:#1d302f;color:var(--uae-gold);border-color:var(--uae-line)}
+.shad-shell .shad-table td{color:var(--uae-muted);border-color:var(--uae-line);font-size:12px}
+.shad-shell .shad-table td small{color:var(--uae-muted);font-size:11px}
+.shad-shell .shad-table tr:hover td{background:#a2b49d0b}
+.shad-shell .shad-table select{min-height:44px;background:#14272c;border-color:#8d7952;color:var(--uae-text)}
+.shad-shell .shad-table-key,.shad-shell .shad-card-title{color:var(--uae-text)}
+.shad-shell .shad-bar-track{background:#293b3c}
+.shad-shell .shad-bar-fill{background:linear-gradient(90deg,#74988b,var(--uae-teal))}
+.shad-shell .shad-bar-fill.bar-1,.shad-shell .shad-bar-fill.bar-3{background:linear-gradient(90deg,#9c845a,var(--uae-gold))}
+.shad-shell .shad-guide-panel{background:#122229;border-color:#ad9160;box-shadow:0 32px 90px #000b}
+.shad-shell .shad-guide-backdrop{backdrop-filter:none}
+.shad-shell :is(button,select,a):focus-visible{outline:3px solid #f6d69b;outline-offset:3px}
+.shad-shell .shad-command-summary{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;
+ background:var(--uae-line);border:1px solid var(--uae-line);border-radius:10px;overflow:hidden;margin:18px 0;
+}
+.shad-shell .shad-command-summary>div{padding:14px;background:#14262a;min-width:0}
+.shad-shell .shad-command-summary dt{color:var(--uae-gold);font-size:10px;letter-spacing:.1em;font-weight:700}
+.shad-shell .shad-command-summary dd{margin:7px 0 0;color:var(--uae-text);font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.shad-shell .shad-command-summary small{display:block;margin-top:5px;color:var(--uae-muted);font-size:11px;line-height:1.4}
+@media(max-width:760px){
+ .shad-shell .shad-command-summary{grid-template-columns:1fr}
+ .shad-shell .shad-topline-right{width:100%;align-items:center}
+ .shad-shell .shad-actions{flex-wrap:wrap}
+ .shad-shell .shad-stat{min-height:116px}
+ .shad-shell .shad-stat-foot{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ .shad-shell *, .shad-shell *::before,.shad-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .shad-shell .shad-button:hover:not(:disabled){transform:none}
+}
