@@ -27,8 +27,12 @@ def prepare_data_dir() -> None:
             except OSError:
                 continue
             try:
-                mode = os.fstat(entry_fd).st_mode
-                if stat.S_ISREG(mode) or stat.S_ISDIR(mode):
+                entry = os.fstat(entry_fd)
+                # A regular file may alias an inode outside the data directory.
+                # Do not change ownership of multiply linked files.
+                if stat.S_ISREG(entry.st_mode) and entry.st_nlink != 1:
+                    continue
+                if stat.S_ISREG(entry.st_mode) or stat.S_ISDIR(entry.st_mode):
                     os.fchown(entry_fd, SERVICE_UID, SERVICE_GID)
             except OSError:
                 continue
