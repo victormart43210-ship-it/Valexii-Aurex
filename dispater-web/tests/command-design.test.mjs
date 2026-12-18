@@ -80,3 +80,18 @@ test("AI is presented as source-linked assistance, never autonomous audit author
  assert.ok(html.includes("DOT / FMCSA readiness where applicable"));
  assert.ok(html.includes("fictional records") || html.includes("fictional"));
 });
+
+
+test("UAE workspace presentation preserves fictional-data and authority boundaries",async()=>{
+ const jsx=await read("audit-dashboard.jsx");
+ const css=await read("launch.css");
+ assert.ok(jsx.includes('aria-label="Current workspace summary" aria-live="polite"'));
+ assert.ok(jsx.includes('report.findings.filter(item=>item.disposition!=="NOT_REVIEWED").length'));
+ assert.ok(jsx.includes('report.findings.length-reviewed'));
+ assert.ok(jsx.includes('Awaiting example check'));
+ assert.ok(jsx.includes('Human review required · financial authority NONE'));
+ assert.ok(jsx.includes('Fictional example only'));
+ assert.ok(css.includes('.shad-shell .shad-command-summary'));
+ assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
+ assert.ok(css.includes('.shad-shell :is(button,select,a):focus-visible'));
+});
