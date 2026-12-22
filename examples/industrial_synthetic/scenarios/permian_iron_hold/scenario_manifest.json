@@ -1,0 +1,32 @@
+{
+  "schema": "valexii.sax_os.scenario_manifest.v1",
+  "scenario_id": "permian_iron_hold",
+  "title": "Permian Iron & CMMS Downtime Hold",
+  "product": "DISPATER",
+  "lens": "dispater",
+  "default_dataset": "mesa_october",
+  "recommended_stage": "HOLD_QUARANTINE",
+  "recommended_plane": "XY",
+  "as_of_date": "2026-10-31",
+  "synthetic_only": true,
+  "expected_cues": [
+    "EXPIRED_HOLD",
+    "MISSING_EVIDENCE_HOLD",
+    "EXPIRING_SOON_ADVISORY",
+    "CMMS_DOWNTIME_OVERLAP"
+  ],
+  "csv_files": [
+    {
+      "contract_kind": "maintenance_iron_dot",
+      "filename": "maintenance_iron_dot.csv"
+    },
+    {
+      "contract_kind": "employee_certifications",
+      "filename": "employee_certifications.csv"
+    },
+    {
+      "contract_kind": "adp_timecards",
+      "filename": "adp_timecards.csv"
+    }
+  ]
+}

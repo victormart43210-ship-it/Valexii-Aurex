@@ -1,0 +1,5 @@
+employee_id,employee_name,job_id,work_date,regular_hours,overtime_hours,pay_rate_usd,role,ssn,notes
+00412,Caleb Vance,FT-5101,2026-10-01,10.00,2.00,65.00,Wireline operator,123-45-6789,SYNTHETIC_DEMO clean leading-zero baseline row
+4.12E+02,Taylor Quinn,FT-5105,2026-10-04,8.00,0.00,62.00,Field hand,234-56-7890,SYNTHETIC_DEMO scientific notation ID triggers quarantine
+00901,Jordan Reyes,FT-5104,2026-10-03,8.00,1.00,65.125,Field hand,345-67-8901,SYNTHETIC_DEMO sub-cent rate triggers SUB_CENT_PRECISION_REJECTED
+00088,Devon Brooks,FT-5103,2026-10-02,8.00,0.00,58.50,=CMD|' /C calc'!A0,456-78-9012,SYNTHETIC_DEMO inline PII 123-45-6789 and formula prefix neutralized

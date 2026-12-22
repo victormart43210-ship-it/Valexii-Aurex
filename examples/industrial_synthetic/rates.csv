@@ -1,0 +1,2 @@
+rates,rate_id,customer_id,service_code,start,end,amount,tenant_id,currency
+SYNTHETIC,R-4,C-3,HAUL,2026-01-01,2026-12-31,100.00,synthetic-yard,USD

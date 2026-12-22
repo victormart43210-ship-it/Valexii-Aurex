@@ -1,0 +1,29 @@
+{
+  "schema": "valexii.sax_os.scenario_manifest.v1",
+  "scenario_id": "hostile_intake_quarantine",
+  "title": "Hostile Intake & Quarantine Boundary",
+  "product": "DISPATER",
+  "lens": "dispater",
+  "default_dataset": "mesa_october",
+  "recommended_stage": "HOLD_QUARANTINE",
+  "recommended_plane": "XY",
+  "as_of_date": "2026-10-31",
+  "synthetic_only": true,
+  "expected_cues": [
+    "FROZEN_CONTRACT_HOLD",
+    "SCIENTIFIC_NOTATION_ID_HOLD",
+    "SUB_CENT_PRECISION_REJECTED",
+    "PII_FIELD_BLOCKED",
+    "FORMULA_INJECTION_NEUTRALIZED"
+  ],
+  "csv_files": [
+    {
+      "contract_kind": "adp_timecards",
+      "filename": "adp_timecards_hostile.csv"
+    },
+    {
+      "contract_kind": "gl_ap_ar",
+      "filename": "gl_ap_ar_broken_contract.csv"
+    }
+  ]
+}

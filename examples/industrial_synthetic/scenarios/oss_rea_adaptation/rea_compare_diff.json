@@ -1,0 +1,74 @@
+{
+  "schema": "rea.compare_diff.v1",
+  "compare_id": "cmp-oss-rea-adaptation-v1",
+  "baseline_bundle": "valexii-local-baseline-v1",
+  "candidate_bundle": "oss-rea-external-candidate-v1",
+  "baseline_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "candidate_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "license_governance": {
+    "declared_license": "MIT",
+    "self_certified_license": true,
+    "license_verified_by_spdx_or_human": false,
+    "verdict": "HOLD_LICENSE_REVIEW",
+    "reason": "Self-certified OSS license rejected; independent SPDX verification required."
+  },
+  "behavior_verification": {
+    "behavior_verified": false,
+    "verdict": "UNVERIFIED_BEHAVIOR_HOLD",
+    "reason": "External OSS behavior has not been verified under fenced test harness."
+  },
+  "compare_diffs": [
+    {
+      "diff_id": "diff-01-retain",
+      "delta_kind": "CHANGED",
+      "subject_ref": "oss-ev-01",
+      "comparison_recommendation": "RETAIN",
+      "summary": "Keep existing VALEXII deterministic parser; external OSS parser lacks fail-closed hash check."
+    },
+    {
+      "diff_id": "diff-02-eval",
+      "delta_kind": "ADDED",
+      "subject_ref": "oss-ev-02",
+      "comparison_recommendation": "EVALUATE_ADAPTATION",
+      "summary": "Evaluate decimal rounding table in isolated review after license clearance."
+    },
+    {
+      "diff_id": "diff-03-combine",
+      "delta_kind": "CHANGED",
+      "subject_ref": "oss_pkg/schema_mapper.py",
+      "comparison_recommendation": "COMBINE_SELECTIVELY",
+      "summary": "Candidate selective merge of header alias table only under human review."
+    },
+    {
+      "diff_id": "diff-04-consolidate",
+      "delta_kind": "CHANGED",
+      "subject_ref": "oss_pkg/digest_helper.py",
+      "comparison_recommendation": "CONSOLIDATE",
+      "summary": "Consolidate overlapping canonical JSON digest helper onto existing VALEXII canonical_digest."
+    },
+    {
+      "diff_id": "diff-05-investigate",
+      "delta_kind": "CHANGED",
+      "subject_ref": "oss-ev-03",
+      "comparison_recommendation": "INVESTIGATE",
+      "summary": "Self-certified license header mismatch requires independent legal/SPDX investigation."
+    },
+    {
+      "diff_id": "diff-06-quarantine",
+      "delta_kind": "ADDED",
+      "subject_ref": "oss-ev-04",
+      "comparison_recommendation": "QUARANTINE",
+      "summary": "Quarantine unverified dynamic plugin hook under UNVERIFIED_BEHAVIOR_HOLD."
+    }
+  ],
+  "mnemosyne_record": {
+    "record_id": "mnem-oss-rea-adaptation-v1",
+    "memory_class": "CANDIDATE_OSS_ADAPTATION_DOSSIER",
+    "hold_state": "HOLD",
+    "authority": "NONE",
+    "permitted_effect": "NONE",
+    "license_review_verdict": "HOLD_LICENSE_REVIEW",
+    "behavior_verification_verdict": "UNVERIFIED_BEHAVIOR_HOLD",
+    "summary": "Read-only static OSS REA comparison dossier sealed for human governance review; zero autonomous adoption."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "tool": "ghidra",
+  "binary_execution_performed": false,
+  "functions": [
+    {
+      "name": "medaurus_entry_dispatch",
+      "address": "0x00401000",
+      "size": 192
+    },
+    {
+      "name": "medaurus_latch_gate",
+      "address": "0x00401200",
+      "size": 256
+    }
+  ],
+  "xrefs": [
+    {
+      "id": "med-xr-01",
+      "from_name": "medaurus_entry_dispatch",
+      "to_name": "medaurus_latch_gate",
+      "type": "CALL",
+      "hypothesis": "CANDIDATE_EXPORTED_SURFACE_TO_CONTAINMENT_GATE"
+    },
+    {
+      "id": "med-xr-02",
+      "from_name": "medaurus_latch_gate",
+      "to_name": "0x00401900",
+      "type": "DATA",
+      "hypothesis": "CANDIDATE_STATIC_POLICY_TABLE_REF_UNVERIFIED"
+    }
+  ]
+}

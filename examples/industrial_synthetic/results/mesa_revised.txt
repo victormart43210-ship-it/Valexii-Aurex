@@ -1,0 +1,66 @@
+DISPATER  mesa_revised.xlsx  |  synthetic-yard  |  synthetic USD
+Workbook SHA-256  e80ff7875105ca4489f87b940befa805ccf2e6a2cfc3cd0d270c0d493c931da6
+Read-only assessment. Financial authority NONE. Independent verification HOLD.
+EMET observed one workbook. Evidence kernel used. VERITAS unavailable. No model ran.
+jobs 70  invoices 66  rates 16  payments 67  findings 9  vendor_invoices 8  adjustments 2
+Potential underbilling           $   12,485.65
+Potential overbilling            $        0.00
+Potential duplicate expense      $    5,875.75
+Unverified exposure              $      274.50
+Withheld unresolved amounts      $        0.00
+Confirmed recovery               $        0.00
+
+DUPLICATE_VENDOR_INVOICE  AP-302  $5,875.75
+  POTENTIAL_DUPLICATE_EXPENSE  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Iron Bend Rentals invoice IB-8031 appears in 2 bill postings. The date, purchase order and amount match. Excess postings total $5,875.75.
+  Source  mesa_revised.xlsx  vendor_invoices row 3 (AP-302), vendor_invoices row 4 (AP-306)
+  Human review  Compare the original vendor bill, credits and remittance records.
+
+EQUIPMENT_HOURS_MISMATCH  RM-8512  $300.00
+  POTENTIAL_UNDERBILLING  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Invoice RM-8512 billed $2600.00 against 8.00 hours at $325.00 base rate. Expected total $2900.00. Ticket shows 8.00 billed hours. Includes 2.00 standby hours at $150.00 ($300.00). The invoice dollars were recorded once.
+  Source  mesa_revised.xlsx  jobs row 64 (FT-5112), invoices row 39 (RM-8512), rates row 14 (MSA-111), equipment row 9 (E-13)
+  Human review  Correct the invoice or the hour ticket. Do not add a second finding for the same hours.
+
+LABOR_HOURS_MISMATCH  RM-8531  $450.00
+  POTENTIAL_UNDERBILLING  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Invoice RM-8531 billed $1500.00 against 10.00 hours at $150.00 base rate. Expected total $1950.00. Ticket shows 10.00 billed hours. Includes 2.00 overtime hours at $225.00 ($450.00). The invoice dollars were recorded once.
+  Source  mesa_revised.xlsx  jobs row 8 (FT-5131), invoices row 26 (RM-8531), rates row 15 (MSA-112), labor row 4 (L-32)
+  Human review  Correct the invoice or the hour ticket. Do not add a second finding for the same hours.
+
+RATE_MISMATCH  RM-8520  $310.25
+  POTENTIAL_UNDERBILLING  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Invoice RM-8520 billed $3539.75 vs approved rate of $3850.00 (delta $-310.25). Discrepancy of $310.25 detected between field rate schedule and billing line.
+  Source  mesa_revised.xlsx  jobs row 6 (FT-5120), invoices row 49 (RM-8520), rates row 10 (MSA-113)
+  Human review  Issue corrected invoice or credit memo reflecting approved master rate schedule.
+
+UNBILLED_JOB  FT-4208  $4,875.40
+  POTENTIAL_UNDERBILLING  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Completed job FT-4208 (Mobilization) has no invoice record in the snapshot. Job marked executed on 2026-10-09 without a generated billing reference.
+  Source  mesa_revised.xlsx  jobs row 52 (FT-4208), rates row 4 (MSA-102)
+  Human review  Review field completion log and draft invoice according to agreed schedule.
+
+UNBILLED_JOB  FT-4211  $3,500.00
+  POTENTIAL_UNDERBILLING  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Completed job FT-4211 (Equipment rental day) has no invoice record in the snapshot. Job marked executed on 2026-10-12 without a generated billing reference.
+  Source  mesa_revised.xlsx  jobs row 68 (FT-4211), rates row 11 (MSA-103)
+  Human review  Review field completion log and draft invoice according to agreed schedule.
+
+UNBILLED_JOB  FT-4215  $3,050.00
+  POTENTIAL_UNDERBILLING  SUSPECTED_DISCREPANCY  EMET SUSPECTED
+  Completed job FT-4215 (Trucking (two loads)) has no invoice record in the snapshot. Job marked executed on 2026-10-16 without a generated billing reference.
+  Source  mesa_revised.xlsx  jobs row 33 (FT-4215), rates row 9 (MSA-104)
+  Human review  Review field completion log and draft invoice according to agreed schedule.
+
+HOURS_EVIDENCE_MISSING  FT-4219  $0.00
+  UNVERIFIED_EXPOSURE  INSUFFICIENT_EVIDENCE  EMET DETECTED
+  Job FT-4219 has an hourly rate and no invoice or hour record. The hourly rate was not used as a flat job price.
+  Source  mesa_revised.xlsx  jobs row 24 (FT-4219), rates row 13 (MSA-108)
+  Human review  Supply the equipment ticket or labor record before estimating unbilled revenue.
+
+PARTIAL_PAYMENT  RM-8527  $274.50
+  UNVERIFIED_EXPOSURE  STATUS_INCONSISTENCY  EMET SUSPECTED
+  Invoice RM-8527 (open) payments total $2175.50 vs billed $2450.00 (delta $-274.50). General ledger status out of balance with cash application records.
+  Source  mesa_revised.xlsx  invoices row 19 (RM-8527), payments row 2 (RC-6827)
+  Human review  Review remittance advice and post missing payment, refund, or short-pay adjustment.
+JSON report  examples/industrial_synthetic/results/mesa_revised.json

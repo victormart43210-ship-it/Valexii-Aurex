@@ -1,0 +1,5 @@
+badge_id,worker_full_name,work_ticket,shift_date,reg_hrs,ot_hrs,hourly_rate_usd,ssn,vendor_note
+00412,Caleb Vance,FT-5101,2026-10-01,10.00,2.00,65.00,123-45-6789,SYNTHETIC_DEMO switch vendor time export
+00088,Devon Brooks,FT-5103,2026-10-02,8.00,0.00,58.50,234-56-7890,SYNTHETIC_DEMO leading-zero badge preserved
+00901,Jordan Reyes,FT-5104,2026-10-03,BAD_HOURS,1.00,60.00,345-67-8901,SYNTHETIC_DEMO malformed decimal quarantine test
+4.12E+02,Taylor Quinn,FT-5105,2026-10-04,8.00,0.00,62.00,456-78-9012,SYNTHETIC_DEMO excel sci-notation ID quarantine test

@@ -1,0 +1,2 @@
+invoices,invoice_id,job_id,amount,status,tenant_id,currency
+SYNTHETIC,I-31,J-17,90.00,open,synthetic-yard,USD

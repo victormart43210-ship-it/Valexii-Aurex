@@ -1,0 +1,21 @@
+{
+  "schema": "valexii.sax_os.scenario_manifest.v1",
+  "scenario_id": "medaurus_containment",
+  "title": "MEDAURUS Octagonal Latched Containment",
+  "product": "MEDAURUS",
+  "lens": "medaurus",
+  "hull_signature": "OCTAGONAL_LATCHED_CONTAINMENT",
+  "recommended_stage": "HOLD_QUARANTINE",
+  "recommended_plane": "XY",
+  "synthetic_only": true,
+  "target_subdir": "android_target",
+  "manifest_files": [
+    "medaurus_xrefs.json"
+  ],
+  "expected_cues": [
+    "OBSERVED_ARTIFACT",
+    "CANDIDATE_HYPOTHESIS",
+    "OCTAGONAL_LATCHED_CONTAINMENT",
+    "BINARY_EXECUTION_FORBIDDEN"
+  ]
+}

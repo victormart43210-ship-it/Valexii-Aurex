@@ -1,0 +1,2 @@
+jobs,job_id,customer_id,service_code,date,tenant_id,currency
+SYNTHETIC,J-17,C-3,HAUL,2026-06-10,synthetic-yard,USD

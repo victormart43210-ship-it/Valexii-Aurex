@@ -1,0 +1,26 @@
+{
+  "schema": "valexii.sax_os.scenario_manifest.v1",
+  "scenario_id": "oss_rea_adaptation",
+  "title": "OSS REA Adaptation & License Hold",
+  "product": "VALEXII",
+  "lens": "generic",
+  "recommended_stage": "AXIAL_SPLIT",
+  "recommended_plane": "XZ",
+  "synthetic_only": true,
+  "target_subdir": "sample_target",
+  "manifest_files": [
+    "rea_evidence_export.json",
+    "rea_compare_diff.json"
+  ],
+  "expected_cues": [
+    "RETAIN",
+    "EVALUATE_ADAPTATION",
+    "COMBINE_SELECTIVELY",
+    "CONSOLIDATE",
+    "INVESTIGATE",
+    "QUARANTINE",
+    "HOLD_LICENSE_REVIEW",
+    "UNVERIFIED_BEHAVIOR_HOLD",
+    "MNEMOSYNE_RECORD"
+  ]
+}

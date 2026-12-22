@@ -1,0 +1,8 @@
+employee_id,employee_name,profile_id,requirement_code,requirement_name,issued_date,expiration_date,credential_id,job_id
+00412,Caleb Vance,SHELL_DEMO_PROFILE,PEC_SAFELAND,PEC SafeLand Basic Orientation,2025-11-15,2027-11-15,PEC-00412-SL,FT-5101
+00412,Caleb Vance,SHELL_DEMO_PROFILE,H2S_CLEAR,H2S Clear Safety Certification,2025-11-20,2026-11-20,H2S-00412-CL,FT-5131
+00412,Caleb Vance,CHEVRON_DEMO_PROFILE,CHEVRON_HES_ORIENTATION,Chevron HES Contractor Orientation,2025-09-01,2026-09-01,CHV-00412-HES,FT-5131
+0A1B,Elena Morales,DOT_DEMO_PROFILE,CDL_CLASS_A,Commercial Driver License Class A,2024-05-01,2028-05-01,CDL-TX-0A1B,FT-5103
+0A1B,Elena Morales,DOT_DEMO_PROFILE,DOT_MEDICAL_CARD,DOT Medical Examiner Certificate,2025-10-01,,MED-0A1B-MISSING,FT-5103
+00789,Marcus Hale,CHEVRON_DEMO_PROFILE,PEC_SAFELAND,PEC SafeLand Basic Orientation,2026-01-10,2028-01-10,PEC-00789-SL,FT-4203
+00789,Marcus Hale,SHELL_DEMO_PROFILE,H2S_CLEAR,H2S Clear Safety Certification,2025-08-15,2026-08-15,H2S-00789-CL,FT-4203

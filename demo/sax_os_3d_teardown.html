@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VALEXII // SAX.OS Self-REA 3D Tandem Teardown Engine</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#050712;
+  --panel:rgba(9,13,28,0.95);
+  --panel-elev:rgba(13,18,38,0.97);
+  --hairline:#242c4d;
+  --hairline-hi:#54679e;
+  --text:#e4ecf3;
+  --dim:#8c9cb8;
+  --muted:#5e6f8c;
+  --teal:#5ec8c1;
+  --ice:#7cc8f5;
+  --cobalt:#68a9ea;
+  --gold:#cfa454;
+  --crimson:#dc6d6d;
+  --violet:#9b87e0;
+  --font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background:var(--bg);color:var(--text);
+  font:11.5px/1.4 var(--font);
+  font-variant-numeric:tabular-nums;
+}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+#stage.dragging{cursor:grabbing}
+.hud{position:fixed;z-index:10;pointer-events:none}
+.hud *{pointer-events:auto}
+.bar{
+  background:var(--panel);
+  border:1px solid var(--hairline);
+  border-top-color:#3a5269;
+}
+
+#top-bar{
+  top:10px;left:10px;right:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 9px;min-height:38px;
+  border-top-color:var(--ice);
+  flex-wrap:wrap;
+}
+.ws-switch{
+  display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:#070a18;
+  flex-shrink:0;
+}
+.ws-btn{
+  border:0;background:transparent;color:var(--dim);padding:3px 9px;font-size:10px;
+  letter-spacing:.08em;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;
+}
+.ws-btn:hover{color:var(--text);background:#131b36}
+.ws-btn.active{color:#060814;background:var(--ice)}
+#breadcrumb-bar{
+  top:52px;left:10px;right:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:3px 9px;min-height:24px;font-size:9.5px;color:var(--dim);
+  border-left:2px solid var(--ice);
+}
+.crumb-trail{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.crumb-node{color:var(--text);letter-spacing:.05em}
+.crumb-node.macro{color:var(--violet)}
+.crumb-node.meso{color:var(--ice)}
+.crumb-sep{color:var(--hairline-hi)}
+#scene-state-banner{font-size:9.5px;letter-spacing:.06em;padding:1px 6px;border:1px solid transparent;white-space:nowrap}
+#scene-state-banner.loading{border-color:var(--cobalt);color:#a4d0fa;background:#0b1726}
+#scene-state-banner.empty{border-color:var(--gold);color:var(--gold);background:#18130a}
+#scene-state-banner.error{border-color:#9e3c40;color:#f5a4a4;background:#210d10}
+#scene-state-banner.ready{color:var(--dim)}
+#emet-gov-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:9px;letter-spacing:.05em;color:var(--gold);
+  border-left:2px solid var(--gold);padding-left:7px;white-space:nowrap;
+}
+#emet-gov-bar span{color:var(--dim)}
+#emet-gov-bar b{color:var(--gold);font-weight:600}
+.nav-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 6px}
+.nav-tab{padding:3px 5px;font-size:9px;border:1px solid var(--hairline);background:#080c1c;color:var(--dim);text-align:left}
+.nav-tab.active{border-color:var(--ice);color:var(--text);background:#131b38}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
+  outline:2px solid var(--ice);outline-offset:1px;
+}
+#left-rail.collapsed{display:none}
+.brand-cluster{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.brand-title{font-size:11.5px;font-weight:700;letter-spacing:.09em;color:var(--text);white-space:nowrap}
+.brand-sep{color:var(--hairline-hi)}
+.metrics-inline{display:flex;align-items:center;gap:9px;font-size:10.5px;color:var(--dim);flex-wrap:wrap}
+.metrics-inline b{color:var(--text);font-weight:600}
+.latch-pill{
+  padding:2px 6px;border:1px solid var(--hairline-hi);
+  font-size:9.5px;letter-spacing:.06em;white-space:nowrap;
+}
+.latch-pill.obs{border-color:#2f7882;color:#78dce0;background:#0c2026}
+.latch-pill.cand{border-color:#8a682e;color:var(--gold);background:#1c150a}
+.latch-pill.hold{border-color:#8c3c40;color:#f2a0a0;background:#210d10}
+
+.ctrl-cluster{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+button,select,a.nav-btn{
+  background:#0d141d;border:1px solid var(--hairline);color:var(--text);
+  font:10.5px/1.2 var(--font);padding:4px 7px;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:4px;
+  font-variant-numeric:tabular-nums;
+}
+button:hover,select:hover,a.nav-btn:hover{border-color:var(--hairline-hi);background:#15202d}
+button.active{border-color:var(--teal);color:var(--teal);background:#102429}
+.gov-badge{
+  padding:4px 7px;border:1px solid #8a682e;color:var(--gold);
+  background:#19140c;font-size:10px;letter-spacing:.07em;white-space:nowrap;
+}
+
+/* Left provenance & amelioration rail */
+#left-rail{
+  top:82px;left:10px;bottom:70px;width:308px;max-width:calc(100vw - 20px);
+  overflow-y:auto;padding:9px 11px;border-top-color:var(--ice);
+}
+#left-rail h2,#inspector h2{
+  margin:0 0 6px;font-size:11px;letter-spacing:.08em;color:var(--text);
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+}
+.sec{border-top:1px solid var(--hairline);margin-top:8px;padding-top:7px}
+.sec:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.sec h3{margin:0 0 5px;font-size:9.5px;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+.kv{display:grid;grid-template-columns:112px 1fr;gap:3px 7px;margin:4px 0;font-size:10px;word-break:break-word}
+.kv dt{color:var(--dim)}
+.kv dd{margin:0;color:var(--text)}
+.hash{font-size:9.5px;color:#93cad6;word-break:break-all}
+.bucket-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.bucket-chip{
+  border:1px solid var(--hairline);background:#090e15;padding:5px 6px;
+  font-size:9.5px;display:flex;flex-direction:column;gap:2px;
+}
+.bucket-chip.keep{border-color:#2e6f73;color:#78dcd8}
+.bucket-chip.ai{border-color:#8a682e;color:#e8be74}
+.bucket-chip.dup{border-color:#8a4548;color:#f09f9f}
+.bucket-chip.hold{border-color:#6b529c;color:#c2b0f0}
+.bucket-chip.active-bucket{background:#14202c;border-width:2px}
+.bucket-count{font-size:12px;font-weight:700;color:var(--text)}
+
+.frame-list{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.frame-btn{
+  width:100%;text-align:left;padding:5px 7px;font-size:10px;
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+}
+.detached-list{display:flex;flex-direction:column;gap:3px;max-height:130px;overflow-y:auto;margin-top:4px}
+.detached-row{
+  border:1px solid var(--hairline);background:#0b1017;padding:3px 6px;
+  font-size:9.5px;color:#d8b377;word-break:break-all;
+}
+
+/* Right contextual inspector */
+#inspector{
+  top:82px;right:10px;bottom:70px;width:332px;max-width:calc(100vw - 20px);
+  overflow-y:auto;display:none;padding:9px 11px;border-top-color:var(--violet);
+}
+#inspector.open{display:block}
+.status-banner{
+  border:1px solid var(--hairline);background:#0b1118;
+  padding:5px 7px;margin-bottom:7px;font-size:10px;
+  display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.status-banner.cand{border-color:#8a682e;color:var(--gold);background:#18130a}
+.status-banner.obs{border-color:#2f7882;color:#78dce0;background:#0b1c22}
+.item-pill{
+  display:inline-block;margin:2px 4px 2px 0;padding:1px 5px;
+  border:1px solid var(--hairline);background:#0a1017;font-size:9.5px;color:var(--text);
+}
+
+/* Bottom tandem disassembly scrubber bar */
+#bottom-bar{
+  left:10px;right:10px;bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:6px 10px;flex-wrap:wrap;
+}
+.scrub-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.scrub-label{font-size:9.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+input[type=range]{accent-color:var(--teal);cursor:pointer}
+#frame-range{width:150px}
+#explode-range{width:95px}
+#clip-range{width:95px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:9.5px;color:var(--dim)}
+.sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.3)}
+.sw.dashed{border-style:dashed;background:transparent}
+#tooltip{
+  position:fixed;z-index:25;pointer-events:none;display:none;
+  background:var(--panel-elev);border:1px solid var(--hairline-hi);
+  padding:4px 7px;font-size:10px;color:var(--text);max-width:340px;
+}
+@media (max-width:980px){
+  #left-rail{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" data-renderer="CANVAS3D_PERSPECTIVE_ORTHO_SOLVER"></canvas>
+<div id="tooltip"></div>
+
+<header id="top-bar" class="hud bar">
+  <div class="brand-cluster">
+    <div id="workspace-switch" class="ws-switch" role="group" aria-label="Workspace Switcher">
+      <a id="ws-btn-dispater" class="ws-btn" href="/" title="Switch to DISPATER Industrial Digital Twin">DISPATER</a>
+      <button id="ws-btn-rea" class="ws-btn active" type="button" aria-pressed="true" title="Active REA Structural Intelligence Lab">REA</button>
+    </div>
+    <span class="brand-title">VALEXII // SAX.OS REA LAB</span>
+    <span class="brand-sep">|</span>
+    <div class="metrics-inline" id="live-metrics">Loading self-REA Moose/FAMIX model...</div>
+  </div>
+  <div class="ctrl-cluster">
+    <button id="btn-nav-toggle" type="button" aria-expanded="true" aria-controls="left-rail" title="Collapse or expand contextual REA rail">Rail</button>
+    <span class="latch-pill obs" id="obs-latch">OBSERVED_ARTIFACT: --</span>
+    <span class="latch-pill cand" id="cand-latch">CANDIDATE_HYPOTHESIS: -- (HOLD)</span>
+    <select id="scenario-sel" aria-label="REA Scenario" title="Select REA lab mode or adaptation scenario">
+      <option value="">Self-REA Default</option>
+      <option value="generic">Default REA (generic)</option>
+      <option value="oss_rea_adaptation">oss_rea_adaptation</option>
+      <option value="medaurus_containment">medaurus_containment</option>
+    </select>
+    <select id="proj-mode" aria-label="Projection Mode" title="Switch 3D Perspective or 2.75D Orthographic projection">
+      <option value="perspective">3D Perspective</option>
+      <option value="orthographic">2.75D Orthographic</option>
+    </select>
+    <button id="btn-download-mse" type="button" title="Download deterministic Moose/FAMIX MSE export">Export MSE</button>
+    <button id="btn-reset" type="button">Reset</button>
+    <a class="nav-btn" href="/" title="Return to DISPATER Mechanical Surface">DISPATER Surface</a>
+    <span class="gov-badge" id="gov-badge">ADVISORY_ONLY · HOLD</span>
+  </div>
+</header>
+
+<nav id="breadcrumb-bar" class="hud bar" aria-label="Semantic Breadcrumbs">
+  <div class="crumb-trail">
+    <span class="crumb-node macro">MACRO: OMNIVISION</span>
+    <span class="crumb-sep">-&gt;</span>
+    <span class="crumb-node meso" id="crumb-meso">MESO: IMPERIAL (REA LAB)</span>
+    <span class="crumb-sep">-&gt;</span>
+    <span class="crumb-node" id="crumb-micro">MICRO: Self-REA Default</span>
+  </div>
+  <span id="scene-state-banner" class="loading" role="status" aria-live="polite">LOADING...</span>
+</nav>
+
+<aside id="left-rail" class="hud bar" aria-label="Self-REA Provenance and Amelioration Rail">
+  <div class="sec">
+    <h2>
+      <span>REA LAB NAVIGATION</span>
+      <span class="latch-pill obs" id="hull-pill">STEPPED_NAMESPACE_HULL</span>
+    </h2>
+    <div class="nav-tabs" id="rea-nav-tabs" role="tablist">
+      <button class="nav-tab active" type="button" data-tab="architecture" role="tab" aria-selected="true">Architecture</button>
+      <button class="nav-tab" type="button" data-tab="reconstruction" role="tab" aria-selected="false">Reconstruction</button>
+      <button class="nav-tab" type="button" data-tab="comparative" role="tab" aria-selected="false">Comparative Analysis</button>
+      <button class="nav-tab" type="button" data-tab="evidence" role="tab" aria-selected="false">Evidence</button>
+    </div>
+    <div class="detached-list" id="rea-nav-list"></div>
+  </div>
+  <div class="sec">
+    <h2><span>PROVENANCE &amp; FAMIX SEAL</span></h2>
+    <dl class="kv" id="prov-kv"></dl>
+  </div>
+  <div class="sec">
+    <h3>AI-to-AI Handoff Bundles (READ-ONLY)</h3>
+    <div class="detached-list" id="handoff-bundles"></div>
+  </div>
+  <div class="sec">
+    <h3>Amelioration Buckets (CANDIDATE_HYPOTHESIS · HOLD)</h3>
+    <div class="bucket-grid" id="bucket-grid"></div>
+  </div>
+  <div class="sec">
+    <h3>Tandem Disassembly Frames</h3>
+    <div class="frame-list" id="frame-list"></div>
+  </div>
+  <div class="sec">
+    <h3 id="detached-title">Detached / Quarantined Entities</h3>
+    <div class="detached-list" id="detached-list"></div>
+  </div>
+</aside>
+
+<aside id="inspector" class="hud bar" aria-label="Entity Provenance Inspector">
+  <h2>
+    <span id="insp-title">INSPECTOR</span>
+    <button id="insp-close" type="button" style="padding:2px 6px;font-size:10px">Close</button>
+  </h2>
+  <div id="insp-body"></div>
+</aside>
+
+<footer id="bottom-bar" class="hud bar">
+  <div class="scrub-group">
+    <button id="btn-play" type="button" title="Play or pause tandem disassembly playback">Play</button>
+    <button id="btn-prev" type="button" title="Previous tandem disassembly frame">&lt;</button>
+    <input id="frame-range" type="range" min="0" max="4" step="1" value="0" aria-label="Tandem Frame Scrubber">
+    <button id="btn-next" type="button" title="Next tandem disassembly frame">&gt;</button>
+    <span class="scrub-label" id="frame-readout">FRAME 1/5</span>
+  </div>
+
+  <div class="scrub-group">
+    <span class="scrub-label">Explode</span>
+    <input id="explode-range" type="range" min="0" max="100" step="2" value="0" aria-label="Explode Depth">
+    <span class="scrub-label" id="explode-readout">0%</span>
+  </div>
+
+  <div class="scrub-group">
+    <span class="scrub-label">Axis Clip</span>
+    <select id="clip-axis" aria-label="Clip Axis">
+      <option value="NONE">NONE</option>
+      <option value="X">X</option>
+      <option value="Y">Y</option>
+      <option value="Z">Z</option>
+    </select>
+    <input id="clip-range" type="range" min="-14" max="14" step="0.5" value="14" aria-label="Axis Clip Plane">
+    <span class="scrub-label" id="clip-readout">OFF</span>
+  </div>
+
+  <div id="emet-gov-bar" role="status" aria-label="EMET Governance Locks">
+    <b>EMET</b>
+    <span>PROD=<b>HOLD</b></span>
+    <span>FIN_AUTH=<b>NONE</b></span>
+    <span>COMP_AUTH=<b>NONE</b></span>
+    <span>EFFECT=<b>NONE</b></span>
+    <span>EXEC=<b>ZERO_EXEC</b></span>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:#2d5c70"></i>[OBS] OBSERVED_ARTIFACT</span>
+    <span><i class="sw" style="background:#4f81c2;outline:1px solid #8fc2f2;outline-offset:1px"></i>[DRV] DERIVED</span>
+    <span><i class="sw dashed" style="border-color:#e6b873"></i>[HYP] CANDIDATE_HYPOTHESIS</span>
+    <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#f09c9c"></i>[MISS] MISSING_EVIDENCE</span>
+    <span><i class="sw" style="background:#6c499e;border-width:2px;border-color:#bda6ed"></i>[QUAR] QUARANTINE</span>
+  </div>
+</footer>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+const ROLE_PALETTE = Object.freeze({
+  intake_chassis:          { fill: '#142731', top: '#1d3948', side: '#0f1c24', edge: '#56a1b3' },
+  audit_chamber:           { fill: '#0e1721', top: '#142230', side: '#0a1118', edge: '#46748a' },
+  emet_chamber:            { fill: '#282d56', top: '#3c4480', side: '#1c203d', edge: '#9aa8e8' },
+  surface_lens:            { fill: '#12383d', top: '#1c565e', side: '#0c272b', edge: '#6cd9d0' },
+  sax_famix_entity:        { fill: '#1d3d4c', top: '#2d5e75', side: '#142a35', edge: '#89d4ed' },
+  sax_observed_artifact:   { fill: '#193a47', top: '#27596d', side: '#122933', edge: '#75d2e3' },
+  rea_evidence_chamber:    { fill: '#0e2832', top: '#173f4e', side: '#0a1c24', edge: '#6cd9e8' },
+  sax_rea_evidence:        { fill: '#173e4c', top: '#246075', side: '#102b36', edge: '#84e3f2' },
+  sax_rea_compare_delta:   { fill: '#753429', top: '#b85442', side: '#52221a', edge: '#f2a488' },
+  sax_candidate_hypothesis:{ fill: '#6b4720', top: '#a86f32', side: '#4a3116', edge: '#e6b873' },
+  sax_hold_interlock:      { fill: '#473068', top: '#6c499e', side: '#312148', edge: '#bda6ed' },
+  sax_lens_hub:            { fill: '#12383d', top: '#1c565e', side: '#0c272b', edge: '#6cd9d0' }
+});
+
+const BUCKET_META = Object.freeze({
+  KEEP_DETERMINISTIC:  { cls: 'keep', label: 'KEEP_DETERMINISTIC',  color: '#6cd1c9' },
+  AI_TRIAGE_DRAFT:     { cls: 'ai',   label: 'AI_TRIAGE_DRAFT',     color: '#dfb25f' },
+  ELIMINATE_DUPLICATE: { cls: 'dup',  label: 'ELIMINATE_DUPLICATE', color: '#dc6d6d' },
+  HOLD_MISSING_PROOF:  { cls: 'hold', label: 'HOLD_MISSING_PROOF',  color: '#a48de0' }
+});
+
+const BOX_FACES = [
+  { idx: [0, 1, 2, 3], shade: 'side' },
+  { idx: [4, 5, 6, 7], shade: 'fill' },
+  { idx: [3, 2, 6, 7], shade: 'top' },
+  { idx: [0, 1, 5, 4], shade: 'side' },
+  { idx: [1, 5, 6, 2], shade: 'fill' },
+  { idx: [0, 4, 7, 3], shade: 'side' }
+];
+
+const EVIDENCE_ENCODING = Object.freeze({
+  OBSERVED_ARTIFACT:    Object.freeze({ code: 'OBS',  stroke: '#75d2e3', dash: [],     label: 'OBSERVED_ARTIFACT' }),
+  DERIVED:              Object.freeze({ code: 'DRV',  stroke: '#7cc8f5', dash: [6, 2], label: 'DERIVED' }),
+  CANDIDATE_HYPOTHESIS: Object.freeze({ code: 'HYP',  stroke: '#e6b873', dash: [4, 3], label: 'CANDIDATE_HYPOTHESIS' }),
+  MISSING_EVIDENCE:     Object.freeze({ code: 'MISS', stroke: '#f09c9c', dash: [2, 4], label: 'MISSING_EVIDENCE' }),
+  QUARANTINE:           Object.freeze({ code: 'QUAR', stroke: '#bda6ed', dash: [],     label: 'QUARANTINE' })
+});
+
+const state = {
+  scene: null,
+  scenario: '',
+  navTab: 'architecture',
+  railOpen: true,
+  entityById: new Map(),
+  frames: [],
+  frameIndex: 0,
+  playing: false,
+  playTimer: null,
+  projection: 'perspective',
+  explode: 0.0,
+  clipAxis: 'NONE',
+  clipLimit: 14.0,
+  yaw: -0.52,
+  pitch: 0.42,
+  zoom: 0.96,
+  panX: 0,
+  panY: 0,
+  target: [0.5, 0.2, 0.4],
+  selectedId: null,
+  hoverId: null,
+  hitTargets: [],
+  dirty: true,
+  rafPending: false,
+  fetchSeq: 0,
+  fetchController: null
+};
+
+function classifyEvidenceClass(ent) {
+  if (!ent) return 'DERIVED';
+  const id = String(ent.id || '');
+  const hs = String(ent.hold_state || '').toUpperCase();
+  const info = ent.inspector || {};
+  const bucket = String(info.amelioration_bucket || info.proposed_amelioration_bucket || '').toUpperCase();
+  if (bucket === 'HOLD_MISSING_PROOF' || hs === 'MISSING_EVIDENCE_HOLD' || String(info.parse_status || '').toUpperCase().includes('ERROR')) {
+    return 'MISSING_EVIDENCE';
+  }
+  if (id.startsWith('gate:stop:') || id === 'gate:hold_interlock' || hs === 'HOLD_LICENSE_REVIEW' || hs === 'UNVERIFIED_BEHAVIOR_HOLD' || info.comparison_recommendation === 'QUARANTINE') {
+    return 'QUARANTINE';
+  }
+  if (ent.observation_class === 'CANDIDATE_HYPOTHESIS') return 'CANDIDATE_HYPOTHESIS';
+  if (ent.observation_class === 'OBSERVED_ARTIFACT') return 'OBSERVED_ARTIFACT';
+  return 'DERIVED';
+}
+
+function evidenceEncodingFor(ent) {
+  const key = classifyEvidenceClass(ent);
+  return { key, ...(EVIDENCE_ENCODING[key] || EVIDENCE_ENCODING.DERIVED) };
+}
+
+function setSceneStatus(status, msg) {
+  const banner = document.getElementById('scene-state-banner');
+  if (!banner) return;
+  banner.className = status;
+  banner.textContent = msg;
+}
+
+function activeHullSignature() {
+  if (state.scenario === 'medaurus_containment' || (state.scene && state.scene.lens === 'medaurus')) {
+    return 'OCTAGONAL_LATCHED_CONTAINMENT';
+  }
+  return 'STEPPED_NAMESPACE_HULL';
+}
+
+function updateBreadcrumbs() {
+  const meso = document.getElementById('crumb-meso');
+  const micro = document.getElementById('crumb-micro');
+  const hull = document.getElementById('hull-pill');
+  const sig = activeHullSignature();
+  if (hull) hull.textContent = sig;
+  if (meso) meso.textContent = `MESO: IMPERIAL (${state.scenario === 'medaurus_containment' ? 'MEDAURUS' : 'REA LAB'})`;
+  if (!micro) return;
+  if (state.selectedId && state.entityById.has(state.selectedId)) {
+    const ent = state.entityById.get(state.selectedId);
+    micro.textContent = `MICRO: ${ent.label} [${evidenceEncodingFor(ent).code}]`;
+  } else {
+    const fr = activeFrame();
+    const label = state.scenario || 'Self-REA Default';
+    micro.textContent = fr ? `MICRO: ${label} · ${fr.stage_label}` : `MICRO: ${label}`;
+  }
+}
+
+function renderReaNavList() {
+  const list = document.getElementById('rea-nav-list');
+  if (!list) return;
+  list.replaceChildren();
+  const ents = (state.scene && Array.isArray(state.scene.entities)) ? state.scene.entities : [];
+  let filtered = [];
+  if (state.navTab === 'architecture') {
+    filtered = ents.filter(e => (e.style && e.style.wireframe) || e.id.startsWith('intake:ast:') || e.id.startsWith('intake:famix:') || e.id.startsWith('intake:medaurus:'));
+  } else if (state.navTab === 'reconstruction') {
+    filtered = ents.filter(e => e.id.startsWith('intake:xref_sym:') || e.id.startsWith('audit:hypothesis:famix:') || e.id.startsWith('audit:hypothesis:xref:') || e.id.startsWith('audit:hypothesis:medaurus'));
+  } else if (state.navTab === 'comparative') {
+    filtered = ents.filter(e => e.id.startsWith('audit:hypothesis:rea_diff:') || e.id.startsWith('intake:rea_compare_anchor:') || e.id.startsWith('audit:hypothesis:rea_link:'));
+  } else {
+    filtered = ents.filter(e => e.id === 'intake:rea_evidence_chamber' || e.id.startsWith('intake:rea_evidence:') || e.id.startsWith('gate:'));
+  }
+  if (!filtered.length) {
+    list.append(el('div', 'EMPTY: No entities in this REA tab for active scenario.', 'detached-row'));
+    return;
+  }
+  for (const ent of filtered.slice(0, 18)) {
+    const enc = evidenceEncodingFor(ent);
+    const btn = el('button', null, 'frame-btn');
+    btn.type = 'button';
+    btn.append(el('span', ent.label.slice(0, 26)));
+    btn.append(el('span', `[${enc.code}]`));
+    btn.addEventListener('click', () => {
+      state.selectedId = ent.id;
+      openInspector(ent);
+      updateBreadcrumbs();
+      state.dirty = true;
+      scheduleRender();
+    });
+    list.append(btn);
+  }
+}
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  if (cls) node.className = cls;
+  return node;
+}
+
+function addKV(dl, key, val) {
+  dl.append(el('dt', key));
+  const dd = el('dd', val === null || val === undefined ? 'null' : String(val));
+  if (typeof val === 'string' && /^[0-9a-f]{64}$/.test(val)) dd.className = 'hash';
+  dl.append(dd);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function activeFrame() {
+  return state.frames[state.frameIndex] || null;
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.dirty = true;
+  scheduleRender();
+}
+
+function entityWorldPos(ent, detachedSet) {
+  const t = state.explode;
+  let x = ent.position[0] + lerp(ent.assembled_offset[0], ent.exploded_offset[0], t);
+  let y = ent.position[1] + lerp(ent.assembled_offset[1], ent.exploded_offset[1], t);
+  let z = ent.position[2] + lerp(ent.assembled_offset[2], ent.exploded_offset[2], t);
+  if (detachedSet && detachedSet.has(ent.id)) {
+    const push = Math.max(0.55, t);
+    y += 1.65 * push;
+    z += 1.85 * push;
+  }
+  return [x, y, z];
+}
+
+function isClipped(pos) {
+  if (state.clipAxis === 'X') return pos[0] > state.clipLimit;
+  if (state.clipAxis === 'Y') return pos[1] > state.clipLimit;
+  if (state.clipAxis === 'Z') return pos[2] > state.clipLimit;
+  return false;
+}
+
+function projectPoint(pt) {
+  const dx = pt[0] - state.target[0];
+  const dy = pt[1] - state.target[1];
+  const dz = pt[2] - state.target[2];
+
+  const cy = Math.cos(state.yaw);
+  const sy = Math.sin(state.yaw);
+  const cp = Math.cos(state.pitch);
+  const sp = Math.sin(state.pitch);
+
+  const rx = dx * cy + dz * sy;
+  const rz1 = -dx * sy + dz * cy;
+  const ry = dy * cp - rz1 * sp;
+  const rz = dy * sp + rz1 * cp;
+
+  const baseScale = Math.min(window.innerWidth, window.innerHeight) / 28.0;
+  let scale = baseScale * state.zoom;
+  if (state.projection === 'perspective') {
+    const camDist = 34.0;
+    const persp = camDist / Math.max(6.0, camDist - rz);
+    scale *= persp;
+  }
+  const sx = window.innerWidth * 0.52 + state.panX + rx * scale;
+  const syScreen = window.innerHeight * 0.52 + state.panY - ry * scale;
+  return { x: sx, y: syScreen, depth: rz };
+}
+
+function boxVertices(center, size) {
+  const hx = size[0] * 0.5;
+  const hy = size[1] * 0.5;
+  const hz = size[2] * 0.5;
+  const [cx, cy, cz] = center;
+  return [
+    [cx - hx, cy - hy, cz - hz],
+    [cx + hx, cy - hy, cz - hz],
+    [cx + hx, cy + hy, cz - hz],
+    [cx - hx, cy + hy, cz - hz],
+    [cx - hx, cy - hy, cz + hz],
+    [cx + hx, cy - hy, cz + hz],
+    [cx + hx, cy + hy, cz + hz],
+    [cx - hx, cy + hy, cz + hz]
+  ];
+}
+
+function drawGrid() {
+  ctx.save();
+  const y = -2.6;
+  const sig = activeHullSignature();
+  ctx.lineWidth = 1;
+  // Concentric namespace rings (midnight navy / ice-blue / violet REA lab)
+  const rings = [5.0, 9.2, 13.4, 17.6];
+  for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+    const rx = rings[rIdx];
+    const rz = rx * 0.56;
+    ctx.strokeStyle = rIdx % 2 === 0 ? 'rgba(124, 200, 245, 0.20)' : 'rgba(155, 135, 224, 0.17)';
+    ctx.setLineDash(rIdx === 3 ? [4, 4] : []);
+    ctx.beginPath();
+    const sides = sig === 'OCTAGONAL_LATCHED_CONTAINMENT' ? 8 : 48;
+    for (let i = 0; i <= sides; i++) {
+      const ang = (i / sides) * Math.PI * 2 + (sig === 'OCTAGONAL_LATCHED_CONTAINMENT' ? Math.PI / 8 : 0);
+      const p = projectPoint([Math.cos(ang) * rx, y, Math.sin(ang) * rz]);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.setLineDash([2, 5]);
+  ctx.strokeStyle = 'rgba(124, 200, 245, 0.12)';
+  for (let a = 0; a < 8; a++) {
+    const ang = (a / 8) * Math.PI * 2;
+    const p0 = projectPoint([0, y, 0]);
+    const p1 = projectPoint([Math.cos(ang) * 17.6, y, Math.sin(ang) * 9.8]);
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawClipPlaneIndicator() {
+  if (state.clipAxis === 'NONE') return;
+  const v = state.clipLimit;
+  let pts3 = [];
+  if (state.clipAxis === 'X') {
+    pts3 = [[v, -2.6, -8], [v, -2.6, 10], [v, 4.2, 10], [v, 4.2, -8]];
+  } else if (state.clipAxis === 'Y') {
+    pts3 = [[-16, v, -8], [16, v, -8], [16, v, 10], [-16, v, 10]];
+  } else {
+    pts3 = [[-16, -2.6, v], [16, -2.6, v], [16, 4.2, v], [-16, 4.2, v]];
+  }
+  const p2 = pts3.map(projectPoint);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(223, 178, 95, 0.65)';
+  ctx.fillStyle = 'rgba(223, 178, 95, 0.06)';
+  ctx.lineWidth = 1.25;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(p2[0].x, p2[0].y);
+  for (let i = 1; i < p2.length; i++) ctx.lineTo(p2[i].x, p2[i].y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPrism(ent, pos, detached, isSelected, isHover) {
+  const verts = boxVertices(pos, ent.size).map(projectPoint);
+  const pal = ROLE_PALETTE[ent.style.role] || ROLE_PALETTE.sax_observed_artifact;
+  const isCand = ent.observation_class === 'CANDIDATE_HYPOTHESIS';
+  const wireframe = Boolean(ent.style && ent.style.wireframe);
+
+  const faces = BOX_FACES.map(f => {
+    const pts = f.idx.map(i => verts[i]);
+    const depth = pts.reduce((acc, p) => acc + p.depth, 0) / pts.length;
+    return { pts, depth, shade: f.shade };
+  }).sort((a, b) => a.depth - b.depth);
+
+  const enc = evidenceEncodingFor(ent);
+  ctx.save();
+  const baseAlpha = wireframe ? 0.2 : detached ? 0.34 : (ent.style.opacity || 0.88);
+  for (const face of faces) {
+    ctx.beginPath();
+    ctx.moveTo(face.pts[0].x, face.pts[0].y);
+    for (let i = 1; i < face.pts.length; i++) ctx.lineTo(face.pts[i].x, face.pts[i].y);
+    ctx.closePath();
+
+    if (!wireframe) {
+      ctx.globalAlpha = baseAlpha;
+      ctx.fillStyle = pal[face.shade] || pal.fill;
+      ctx.fill();
+    }
+    ctx.globalAlpha = isSelected ? 1.0 : isHover ? 0.95 : detached ? 0.55 : wireframe ? 0.55 : 0.85;
+    ctx.strokeStyle = isSelected ? '#ffffff' : (enc.key === 'MISSING_EVIDENCE' || enc.key === 'QUARANTINE' || isCand) ? enc.stroke : pal.edge;
+    ctx.lineWidth = isSelected ? 1.8 : enc.key === 'QUARANTINE' ? 1.65 : wireframe ? 1.0 : 1.05;
+    if (enc.key === 'MISSING_EVIDENCE') {
+      ctx.setLineDash([2, 4]);
+    } else if (isCand || detached || wireframe) {
+      ctx.setLineDash([4, 3]);
+    } else if (enc.key === 'DERIVED') {
+      ctx.setLineDash([6, 2]);
+    } else {
+      ctx.setLineDash([]);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Instanced chamber/entity label on hover, selection, or chamber hull (shape+stroke+label)
+  if (wireframe || isSelected || isHover || enc.key === 'QUARANTINE' || enc.key === 'MISSING_EVIDENCE') {
+    const topCenter = projectPoint([pos[0], pos[1] + ent.size[1] * 0.58, pos[2]]);
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = isCand ? '#f0c67a' : enc.key === 'MISSING_EVIDENCE' ? '#f5a4a4' : '#dce8f2';
+    ctx.font = wireframe ? '600 10px ui-monospace, Menlo, monospace' : '9.5px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'center';
+    const tag = detached ? `${ent.label} [${enc.code}·DET]` : `${ent.label} [${enc.code}]`;
+    ctx.fillText(tag.slice(0, 48), topCenter.x, topCenter.y - 4);
+  }
+  ctx.restore();
+
+  // Bounding polygon for hit-testing
+  if (!wireframe) {
+    const xs = verts.map(v => v.x);
+    const ys = verts.map(v => v.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    state.hitTargets.push({
+      obj: ent,
+      box: { minX, maxX, minY, maxY },
+      depth: verts.reduce((s, v) => s + v.depth, 0) / verts.length
+    });
+  }
+}
+
+function render() {
+  state.dirty = false;
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  drawGrid();
+  if (!state.scene) return;
+
+  const frame = activeFrame();
+  const detachedSet = new Set(frame ? frame.removed_or_detached_entities : []);
+  const posById = new Map();
+  const clippedIds = new Set();
+
+  for (const ent of state.scene.entities) {
+    const p = entityWorldPos(ent, detachedSet);
+    posById.set(ent.id, p);
+    if (!ent.style.wireframe && isClipped(p)) {
+      clippedIds.add(ent.id);
+    }
+  }
+
+  // Draw reconstructed tandem edges
+  const edges = frame ? frame.reconstructed_edges : [];
+  ctx.save();
+  for (const edge of edges) {
+    if (clippedIds.has(edge.from_id) || clippedIds.has(edge.to_id)) continue;
+    const aPos = posById.get(edge.from_id);
+    const bPos = posById.get(edge.to_id);
+    if (!aPos || !bPos) continue;
+    const pA = projectPoint(aPos);
+    const pB = projectPoint(bPos);
+    const isCand = edge.observation_class === 'CANDIDATE_HYPOTHESIS';
+    const isDelta = edge.kind === 'REA_COMPARE_DELTA_EDGE';
+    ctx.strokeStyle = isDelta ? '#f2a488' : isCand ? '#e6b873' : '#68c8c1';
+    ctx.globalAlpha = edge.active ? (isCand ? 0.45 : 0.72) : 0.12;
+    ctx.lineWidth = edge.active ? 1.15 : 0.7;
+    ctx.setLineDash(isCand || !edge.active ? [4, 3] : []);
+    ctx.beginPath();
+    ctx.moveTo(pA.x, pA.y);
+    ctx.lineTo(pB.x, pB.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Sort entities back-to-front by projected depth
+  state.hitTargets = [];
+  const drawList = state.scene.entities
+    .filter(ent => !clippedIds.has(ent.id))
+    .map(ent => {
+      const pos = posById.get(ent.id);
+      const proj = projectPoint(pos);
+      return { ent, pos, depth: proj.depth };
+    })
+    .sort((a, b) => a.depth - b.depth);
+
+  for (const item of drawList) {
+    drawPrism(
+      item.ent,
+      item.pos,
+      detachedSet.has(item.ent.id),
+      state.selectedId === item.ent.id,
+      state.hoverId === item.ent.id
+    );
+  }
+  drawClipPlaneIndicator();
+}
+
+function scheduleRender() {
+  if (document.hidden || state.rafPending) return;
+  state.rafPending = true;
+  requestAnimationFrame(() => {
+    state.rafPending = false;
+    if (state.dirty && !document.hidden) render();
+  });
+}
+
+function renderProvenanceRail() {
+  const s = state.scene;
+  if (!s) return;
+  const frame = activeFrame();
+  const famix = s.famix_model || {};
+  const sep = s.observation_separation || {};
+  const handoff = s.ai_handoff || {};
+  const bundles = Array.isArray(handoff.source_bundles) ? handoff.source_bundles : [];
+  const deltaCount = (handoff.compare_delta_summary && handoff.compare_delta_summary.delta_count) || 0;
+
+  // Top bar latches and metrics
+  const metrics = document.getElementById('live-metrics');
+  metrics.replaceChildren();
+  const pairs = [
+    ['SCOPE', s.scan_scope || s.target_name],
+    ['FAMIX_ENT', famix.entity_count ?? 0],
+    ['FAMIX_REL', famix.relation_count ?? 0],
+    ['BUNDLES', bundles.length],
+    ['DELTAS', deltaCount],
+    ['FRAMES', state.frames.length]
+  ];
+  for (const [k, v] of pairs) {
+    const span = el('span');
+    span.append(document.createTextNode(k + ' '));
+    span.append(el('b', v));
+    metrics.append(span);
+  }
+
+  document.getElementById('obs-latch').textContent =
+    `OBSERVED_ARTIFACT: ${sep.observed_artifact_count ?? 0}`;
+  document.getElementById('cand-latch').textContent =
+    `CANDIDATE_HYPOTHESIS: ${sep.candidate_hypothesis_count ?? 0} (HOLD)`;
+  document.getElementById('gov-badge').textContent =
+    `${s.governance.STATUS} · ${s.governance.PRODUCTION}`;
+
+  // Provenance hashes
+  const provKv = document.getElementById('prov-kv');
+  provKv.replaceChildren();
+  addKV(provKv, 'schema', s.schema);
+  addKV(provKv, 'self_rea_schema', s.self_rea_schema);
+  addKV(provKv, 'binary_exec', s.binary_execution_performed);
+  addKV(provKv, 'scene_sha256', s.scene_sha256);
+  addKV(provKv, 'famix_sha256', famix.famix_sha256);
+  addKV(provKv, 'mse_sha256', famix.mse_sha256);
+  if (handoff.handoff_sha256) {
+    addKV(provKv, 'handoff_sha256', handoff.handoff_sha256);
+  }
+  if (s.scenario_pack && s.scenario_pack.scenario_id) {
+    addKV(provKv, 'scenario_id', s.scenario_pack.scenario_id);
+    if (s.scenario_pack.license_review_verdict) {
+      addKV(provKv, 'license_review', s.scenario_pack.license_review_verdict);
+    }
+    if (s.scenario_pack.behavior_verification_verdict) {
+      addKV(provKv, 'behavior_hold', s.scenario_pack.behavior_verification_verdict);
+    }
+  }
+  if (s.mnemosyne_record && s.mnemosyne_record.record_sha256) {
+    addKV(provKv, 'mnemosyne_id', s.mnemosyne_record.record_id);
+    addKV(provKv, 'mnemosyne_sha256', s.mnemosyne_record.record_sha256);
+  }
+  if (frame) {
+    addKV(provKv, 'frame_id', frame.frame_id);
+    addKV(provKv, 'frame_sha256', frame.frame_sha256);
+  }
+
+  // AI-to-AI Handoff bundle provenance list
+  const hList = document.getElementById('handoff-bundles');
+  if (hList) {
+    hList.replaceChildren();
+    if (!bundles.length) {
+      hList.append(el('div', 'No static REA bundles attached.', 'detached-row'));
+    } else {
+      for (const b of bundles.slice(0, 12)) {
+        hList.append(
+          el(
+            'div',
+            `${b.bundle_id} [${b.adapter_kind}] · obs:${b.observed_count} cand:${b.candidate_count} delta:${b.delta_count} · ${String(b.bundle_sha256 || '').slice(0, 16)}`,
+            'detached-row'
+          )
+        );
+      }
+    }
+  }
+
+  // Amelioration bucket grid
+  const bGrid = document.getElementById('bucket-grid');
+  bGrid.replaceChildren();
+  const counts = (s.amelioration_summary && s.amelioration_summary.counts) || {};
+  for (const key of Object.keys(BUCKET_META)) {
+    const meta = BUCKET_META[key];
+    const isActiveBucket = frame && frame.amelioration_bucket === key;
+    const chip = el('div', null, `bucket-chip ${meta.cls}` + (isActiveBucket ? ' active-bucket' : ''));
+    chip.append(el('span', meta.label));
+    chip.append(el('span', String(counts[key] ?? 0), 'bucket-count'));
+    bGrid.append(chip);
+  }
+
+  // Ordered frame buttons
+  const fList = document.getElementById('frame-list');
+  fList.replaceChildren();
+  state.frames.forEach((fr, idx) => {
+    const btn = el('button', null, 'frame-btn' + (idx === state.frameIndex ? ' active' : ''));
+    btn.type = 'button';
+    btn.append(el('span', fr.stage_label));
+    btn.append(el('span', `det:${fr.removed_or_detached_entities.length}`));
+    btn.addEventListener('click', () => setFrame(idx, true));
+    fList.append(btn);
+  });
+
+  // Detached entities for active frame
+  const detTitle = document.getElementById('detached-title');
+  const detList = document.getElementById('detached-list');
+  detList.replaceChildren();
+  const detached = frame ? frame.removed_or_detached_entities : [];
+  detTitle.textContent = `Detached / Quarantined (${detached.length})`;
+  if (!detached.length) {
+    detList.append(el('div', 'None detached in this frame (assembled state).', 'detached-row'));
+  } else {
+    for (const did of detached.slice(0, 24)) {
+      detList.append(el('div', did, 'detached-row'));
+    }
+  }
+
+  // Bottom readouts
+  document.getElementById('frame-range').max = String(Math.max(0, state.frames.length - 1));
+  document.getElementById('frame-range').value = String(state.frameIndex);
+  document.getElementById('frame-readout').textContent =
+    `FRAME ${state.frameIndex + 1}/${Math.max(1, state.frames.length)}`;
+  document.getElementById('explode-range').value = String(Math.round(state.explode * 100));
+  document.getElementById('explode-readout').textContent = `${Math.round(state.explode * 100)}%`;
+  document.getElementById('clip-axis').value = state.clipAxis;
+  document.getElementById('clip-range').value = String(state.clipLimit);
+  document.getElementById('clip-readout').textContent =
+    state.clipAxis === 'NONE' ? 'OFF' : `${state.clipAxis}<=${state.clipLimit.toFixed(1)}`;
+}
+
+function openInspector(ent) {
+  const drawer = document.getElementById('inspector');
+  const title = document.getElementById('insp-title');
+  const body = document.getElementById('insp-body');
+  body.replaceChildren();
+  if (!ent) {
+    drawer.classList.remove('open');
+    return;
+  }
+  drawer.classList.add('open');
+  title.textContent = ent.label;
+
+  const isCand = ent.observation_class === 'CANDIDATE_HYPOTHESIS';
+  const banner = el('div', null, 'status-banner ' + (isCand ? 'cand' : 'obs'));
+  banner.append(el('span', ent.observation_class));
+  banner.append(el('span', ent.hold_state));
+  body.append(banner);
+
+  const info = ent.inspector || {};
+  const enc = evidenceEncodingFor(ent);
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'entity_id', ent.id);
+  addKV(dl, 'encoding', `${enc.label} [${enc.code}]`);
+  addKV(dl, 'layer', ent.layer);
+  addKV(dl, 'famix_type', info.famix_type || ent.primitive);
+  addKV(dl, 'telemetry_class', ent.telemetry_class);
+  if (info.rel_path) addKV(dl, 'rel_path', info.rel_path);
+  if (info.bundle_id) addKV(dl, 'bundle_id', info.bundle_id);
+  if (info.compare_id) addKV(dl, 'compare_id', info.compare_id);
+  if (info.evidence_id) addKV(dl, 'evidence_id', info.evidence_id);
+  if (info.source_ref) addKV(dl, 'source_ref', info.source_ref);
+  if (info.evidence_sha256) addKV(dl, 'evidence_sha256', info.evidence_sha256);
+  if (info.delta_kind) addKV(dl, 'delta_kind', info.delta_kind);
+  if (info.comparison_recommendation) addKV(dl, 'recommendation', info.comparison_recommendation);
+  if (info.subject_ref) addKV(dl, 'subject_ref', info.subject_ref);
+  if (info.baseline_ref) addKV(dl, 'baseline_ref', info.baseline_ref);
+  if (info.candidate_ref) addKV(dl, 'candidate_ref', info.candidate_ref);
+  if (info.parse_status) addKV(dl, 'parse_status', info.parse_status);
+  if (info.amelioration_bucket) addKV(dl, 'amelioration', info.amelioration_bucket);
+  if (info.proposed_amelioration_bucket) addKV(dl, 'candidate_bucket', info.proposed_amelioration_bucket);
+  if (info.rationale) addKV(dl, 'rationale', info.rationale);
+  if (info.file_sha256) addKV(dl, 'file_sha256', info.file_sha256);
+  body.append(dl);
+
+  // Structured NOW / CHANGED / NEXT / WHY / PROOF evidence spine
+  const evSec = el('div', null, 'sec');
+  evSec.append(el('h3', 'Evidence Spine (NOW / CHANGED / NEXT / WHY / PROOF)'));
+  const edl = el('dl', null, 'kv');
+  addKV(edl, 'NOW', `${enc.label} [${enc.code}] · hold=${ent.hold_state || 'HOLD'} · layer=${ent.layer}`);
+  addKV(edl, 'CHANGED', info.delta_kind ? `delta=${info.delta_kind} (${info.comparison_recommendation || 'REVIEW'})` : 'NOT_VERIFIED_IN_STATIC_SNAPSHOT');
+  addKV(edl, 'NEXT', enc.key === 'QUARANTINE' || enc.key === 'MISSING_EVIDENCE' ? 'Human review required; supply missing proof.' : 'Verify against primary static evidence; PRODUCTION=HOLD.');
+  addKV(edl, 'WHY', info.rationale || `Static classification: ${enc.label} (zero binary execution).`);
+  addKV(edl, 'PROOF', info.evidence_sha256 || info.file_sha256 || (state.scene && state.scene.scene_sha256) || 'UNAVAILABLE');
+  evSec.append(edl);
+  body.append(evSec);
+
+  for (const [secTitle, listKey] of [
+    ['Observed Classes', 'classes'],
+    ['Observed Functions', 'functions'],
+    ['Observed Contracts', 'contracts'],
+    ['Observed Imports', 'imports'],
+    ['Active Inhibitors', 'inhibitors']
+  ]) {
+    const items = info[listKey];
+    if (Array.isArray(items) && items.length) {
+      const sec = el('div', null, 'sec');
+      sec.append(el('h3', `${secTitle} (${items.length})`));
+      for (const item of items.slice(0, 18)) {
+        sec.append(el('span', item, 'item-pill'));
+      }
+      body.append(sec);
+    }
+  }
+}
+
+function setFrame(idx, syncExplodeAndClip) {
+  if (!state.frames.length) return;
+  state.frameIndex = Math.max(0, Math.min(state.frames.length - 1, idx));
+  const fr = activeFrame();
+  if (syncExplodeAndClip && fr) {
+    state.explode = Number(fr.explode_factor || 0);
+    state.clipAxis = fr.clip_axis || 'NONE';
+    state.clipLimit = 14.0;
+  }
+  renderProvenanceRail();
+  renderReaNavList();
+  updateBreadcrumbs();
+  state.dirty = true;
+  scheduleRender();
+}
+
+function stopPlayback() {
+  state.playing = false;
+  if (state.playTimer) {
+    clearInterval(state.playTimer);
+    state.playTimer = null;
+  }
+  const btn = document.getElementById('btn-play');
+  btn.textContent = 'Play';
+  btn.classList.remove('active');
+}
+
+function togglePlayback() {
+  if (state.playing) {
+    stopPlayback();
+    return;
+  }
+  if (!state.frames.length) return;
+  state.playing = true;
+  const btn = document.getElementById('btn-play');
+  btn.textContent = 'Pause';
+  btn.classList.add('active');
+  const intervalMs = prefersReducedMotion() ? 1800 : 1100;
+  state.playTimer = setInterval(() => {
+    if (document.hidden) return;
+    setFrame((state.frameIndex + 1) % state.frames.length, true);
+  }, intervalMs);
+}
+
+function hitTest(x, y) {
+  for (let i = state.hitTargets.length - 1; i >= 0; i--) {
+    const h = state.hitTargets[i];
+    if (x >= h.box.minX && x <= h.box.maxX && y >= h.box.minY && y <= h.box.maxY) {
+      return h.obj;
+    }
+  }
+  return null;
+}
+
+// Pointer controls
+let dragMode = null;
+let dragStart = null;
+let moved = false;
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  dragStart = { x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch, panX: state.panX, panY: state.panY };
+  moved = false;
+  canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove', e => {
+  if (dragMode && dragStart) {
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    if (Math.hypot(dx, dy) > 3) moved = true;
+    if (dragMode === 'orbit') {
+      state.yaw = dragStart.yaw + dx * 0.008;
+      state.pitch = Math.max(-1.35, Math.min(1.35, dragStart.pitch + dy * 0.008));
+    } else {
+      state.panX = dragStart.panX + dx;
+      state.panY = dragStart.panY + dy;
+    }
+    tooltip.style.display = 'none';
+    state.dirty = true;
+    scheduleRender();
+    return;
+  }
+  const hit = hitTest(e.clientX, e.clientY);
+  const nextHover = hit ? hit.id : null;
+  if (nextHover !== state.hoverId) {
+    state.hoverId = nextHover;
+    state.dirty = true;
+    scheduleRender();
+  }
+  if (hit) {
+    tooltip.textContent = `${hit.label} [${hit.observation_class}]`;
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY + 12) + 'px';
+    tooltip.style.display = 'block';
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+canvas.addEventListener('pointerup', e => {
+  canvas.classList.remove('dragging');
+  if (!moved) {
+    const hit = hitTest(e.clientX, e.clientY);
+    state.selectedId = hit ? hit.id : null;
+    openInspector(hit);
+    state.dirty = true;
+    scheduleRender();
+  }
+  dragMode = null;
+  dragStart = null;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.11;
+  state.zoom = Math.max(0.42, Math.min(3.4, state.zoom * factor));
+  state.dirty = true;
+  scheduleRender();
+}, { passive: false });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.playing) {
+    stopPlayback();
+  } else if (!document.hidden) {
+    state.dirty = true;
+    scheduleRender();
+  }
+});
+
+// Controls wiring
+document.getElementById('btn-play').addEventListener('click', togglePlayback);
+document.getElementById('btn-prev').addEventListener('click', () => {
+  stopPlayback();
+  setFrame(state.frameIndex - 1, true);
+});
+document.getElementById('btn-next').addEventListener('click', () => {
+  stopPlayback();
+  setFrame(state.frameIndex + 1, true);
+});
+document.getElementById('frame-range').addEventListener('input', e => {
+  stopPlayback();
+  setFrame(Number(e.target.value), true);
+});
+document.getElementById('explode-range').addEventListener('input', e => {
+  state.explode = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  document.getElementById('explode-readout').textContent = `${Math.round(state.explode * 100)}%`;
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('clip-axis').addEventListener('change', e => {
+  state.clipAxis = e.target.value;
+  document.getElementById('clip-readout').textContent =
+    state.clipAxis === 'NONE' ? 'OFF' : `${state.clipAxis}<=${state.clipLimit.toFixed(1)}`;
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('clip-range').addEventListener('input', e => {
+  state.clipLimit = Number(e.target.value);
+  if (state.clipAxis === 'NONE') {
+    state.clipAxis = 'X';
+    document.getElementById('clip-axis').value = 'X';
+  }
+  document.getElementById('clip-readout').textContent = `${state.clipAxis}<=${state.clipLimit.toFixed(1)}`;
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('scenario-sel').addEventListener('change', e => {
+  state.scenario = String(e.target.value || '');
+  stopPlayback();
+  loadSelfRea();
+});
+document.getElementById('proj-mode').addEventListener('change', e => {
+  state.projection = e.target.value;
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  stopPlayback();
+  state.yaw = -0.52;
+  state.pitch = 0.42;
+  state.zoom = 0.96;
+  state.panX = 0;
+  state.panY = 0;
+  state.clipAxis = 'NONE';
+  state.clipLimit = 14.0;
+  state.selectedId = null;
+  openInspector(null);
+  setFrame(0, true);
+});
+document.getElementById('insp-close').addEventListener('click', () => {
+  state.selectedId = null;
+  openInspector(null);
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('btn-download-mse').addEventListener('click', async () => {
+  try {
+    const res = await fetch('/api/sax-os/self-rea?format=mse');
+    if (!res.ok) return;
+    const text = await res.text();
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sax_os_self_rea.mse';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (_) {
+    // Fail closed silently
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const insp = document.getElementById('inspector');
+    if (insp && insp.classList.contains('open')) {
+      e.preventDefault();
+      state.selectedId = null;
+      openInspector(null);
+      updateBreadcrumbs();
+      state.dirty = true;
+      scheduleRender();
+    } else if (state.railOpen) {
+      e.preventDefault();
+      setRailOpen(false);
+    }
+  }
+});
+
+function setRailOpen(open) {
+  state.railOpen = Boolean(open);
+  const rail = document.getElementById('left-rail');
+  const btn = document.getElementById('btn-nav-toggle');
+  if (rail) rail.classList.toggle('collapsed', !state.railOpen);
+  if (btn) {
+    btn.classList.toggle('active', state.railOpen);
+    btn.setAttribute('aria-expanded', state.railOpen ? 'true' : 'false');
+  }
+}
+
+document.getElementById('btn-nav-toggle').addEventListener('click', () => setRailOpen(!state.railOpen));
+for (const tabBtn of document.querySelectorAll('#rea-nav-tabs .nav-tab')) {
+  tabBtn.addEventListener('click', () => {
+    state.navTab = tabBtn.dataset.tab || 'architecture';
+    for (const b of document.querySelectorAll('#rea-nav-tabs .nav-tab')) {
+      const active = b === tabBtn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    renderReaNavList();
+  });
+}
+
+async function loadSelfRea() {
+  if (state.fetchController) {
+    try { state.fetchController.abort(); } catch (_) {}
+  }
+  const controller = new AbortController();
+  state.fetchController = controller;
+  state.fetchSeq += 1;
+  const seq = state.fetchSeq;
+
+  let endpoint = '/api/sax-os/self-rea';
+  if (state.scenario === 'generic') {
+    endpoint = '/api/sax-os/rea-scene?lens=generic';
+  } else if (state.scenario === 'medaurus_containment') {
+    endpoint = '/api/sax-os/rea-scene?scenario=medaurus_containment';
+  } else if (state.scenario === 'oss_rea_adaptation') {
+    endpoint = '/api/sax-os/self-rea?scenario=oss_rea_adaptation';
+  }
+  setSceneStatus('loading', `LOADING ${state.scenario || 'Self-REA'}...`);
+
+  try {
+    const res = await fetch(endpoint, { signal: controller.signal });
+    const payload = await res.json();
+    if (seq !== state.fetchSeq) return;
+    if (!res.ok) {
+      setSceneStatus('error', 'ERROR: ' + (payload.error || res.status));
+      document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + (payload.error || res.status);
+      return;
+    }
+    state.scene = payload;
+    state.entityById = new Map((payload.entities || []).map(e => [e.id, e]));
+    state.frames = Array.isArray(payload.tandem_teardown_frames) && payload.tandem_teardown_frames.length
+      ? payload.tandem_teardown_frames
+      : [];
+    state.selectedId = null;
+    openInspector(null);
+    if (!state.entityById.size) {
+      setSceneStatus('empty', 'EMPTY: 0 entities returned');
+    } else {
+      setSceneStatus('ready', `READY · ${state.entityById.size} entities`);
+    }
+    if (state.frames.length) {
+      setFrame(0, true);
+    } else {
+      state.frameIndex = 0;
+      renderProvenanceRail();
+      renderReaNavList();
+      updateBreadcrumbs();
+      state.dirty = true;
+      scheduleRender();
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    if (seq !== state.fetchSeq) return;
+    setSceneStatus('error', 'ERROR: ' + (err && err.message ? err.message : 'failed to load REA scene'));
+    document.getElementById('live-metrics').textContent =
+      'HOLD / ERROR: ' + (err && err.message ? err.message : 'failed to load self-REA scene');
+  }
+}
+
+window.addEventListener('resize', resize);
+resize();
+loadSelfRea();
+</script>
+</body>
+</html>

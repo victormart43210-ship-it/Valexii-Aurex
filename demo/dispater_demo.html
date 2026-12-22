@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DISPATER — Local Industrial Financial Audit Beta</title>
+<style>
+:root{color-scheme:dark;background:#07101a;color:#eff8ff;font:15px/1.5 system-ui,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:24px 20px 64px;background:radial-gradient(circle at 80% 0%,#123d45,transparent 35%)}
+h1{font-family:Georgia,serif;font-size:clamp(28px,4.5vw,48px);letter-spacing:.03em;margin:10px 0 6px}
+h2{margin:0 0 10px;font-size:19px}h3{margin:0 0 8px;font-size:17px}
+header p{max-width:860px;color:#c6d9e0;margin:8px 0}
+.badge{display:inline-block;border:1px solid #a98445;border-radius:12px;padding:6px 12px;color:#ffd993;font-size:12px;letter-spacing:.08em}
+.pill{display:inline-block;border:1px solid #3c6a77;border-radius:999px;padding:2px 9px;font-size:12px;color:#b8edf0;margin:0 6px 6px 0}
+.pill.hold{border-color:#a98445;color:#ffd993}.pill.sev-HIGH,.pill.sev-CRITICAL{border-color:#c96d6d;color:#ffb4b4}
+b{color:#8ef3e4}.panel,.finding,.card{border:1px solid #32505e;background:#091d2b;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 7px 25px #0002}
+.card{margin:0;padding:14px}.card.receivable{border-color:#4b89a8;background:#092536}.card.recovery{border-color:#4b8f68;background:#08241d}
+button,.file{border:1px solid #4ca6a9;border-radius:9px;background:#0f3943;color:#f9ffff;padding:10px 14px;cursor:pointer;display:inline-block;font:inherit}
+button:hover,.file:hover{background:#14626a}button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffe1a1;outline-offset:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.file input{display:none}
+.dim{color:#aac1ca}.notice{color:#ffe1a1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}
+.metric{font-size:22px;font-weight:700;display:block;margin-bottom:2px}
+label{display:block;margin:10px 0;color:#d4e7ed}.check{display:flex;gap:8px;align-items:center;cursor:pointer}
+.check input{width:auto;margin:0}
+select,input[type=text],textarea{display:block;background:#061b28;border:1px solid #48707b;color:#fff;padding:9px;border-radius:7px;width:100%;margin-top:6px;font:inherit}
+textarea{min-height:50px;resize:vertical}.fine{font-size:13px;color:#a6bdc5}code{color:#a8fff1;word-break:break-all}
+.workflow{display:grid;grid-template-columns:86px 1fr;gap:6px 12px;margin:10px 0;padding:10px 12px;background:#061722;border-radius:8px;border:1px solid #24404e}
+.workflow dt{font-weight:700;color:#8ef3e4;font-size:12px;letter-spacing:.06em}.workflow dd{margin:0;color:#e6f4f8}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{border-bottom:1px solid #264352;padding:7px 8px;text-align:left}th{color:#9fd8df}
+details{margin-top:10px}summary{cursor:pointer;color:#9ee8df}
+</style></head>
+<body>
+<header>
+  <span class="badge">CONCEPT PREVIEW · SYNTHETIC WORKBOOKS · PRODUCTION=HOLD · FINANCIAL_AUTHORITY=NONE</span>
+  <h1>DISPATER</h1>
+  <p><b>Industrial Financial Audit Beta</b> — deterministic workbook intelligence, revenue leakage detection, and receivable separation with cell-level provenance. NVIDIA / external model execution: <b>NOT RUN</b>. No billing, payment, or customer-system effect is possible.</p>
+</header>
+
+<section class="panel">
+  <h2>1. Select an authorized local workbook (.xlsx)</h2>
+  <p class="dim">Choose a synthetic industrial spreadsheet from the local fixture directory or load a local synthetic <code>.xlsx</code> workbook. Unsupported formulas remain on <code>UNKNOWN_HOLD</code>.</p>
+  <label>Authorized local synthetic workbooks
+    <select id="wb-select"><option value="">Loading authorized workbooks...</option></select>
+  </label>
+  <div class="actions">
+    <label class="file">Load local .xlsx workbook <input id="wb-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <input id="wb-tenant" type="text" value="synthetic-yard" aria-label="Tenant ID" style="max-width:220px;margin-top:0">
+  </div>
+  <label class="check"><input id="wb-auth" type="checkbox"> Authorize read-only synthetic assessment (<code>FINANCIAL_AUTHORITY=NONE</code>, <code>PERMITTED_EFFECT=NONE</code>)</label>
+  <div class="actions">
+    <button id="wb-run" disabled>Run DISPATER Workbook Audit</button>
+    <button id="wb-export" disabled>Export Verified Assessment JSON</button>
+  </div>
+  <p id="wb-status" class="notice" role="status">HOLD — Select a workbook and confirm read-only authorization.</p>
+</section>
+
+<section class="panel" id="wb-results" hidden>
+  <h2>2. Qualification State &amp; Financial Separation</h2>
+  <div id="wb-state"></div>
+  <p id="wb-hashes" class="fine"></p>
+  <div id="wb-metrics" class="grid"></div>
+  <div id="wb-formula-info" class="fine" style="margin-top:10px"></div>
+  <h2 style="margin-top:20px">3. Qualified Findings (NOW → CHANGED → NEXT → WHY → PROOF)</h2>
+  <div id="wb-findings"></div>
+  <h2 style="margin-top:20px">4. Payment &amp; Receivable Reconciliation</h2>
+  <div style="overflow-x:auto">
+    <table><thead><tr>
+      <th>Invoice</th><th>Classification</th><th>Aging</th><th>Gross</th><th>Adjust</th><th>Billed</th><th>Net Paid</th><th>Outstanding</th><th>Status</th>
+    </tr></thead><tbody id="wb-recon"></tbody></table>
+  </div>
+</section>
+
+<details class="panel">
+  <summary>Legacy synthetic JSON package preview (towing / oilfield)</summary>
+  <p class="dim" style="margin-top:10px">Preserved offline JSON demo workflow. Never use real company, customer, employee, driver or payroll records.</p>
+  <div class="actions">
+    <button id="towing">Towing example</button>
+    <button id="oilfield">Oilfield example</button>
+    <label class="file">Choose fictional JSON <input id="upload" type="file" accept=".json,application/json"></label>
+  </div>
+  <p id="loaded" class="fine" aria-live="polite">Choose a synthetic example to begin.</p>
+  <div class="actions">
+    <button id="run" disabled>Run AUREX audit</button>
+    <button id="save" disabled>Save demo manager review</button>
+    <button id="export" disabled>Export evidence report</button>
+  </div>
+  <p id="status" class="notice" role="status">HOLD — No report generated.</p>
+  <div id="counts" class="grid"></div>
+  <div id="findings"></div>
+</details>
+
+<section class="panel">
+  <h2>Boundaries</h2>
+  <p class="dim">Restricted to local loopback <code>127.0.0.1</code>. All findings are advisory only (<code>HUMAN_REVIEW_REQUIRED</code>). Identified exposure and separated outstanding receivables are distinct categories and are never confirmed recovery.</p>
+</section>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function node(tag,value,cls){const e=document.createElement(tag);if(value!==undefined&&value!==null)e.textContent=String(value);if(cls)e.className=cls;return e;}
+function usd(val){const n=Number(val||0);return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+let uploadedWorkbook=null,assessment=null;
+function syncRunButton(){
+  const hasSource=Boolean(uploadedWorkbook||$('wb-select').value);
+  $('wb-run').disabled=!(hasSource&&$('wb-auth').checked);
+}
+async function loadWorkbooks(){
+  try{
+    const r=await fetch('/api/workbooks');
+    const body=await r.json();
+    if(!r.ok)throw Error(body.error||'Could not list workbooks');
+    const sel=$('wb-select');sel.replaceChildren();
+    sel.append(node('option','-- Choose an authorized synthetic workbook --'));
+    sel.firstChild.value='';
+    for(const wb of body.workbooks){
+      const opt=node('option',`${wb.name} (${wb.size_bytes} bytes · sha256:${wb.sha256.slice(0,12)})`);
+      opt.value=wb.name;sel.append(opt);
+    }
+  }catch(e){$('wb-status').textContent='ERROR / HOLD — '+e.message;}
+}
+$('wb-select').addEventListener('change',()=>{uploadedWorkbook=null;syncRunButton();});
+$('wb-auth').addEventListener('change',syncRunButton);
+$('wb-file').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{
+    if(!file.name.toLowerCase().endsWith('.xlsx'))throw Error('Expected an .xlsx workbook');
+    const buf=await file.arrayBuffer();
+    const bytes=new Uint8Array(buf);let bin='';
+    for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+    uploadedWorkbook={filename:file.name,content_base64:btoa(bin)};
+    $('wb-select').value='';
+    $('wb-status').textContent='Loaded local workbook '+file.name+' ('+bytes.length+' bytes). Confirm read-only authorization to run audit.';
+    syncRunButton();
+  }catch(e){$('wb-status').textContent='ERROR / HOLD — '+e.message;}
+  finally{event.target.value='';}
+});
+
+$('wb-run').addEventListener('click',async()=>{
+  const payload={tenant_id:$('wb-tenant').value.trim()||'synthetic-yard',authorize_read_only:$('wb-auth').checked};
+  if(uploadedWorkbook){payload.filename=uploadedWorkbook.filename;payload.content_base64=uploadedWorkbook.content_base64;}
+  else{payload.workbook_name=$('wb-select').value;}
+  $('wb-status').textContent='Processing workbook: validating provenance, evaluating formulas, reconciling records...';
+  $('wb-export').disabled=true;
+  try{
+    const r=await fetch('/api/assess-workbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const parsed=await r.json();
+    if(!r.ok)throw Error(parsed.error||'Workbook assessment rejected');
+    assessment=parsed;
+    renderAssessment(parsed);
+    $('wb-results').hidden=false;
+    $('wb-export').disabled=false;
+    $('wb-status').textContent=`${parsed.status} (${parsed.authority_state}) — ${parsed.finding_count} qualified finding(s) from ${parsed.source_filename}.`;
+  }catch(e){
+    $('wb-status').textContent='FAIL / HOLD — '+e.message;
+  }
+});
+
+function renderAssessment(res){
+  const state=$('wb-state');state.replaceChildren();
+  for(const [label,cls] of [
+    ['STATUS: '+res.status,'hold'],['AUTHORITY: '+res.authority_state,'hold'],
+    ['FINANCIAL_AUTHORITY: '+res.financial_authority,'hold'],['EFFECT: '+res.permitted_effect,'hold'],
+    ['EMET: '+res.emet_evidence_state,''],['VERIFICATION: '+res.independent_verification,'hold'],
+    ['VERITAS: '+res.veritas,''],['MODEL: '+res.model_execution,'']
+  ]){state.append(node('span',label,'pill '+cls));}
+  $('wb-hashes').textContent=`Source: ${res.source_filename} | Workbook SHA-256: ${res.source_sha256} | Assessment SHA-256: ${res.assessment_sha256}`;
+
+  const s=res.financial_summary;
+  const metrics=$('wb-metrics');metrics.replaceChildren();
+  const cards=[
+    ['Identified Exposure (Candidates)',s.identified_exposure_usd,''],
+    ['Potential Underbilling',s.potential_underbilling_usd,''],
+    ['Potential Overbilling',s.potential_overbilling_usd,''],
+    ['Potential Duplicate Expense',s.potential_duplicate_expense_usd||'0.00',''],
+    ['Unverified Exposure',s.unverified_exposure_usd,''],
+    ['Withheld Unresolved',s.withheld_unresolved_usd,''],
+    ['Outstanding Receivables ('+(s.receivable_separation||'SEPARATED')+')',s.outstanding_receivables_usd||'0.00','receivable'],
+    ['Confirmed Recovery (Human Required)',s.confirmed_recovery_usd,'recovery']
+  ];
+  for(const [label,val,cls] of cards){
+    const c=node('div','','card '+cls);
+    c.append(node('span',usd(val),'metric'),node('span',label,'dim'));
+    metrics.append(c);
+  }
+  const intel=res.workbook_intelligence;
+  const sheets=intel.worksheets.map(w=>`${w.name} (${w.row_count}r)`).join(', ');
+  const formulas=Object.entries(intel.formula_status_counts||{}).map(([k,v])=>`${k}=${v}`).join(', ')||'none';
+  $('wb-formula-info').textContent=`Worksheets: ${sheets} | Formulas: ${formulas} | Cache discrepancies: ${(intel.cache_discrepancies||[]).length} | Event separation: ${s.event_separation}`;
+
+  const fList=$('wb-findings');fList.replaceChildren();
+  if(!res.findings.length){fList.append(node('p','No findings detected in this workbook; this does not constitute external audit sign-off.','dim'));}
+  for(const f of res.findings){
+    const art=node('article','','finding');
+    art.append(node('h3',`${f.code} · ${f.subject} · ${usd(f.exposure_usd)}`));
+    const tags=node('div');
+    tags.append(
+      node('span',f.severity,'pill sev-'+f.severity),
+      node('span',f.exposure_class,'pill'),
+      node('span','Qualification: '+f.qualification,'pill hold'),
+      node('span','EMET: '+f.emet_claim_state,'pill')
+    );
+    art.append(tags);
+    const w=f.xaeli.workflow;
+    const dl=node('dl','','workflow');
+    for(const [k,v] of [['NOW',w.now],['CHANGED',w.changed],['NEXT',f.recommended_review],['WHY',w.why],['PROOF',w.proof]]){
+      dl.append(node('dt',k),node('dd',v));
+    }
+    art.append(dl);
+    const det=node('details');det.append(node('summary',`Supporting source evidence (${f.source_rows.length} row(s))`));
+    for(const row of f.source_rows){
+      const cells=Object.entries(row.cells||{}).map(([k,c])=>`${k}=${row.sheet}!${c}`).join(', ');
+      det.append(node('p',`${row.source_filename} · ${row.sheet} row ${row.row} (${row.record_id}) · sha256:${row.record_sha256.slice(0,16)} · ${cells}`,'fine'));
+    }
+    art.append(det);
+    fList.append(art);
+  }
+
+  const tbody=$('wb-recon');tbody.replaceChildren();
+  const rows=res.payment_reconciliation||[];
+  const highlight=rows.filter(r=>r.classification!=='SETTLED'||r.status!=='matched');
+  const display=highlight.length?highlight:rows.slice(0,25);
+  for(const r of display){
+    const tr=node('tr');
+    for(const v of [r.invoice_id,r.classification,r.aging_state,usd(r.gross_usd),usd(r.adjustment_usd),usd(r.expected_usd),usd(r.received_net_usd),usd(r.outstanding_usd),r.status]){
+      tr.append(node('td',v));
+    }
+    tbody.append(tr);
+  }
+}
+
+$('wb-export').addEventListener('click',()=>{
+  if(!assessment)return;
+  const blob=new Blob([JSON.stringify(assessment,null,2)+'\n'],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`dispater-${assessment.source_filename.replace(/\.xlsx$/i,'')}-assessment.json`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
+});
+
+loadWorkbooks();
+
+let data=null,report=null;
+function notice(message){$('status').textContent=message;}
+function load(packageData){
+  if(!packageData||packageData.dataset_type!=='SYNTHETIC_ONLY'||!packageData.revenue||!packageData.evidence||!packageData.review)throw Error('Only explicitly labelled synthetic DISPATER packages allowed');
+  data=packageData;report=null;$('run').disabled=false;$('save').disabled=true;$('export').disabled=true;
+  $('findings').replaceChildren();$('counts').replaceChildren();
+  $('loaded').textContent='Loaded fictional '+packageData.sector+' example. NVIDIA remains NOT RUN.';
+  notice('Ready — HOLD');
+}
+async function getExample(sector){
+  try{const r=await fetch('/api/example/'+sector);if(!r.ok)throw Error('Cannot load example');load(await r.json());}
+  catch(e){notice('ERROR / HOLD — '+e.message);}
+}
+$('towing').addEventListener('click',()=>getExample('towing'));
+$('oilfield').addEventListener('click',()=>getExample('oilfield'));
+$('upload').addEventListener('change',async event=>{
+  const f=event.target.files[0];if(!f)return;
+  try{if(f.size>524288)throw Error('File exceeds 512KiB');load(JSON.parse(await f.text()));}
+  catch(e){notice('ERROR / HOLD — '+e.message);}finally{event.target.value='';}
+});
+async function audit(){
+  if(!data)return;notice('Auditing fictional records...');
+  try{
+    const r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const parsed=await r.json();if(!r.ok)throw Error(parsed.error||'Audit rejected');
+    report=parsed;render();
+    notice('HOLD — '+report.counts.awaiting_review+' finding(s) awaiting manager review · NVIDIA NOT RUN');
+    $('save').disabled=false;$('export').disabled=false;
+  }catch(e){notice('FAIL / HOLD — '+e.message);}
+}
+$('run').addEventListener('click',audit);
+function render(){
+  const c=report.counts;$('counts').replaceChildren();
+  for(const [key,value] of Object.entries(c)){
+    const section=node('div','','card');section.append(node('span',String(value),'metric'),node('span',key.replaceAll('_',' '),'dim'));$('counts').append(section);
+  }
+  $('findings').replaceChildren();
+  if(!report.findings.length){$('findings').append(node('p','No findings in supplied fictional records; this does not establish compliance.'));return;}
+  for(const f of report.findings){
+    const article=node('article','','finding');article.dataset.id=f.finding_id;
+    article.append(node('h3',f.code.replaceAll('_',' ')+' · '+f.domain),node('p',f.explanation),node('p','Subject: '+(f.subject||'not stated')+' · Finding ID: '+f.finding_id,'fine'));
+    const label=node('label','Manager review (no financial authority)');
+    const select=document.createElement('select');select.className='decision';
+    for(const choice of ['NOT_REVIEWED','ACKNOWLEDGED','DISPUTED','REFER_TO_SPECIALIST']){
+      const option=node('option',choice.replaceAll('_',' '));option.value=choice;select.append(option);}
+    select.value=f.review.status;label.append(select);article.append(label);
+    const noteLabel=node('label','Fictional review note');const note=document.createElement('textarea');
+    note.className='note';note.maxLength=280;note.value=f.review.note||'';noteLabel.append(note);article.append(noteLabel);
+    $('findings').append(article);
+  }
+}
+$('save').addEventListener('click',async()=>{
+  if(!report||!data)return;const decisions=[];
+  for(const card of $('findings').children){
+    const select=card.querySelector('.decision');
+    if(!select||select.value==='NOT_REVIEWED')continue;
+    decisions.push({finding_id:card.dataset.id,decision:select.value,note:card.querySelector('.note').value});
+  }
+  data.review.decisions=decisions;await audit();
+});
+$('export').addEventListener('click',()=>{
+  if(!report)return;const b=new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'});
+  const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;
+  a.download='dispater-'+report.sector+'-SYNTHETIC-REPORT.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1200);
+});
+</script>
+</body></html>

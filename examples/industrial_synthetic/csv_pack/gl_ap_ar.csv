@@ -1,0 +1,4 @@
+entry_id,ledger_type,reference_id,counterparty,posting_date,amount_usd,status,job_id,invoice_id,purchase_order,gl_account,memo
+GL-AP-9001,AP,IB-8031,Iron Bend Rentals,2026-10-03,6200.00,POSTED,,AP-302,PO-903,5120-RENTAL,SYNTHETIC_DEMO vendor voucher matching AP-302
+GL-AP-9002,AP,IB-8031,Iron Bend Rentals,2026-10-03,6200.00,POSTED_DUPLICATE_CANDIDATE,,AP-306,PO-903,5120-RENTAL,SYNTHETIC_DEMO duplicate voucher cross-check matching AP-306
+GL-AR-8527,AR,RM-8527,Sage Rim Exploration,2026-10-17,725.00,OPEN_PARTIAL,FT-5127,RM-8527,,1200-AR,SYNTHETIC_DEMO open receivable cross-check for RM-8527

@@ -1,0 +1,2 @@
+entry_id,ledger_type,reference_id,counterparty,posting_date,status,memo
+GL-HOSTILE-01,AP,IB-9901,Synthetic Vendor,2026-10-05,POSTED,SYNTHETIC_DEMO missing required amount_usd header triggers FROZEN_CONTRACT_HOLD

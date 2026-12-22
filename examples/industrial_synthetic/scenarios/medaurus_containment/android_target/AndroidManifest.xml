@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="urn:medaurus:android:manifest" package="ai.valexii.medaurus.synthetic">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <application android:allowBackup="false">
+    <activity android:name=".MainEntryActivity" android:exported="true" />
+    <receiver android:name=".BootTriggerReceiver" android:exported="true" />
+    <provider android:name=".ArtifactProvider" android:exported="true" />
+    <service android:name=".ContainmentDaemon" android:exported="false" />
+  </application>
+</manifest>

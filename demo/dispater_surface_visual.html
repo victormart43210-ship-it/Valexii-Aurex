@@ -1,0 +1,4653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VALEXII / DISPATER — 3D Mechanical Surface Visualizer</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#070b10;
+  --bg-deep:#05080c;
+  --panel:rgba(11,16,23,0.95);
+  --panel-elev:rgba(15,21,30,0.97);
+  --hairline:#243140;
+  --hairline-hi:#4f6880;
+  --text:#e4ecf3;
+  --dim:#8899a8;
+  --muted:#5f7080;
+  --teal:#4ec4bd;
+  --gold:#cfa454;
+  --crimson:#d96c6c;
+  --cobalt:#68a9ea;
+  --violet:#9b87e0;
+  --ice:#7cc8f5;
+  --reticle:#d8e7f4;
+  --ws-accent:#4ec4bd;
+  --ws-accent-2:#cfa454;
+  --ws-bg-inner:#0e1722;
+  --ws-bg-outer:#06090e;
+  --lens-accent:#4ec4bd;
+  --lens-rim:#8fc2f2;
+  --lens-grid-tint:rgba(72, 114, 134, 0.18);
+  --lens-hull-stroke:#4e99ad;
+  --font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+:root[data-workspace="dispater"]{
+  --bg:#070b10;
+  --panel:rgba(11,16,23,0.95);
+  --panel-elev:rgba(15,21,30,0.97);
+  --hairline:#243240;
+  --hairline-hi:#4f6b80;
+  --ws-accent:#4ec4bd;
+  --ws-accent-2:#cfa454;
+  --ws-bg-inner:#0e1722;
+  --ws-bg-outer:#06090e;
+}
+:root[data-workspace="rea"]{
+  --bg:#050712;
+  --panel:rgba(9,13,28,0.95);
+  --panel-elev:rgba(13,18,38,0.97);
+  --hairline:#242c4d;
+  --hairline-hi:#54679e;
+  --ws-accent:#7cc8f5;
+  --ws-accent-2:#9b87e0;
+  --ws-bg-inner:#0d1530;
+  --ws-bg-outer:#04060f;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background:var(--bg);color:var(--text);
+  font:11.5px/1.4 var(--font);
+  font-variant-numeric:tabular-nums;
+}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+#stage.dragging{cursor:grabbing}
+.hud{position:fixed;z-index:10;pointer-events:none}
+.hud *{pointer-events:auto}
+.bar{
+  background:var(--panel);
+  border:1px solid var(--hairline);
+  border-top-color:#2e3c4a;
+}
+
+/* Ultra-thin floating Sovereign Acuity top bar */
+#top-bar{
+  top:10px;left:10px;right:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 9px;min-height:38px;
+  border-top-color:var(--ws-accent);
+  flex-wrap:wrap;
+}
+.ws-switch{
+  display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:#070b12;
+  flex-shrink:0;
+}
+.ws-btn{
+  border:0;background:transparent;color:var(--dim);padding:3px 9px;font-size:10px;
+  letter-spacing:.08em;font-weight:700;cursor:pointer;
+}
+.ws-btn:hover{color:var(--text);background:#121b28}
+.ws-btn.active{
+  color:#061014;background:var(--ws-accent);
+}
+:root[data-workspace="rea"] .ws-btn.active{
+  color:#060814;background:var(--ice);
+}
+#breadcrumb-bar{
+  top:52px;left:10px;right:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:3px 9px;min-height:24px;font-size:9.5px;color:var(--dim);
+  border-left:2px solid var(--ws-accent);
+}
+.crumb-trail{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.crumb-node{color:var(--text);letter-spacing:.05em;white-space:nowrap}
+.crumb-node.macro{color:var(--ws-accent-2)}
+.crumb-node.meso{color:var(--ws-accent)}
+.crumb-sep{color:var(--hairline-hi)}
+#scene-state-banner{
+  font-size:9.5px;letter-spacing:.06em;padding:1px 6px;border:1px solid transparent;white-space:nowrap;
+}
+#scene-state-banner.loading{border-color:var(--cobalt);color:#a4d0fa;background:#0b1726}
+#scene-state-banner.empty{border-color:var(--gold);color:var(--gold);background:#18130a}
+#scene-state-banner.error{border-color:#9e3c40;color:#f5a4a4;background:#210d10}
+#scene-state-banner.ready{color:var(--dim)}
+#context-nav{
+  top:82px;left:10px;bottom:68px;width:274px;max-width:calc(100vw - 20px);
+  overflow-y:auto;display:none;padding:8px 10px;z-index:13;
+  border-top-color:var(--ws-accent);
+}
+#context-nav.open{display:block}
+#context-nav h2{
+  margin:0 0 6px;font-size:10.5px;letter-spacing:.08em;color:var(--text);
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+}
+.ctx-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+.ctx-tab{
+  padding:4px 6px;font-size:9.5px;letter-spacing:.04em;text-align:left;
+  border:1px solid var(--hairline);background:#090d14;color:var(--dim);
+}
+.ctx-tab.active{border-color:var(--ws-accent);color:var(--text);background:#101c28}
+:root[data-workspace="rea"] .ctx-tab.active{background:#121833}
+.ctx-item{
+  width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:4px 6px;margin-bottom:3px;font-size:9.5px;background:#090e15;
+  border:1px solid var(--hairline);color:var(--text);
+}
+.ctx-item:hover{border-color:var(--ws-accent);background:#121c2a}
+.ctx-tag{font-size:8.5px;letter-spacing:.04em;padding:0 4px;border:1px solid var(--hairline-hi);color:var(--dim);white-space:nowrap}
+.ctx-tag.obs{border-color:#3b8294;color:#84e0ee}
+.ctx-tag.drv{border-color:#68a9ea;color:#a8d2fa}
+.ctx-tag.hyp{border-color:#9e7834;color:#e6be75;border-style:dashed}
+.ctx-tag.miss{border-color:#9c4a4e;color:#f2a2a6;border-style:dotted}
+.ctx-tag.quar{border-color:#7d60b8;color:#c9b8f5;border-width:2px}
+#emet-gov-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:9px;letter-spacing:.05em;color:var(--gold);
+  border-left:2px solid var(--gold);padding-left:7px;white-space:nowrap;
+}
+#emet-gov-bar span{color:var(--dim)}
+#emet-gov-bar b{color:var(--gold);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
+  outline:2px solid var(--ws-accent);outline-offset:1px;
+}
+.lens-sig-row{
+  padding:2px 6px;border:1px solid var(--lens-hull-stroke);
+  color:var(--lens-rim);background:#090e14;
+  font-size:9.5px;letter-spacing:.06em;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.insp-lens-sig{
+  border:1px solid var(--lens-hull-stroke);background:#090e14;
+  color:var(--lens-rim);padding:4px 7px;margin-bottom:7px;
+  font-size:9.5px;letter-spacing:.05em;font-variant-numeric:tabular-nums;
+}
+.brand-cluster{display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:1}
+.brand-title{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--text);white-space:nowrap}
+.brand-sep{color:var(--hairline-hi)}
+.metrics-inline{
+  display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.metrics-inline b{color:var(--text);font-weight:600}
+.metrics-inline .stale-flag{
+  color:#f09c9c;border:1px solid #6b3033;background:#230d10;
+  padding:1px 5px;font-size:9.5px;letter-spacing:.06em;
+}
+
+/* Floating Command Search */
+.search-wrap{position:relative;flex:0 1 310px;min-width:190px}
+.search-box{
+  display:flex;align-items:center;gap:5px;
+  background:#090d12;border:1px solid var(--hairline);
+  padding:2px 6px;
+}
+.search-box:focus-within{border-color:var(--hairline-hi);background:#0c1118}
+.kbd{
+  display:inline-block;padding:0 4px;border:1px solid var(--hairline-hi);
+  color:var(--dim);font-size:9.5px;line-height:1.4;flex-shrink:0;
+}
+#search-input{
+  width:100%;background:transparent;border:0;outline:0;color:var(--text);
+  font:11px/1.3 var(--font);padding:2px 0;
+}
+#search-input::placeholder{color:var(--muted)}
+#search-clear{
+  background:transparent;border:0;color:var(--dim);padding:0 3px;
+  font-size:11px;cursor:pointer;display:none;
+}
+#search-clear.visible{display:inline-block}
+#search-results{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;
+  background:var(--panel-elev);border:1px solid var(--hairline-hi);
+  max-height:320px;overflow-y:auto;display:none;z-index:30;
+}
+#search-results.open{display:block}
+.sr-head{
+  padding:4px 8px;border-bottom:1px solid var(--hairline);
+  font-size:9.5px;color:var(--dim);display:flex;justify-content:space-between;letter-spacing:.05em;
+}
+.sr-item{
+  width:100%;text-align:left;background:transparent;border:0;
+  border-bottom:1px solid rgba(34,44,55,0.6);
+  color:var(--text);padding:6px 8px;cursor:pointer;display:block;
+}
+.sr-item:last-child{border-bottom:0}
+.sr-item:hover,.sr-item.focused{background:#16202b}
+.sr-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sr-label{font-size:11px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-meta{display:flex;gap:6px;margin-top:2px;font-size:9.5px;color:var(--dim);flex-wrap:wrap}
+.sr-pill{
+  padding:0 4px;border:1px solid var(--hairline);font-size:9px;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--dim);
+}
+.sr-pill.hold{border-color:#7d6233;color:var(--gold)}
+.sr-pill.unconn{border-color:#5a6570;color:#aab6c2}
+.sr-pill.stale{border-color:#7d383b;color:#f09c9c}
+.sr-empty{
+  padding:10px 9px;color:var(--gold);font-size:10.5px;letter-spacing:.04em;
+}
+.sr-empty-sub{color:var(--dim);font-size:9.5px;margin-top:3px;letter-spacing:0}
+
+/* Controls cluster */
+.ctrl-cluster{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;flex-shrink:0}
+.preset-group{display:flex;align-items:center;gap:3px}
+button,select{
+  background:#0d131a;border:1px solid var(--hairline);color:var(--text);
+  font:10.5px/1.2 var(--font);padding:4px 7px;cursor:pointer;
+  font-variant-numeric:tabular-nums;
+}
+button:hover,select:hover{border-color:var(--hairline-hi);background:#151f2a}
+button.active{border-color:var(--lens-accent);color:var(--lens-accent);background:#102226}
+.gov-badge{
+  padding:4px 7px;border:1px solid #7d6233;color:var(--gold);
+  background:#19140c;font-size:10px;letter-spacing:.08em;white-space:nowrap;
+  cursor:pointer;
+}
+.gov-badge:hover{border-color:var(--gold);background:#221b10}
+.teardown-link{
+  padding:4px 7px;border:1px solid #4d6478;color:#9ec8f5;
+  background:#0d1520;font:10px/1.2 var(--font);letter-spacing:.06em;
+  text-decoration:none;white-space:nowrap;
+}
+.teardown-link:hover{border-color:var(--lens-accent);color:var(--lens-accent);background:#102226}
+
+/* Contextual Inspector Drawer (hidden until selection or search) */
+#inspector{
+  top:82px;right:10px;bottom:68px;width:376px;max-width:calc(100vw - 20px);
+  overflow-y:auto;display:none;padding:10px 12px;border-top-color:var(--ws-accent);
+}
+#inspector.open{display:block}
+#inspector h2{
+  margin:0 0 6px;font-size:11.5px;letter-spacing:.06em;color:var(--text);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.status-banner{
+  border:1px solid var(--hairline);background:#0c1117;
+  padding:5px 7px;margin-bottom:7px;font-size:10px;display:flex;
+  justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.status-banner.non-qual{border-color:#7d6233;color:var(--gold);background:#16120b}
+.status-banner.stale{border-color:#8c3b3e;color:#f5a4a4;background:#1e0d10}
+.status-banner.unconn{border-color:#536270;color:#b8c4d0;background:#10151b}
+.reticle-note{
+  font-size:9.5px;color:var(--dim);border-left:2px solid var(--hairline-hi);
+  padding-left:6px;margin:0 0 8px;letter-spacing:.03em;
+}
+.kv{display:grid;grid-template-columns:138px 1fr;gap:3px 8px;margin:6px 0;font-size:10.5px;word-break:break-word}
+.kv dt{color:var(--dim)}
+.kv dd{margin:0;color:var(--text)}
+.sec{border-top:1px solid var(--hairline);margin-top:9px;padding-top:8px}
+.sec h3{margin:0 0 5px;font-size:9.5px;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+.prov-row{border:1px solid var(--hairline);background:#090d12;padding:5px 6px;margin-bottom:5px;font-size:10px}
+.prov-row code{color:var(--teal);word-break:break-all}
+.hash{font-size:9.5px;color:#9dc6cf;word-break:break-all}
+.chain-list{display:flex;flex-direction:column;gap:4px}
+.chain-btn{
+  width:100%;text-align:left;background:#090e14;border:1px solid var(--hairline);
+  padding:4px 6px;font-size:10px;color:var(--text);display:flex;
+  justify-content:space-between;align-items:center;gap:6px;
+}
+.chain-btn:hover{border-color:var(--hairline-hi);background:#121b25}
+.cond-tag{
+  display:inline-block;margin-top:3px;margin-right:4px;padding:1px 4px;
+  border:1px solid #6b5630;color:var(--gold);font-size:9px;letter-spacing:.04em;
+}
+.cond-tag.err{border-color:#8c3b3e;color:#f5a4a4}
+.cond-tag.ok{border-color:#2e6b66;color:#78d9d2}
+
+/* Compact toggleable CSV Snapshot Intake Drawer (hidden by default; keeps viewport dominant) */
+#intake-drawer{
+  top:82px;left:10px;width:336px;max-width:calc(100vw - 20px);
+  max-height:calc(100vh - 152px);overflow-y:auto;display:none;padding:10px 12px;
+}
+#intake-drawer.open{display:block}
+#intake-drawer h2{
+  margin:0 0 6px;font-size:11px;letter-spacing:.07em;color:var(--text);
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+}
+.form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:7px;font-size:10px;color:var(--dim)}
+.form-row label{color:var(--dim);font-size:9.5px;letter-spacing:.04em}
+.form-row input[type=file]{
+  background:#090d12;border:1px solid var(--hairline);color:var(--text);
+  padding:4px;font:10px/1.2 var(--font);
+}
+.chk-row{
+  display:flex;align-items:flex-start;gap:6px;margin:7px 0;
+  font-size:10px;color:var(--gold);line-height:1.35;cursor:pointer;
+}
+.btn-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.timeline-item{
+  border-left:2px solid var(--hairline-hi);background:#090d12;
+  padding:5px 7px;margin-bottom:5px;font-size:10px;
+}
+.timeline-item.hold{border-left-color:#c96868}
+.timeline-item.adv{border-left-color:#d8ad5c}
+.timeline-item.ok{border-left-color:#5ec8c1}
+.tl-date{color:var(--teal);font-size:9.5px;letter-spacing:.04em}
+
+/* Unobtrusive bottom DERIVED_REPLAY scrubber */
+#slice-inset{
+  left:10px;bottom:56px;width:278px;max-width:calc(100vw - 20px);
+  display:none;padding:7px 8px;z-index:12;
+}
+#slice-inset.open{display:block}
+.slice-head{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-bottom:5px;font-size:9.5px;letter-spacing:.07em;color:var(--text);
+}
+.slice-ctrls{display:flex;align-items:center;gap:4px}
+.slice-ctrls button{padding:2px 5px;font-size:9.5px}
+#slice-canvas{
+  display:block;width:260px;height:152px;
+  background:#06090e;border:1px solid var(--hairline);
+}
+#slice-meta{
+  margin-top:4px;font-size:9.5px;color:var(--dim);
+  display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;
+}
+.teardown-scrubber{
+  display:flex;align-items:center;gap:4px;
+}
+#teardown-range{
+  width:62px;accent-color:var(--lens-accent);cursor:pointer;
+}
+#bottom-bar{
+  left:10px;right:10px;bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:5px 10px;flex-wrap:wrap;border-top-color:var(--ws-accent-2);
+}
+.scrubber{display:flex;align-items:center;gap:8px;flex:1;min-width:240px}
+.scrubber input[type=range]{flex:1;max-width:260px;accent-color:var(--lens-accent);cursor:pointer}
+.stage-btns{display:flex;gap:3px;flex-wrap:wrap}
+.replay-tag{
+  padding:2px 6px;border:1px solid #6b5630;color:var(--gold);
+  background:#15110a;font-size:9.5px;letter-spacing:.06em;white-space:nowrap;
+}
+.legend{display:flex;gap:9px;flex-wrap:wrap;font-size:10px;color:var(--dim)}
+.sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.28)}
+.sw.dashed{border-style:dashed;background:transparent}
+#tooltip{
+  position:fixed;z-index:25;pointer-events:none;display:none;
+  background:var(--panel-elev);border:1px solid var(--hairline-hi);
+  padding:4px 7px;font-size:10px;color:var(--text);max-width:310px;
+}
+@media (max-width:1180px){
+  .metrics-inline{display:none}
+}
+@media (max-width:920px){
+  #top-bar{flex-wrap:wrap}
+  .preset-group{flex-wrap:wrap}
+}
+/* XAELI compact orb, drawer & model panel (safe DOM, reduced-motion, no perf hazards) */
+#xaeli-orb-btn{
+  position:fixed;right:16px;bottom:56px;z-index:26;
+  display:flex;align-items:center;gap:6px;
+  padding:6px 10px 6px 8px;border-radius:999px;
+  background:var(--panel-elev);border:1px solid var(--ws-accent-2);
+  color:var(--text);font-size:10.5px;letter-spacing:.06em;cursor:pointer;
+}
+#xaeli-orb-btn:hover,#xaeli-orb-btn:focus-visible{border-color:var(--lens-accent)}
+.xaeli-dot{width:7px;height:7px;border-radius:50%;background:#e6b873;flex:none}
+.xaeli-dot.ready{background:#52d1a0}
+.xaeli-dot.hold{background:#f09c9c}
+.xaeli-dot.busy{background:#8fc2f2}
+#xaeli-drawer{
+  position:fixed;right:12px;top:86px;bottom:98px;width:360px;max-width:calc(100vw - 24px);
+  z-index:28;display:none;flex-direction:column;gap:8px;
+  padding:10px;overflow-y:auto;border-color:var(--ws-accent-2);
+}
+#xaeli-drawer.open{display:flex}
+#xaeli-drawer h2{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin:0;font-size:11px;letter-spacing:.08em;color:var(--text);
+}
+.xaeli-meta{
+  display:flex;flex-wrap:wrap;gap:6px;font-size:9.5px;color:var(--dim);
+  padding:4px 6px;border:1px solid var(--hairline);background:rgba(8,12,20,.55);
+}
+.xaeli-tabs{display:flex;gap:4px}
+.xaeli-tab{flex:1;padding:4px 6px;font-size:10px;letter-spacing:.05em}
+.xaeli-tab.active{border-color:var(--lens-accent);color:var(--text);background:#121b2c}
+.xaeli-pane{display:none;flex-direction:column;gap:8px}
+.xaeli-pane.active{display:flex}
+#xaeli-history{
+  display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;
+  padding-right:2px;
+}
+.xaeli-msg{
+  padding:6px 7px;border:1px solid var(--hairline);background:rgba(10,14,24,.72);
+  font-size:10.5px;line-height:1.38;
+}
+.xaeli-msg.user{border-left:2px solid var(--lens-accent)}
+.xaeli-msg.assistant{border-left:2px solid var(--ws-accent-2)}
+.xaeli-msg.err{border-left:2px solid #f09c9c;color:#f5c5c5}
+.xaeli-msg-head{font-size:9px;color:var(--dim);letter-spacing:.05em;margin-bottom:3px}
+.xaeli-chip-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.xaeli-chip{
+  font-size:9.5px;padding:2px 6px;border:1px solid var(--hairline-hi);
+  background:rgba(20,30,48,.75);color:var(--text);cursor:pointer;
+}
+.xaeli-chip.warn{border-color:#e6b873;color:#e6b873;cursor:default}
+#xaeli-question{
+  width:100%;min-height:54px;resize:vertical;padding:6px;
+  background:#0a0f18;color:var(--text);border:1px solid var(--hairline);
+  font:inherit;font-size:10.5px;
+}
+.xaeli-card{
+  padding:6px 7px;border:1px solid var(--hairline);background:rgba(8,12,20,.6);
+  font-size:10px;display:flex;flex-direction:column;gap:3px;
+}
+@media (prefers-reduced-motion:reduce){
+  #xaeli-orb-btn,#xaeli-drawer,.xaeli-chip{transition:none;animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" data-renderer="CANVAS2D_ORTHOGRAPHIC"></canvas>
+<div id="tooltip"></div>
+
+<header id="top-bar" class="hud bar">
+  <div class="brand-cluster">
+    <div id="workspace-switch" class="ws-switch" role="group" aria-label="Workspace Switcher">
+      <button id="ws-btn-dispater" class="ws-btn active" type="button" data-workspace="dispater" aria-pressed="true" title="DISPATER Industrial Digital Twin">DISPATER</button>
+      <button id="ws-btn-rea" class="ws-btn" type="button" data-workspace="rea" aria-pressed="false" title="REA Structural Intelligence Lab">REA</button>
+    </div>
+    <span class="brand-title" title="Offline Orthographic CANVAS2D Surface (Three.js/WebGL not implemented)">VALEXII // SAX.OS</span>
+    <span class="brand-sep">|</span>
+    <div class="metrics-inline" id="live-metrics">Loading live assessment...</div>
+    <span id="lens-sig-row" class="lens-sig-row" title="Active lens visual grammar signature">LENS:DISPATER · CHAMFERED_BAY_DETACHED_STANDOFF · ASSEMBLED/XZ</span>
+  </div>
+
+  <div class="search-wrap" id="search-wrap">
+    <div class="search-box">
+      <span class="kbd" title="Press / to focus">/</span>
+      <input
+        id="search-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search ID, Sheet!Cell, finding, adapter..."
+        aria-label="Command Search"
+      >
+      <button id="search-clear" type="button" title="Clear search (Esc)">x</button>
+    </div>
+    <div id="search-results" role="listbox" aria-label="Search Results"></div>
+  </div>
+
+  <div class="ctrl-cluster">
+    <button id="btn-ctx-nav" type="button" aria-expanded="false" aria-controls="context-nav" title="Toggle contextual navigation rail">Nav</button>
+    <select id="lens-sel" aria-label="Surface Lens" title="Switch product/REA lens">
+      <option value="dispater">DISPATER</option>
+      <option value="generic">SAX.OS REA</option>
+      <option value="medaurus">MEDAURUS</option>
+    </select>
+    <select id="dataset-sel" aria-label="Dataset or Scenario" title="Select workspace scenario or dataset">
+      <optgroup id="optgrp-dispater" label="DISPATER Workbooks &amp; Scenarios">
+        <option value="mesa_october" data-ws="dispater">mesa_october</option>
+        <option value="mesa_revised" data-ws="dispater">mesa_revised</option>
+        <option value="scenario:permian_iron_hold" data-ws="dispater">permian_iron_hold</option>
+        <option value="scenario:hostile_intake_quarantine" data-ws="dispater">hostile_intake_quarantine</option>
+      </optgroup>
+      <optgroup id="optgrp-rea" label="REA Labs &amp; Scenarios">
+        <option value="rea:generic" data-ws="rea">default REA (generic)</option>
+        <option value="rea:self_rea" data-ws="rea">Self-REA (FAMIX/MSE)</option>
+        <option value="scenario:oss_rea_adaptation" data-ws="rea">oss_rea_adaptation</option>
+        <option value="scenario:medaurus_containment" data-ws="rea">medaurus_containment</option>
+      </optgroup>
+    </select>
+    <div class="preset-group" id="preset-bar"></div>
+    <button id="btn-intake" type="button" title="Toggle read-only CSV Snapshot Intake drawer">CSV Intake</button>
+    <button id="btn-flow" type="button" title="Open Owner Financial Flow and Compliance/DOT inspector">Flow/DOT</button>
+    <div class="teardown-scrubber">
+      <select id="teardown-stage" aria-label="2.75D Teardown Stage" title="Exploded 2.75D Assembly Stage">
+        <option value="ASSEMBLED">ASSEMBLED</option>
+        <option value="AXIAL_SPLIT">AXIAL_SPLIT</option>
+        <option value="ISOLATED_CHAIN">ISOLATED_CHAIN</option>
+        <option value="HOLD_QUARANTINE">HOLD_QUARANTINE</option>
+      </select>
+      <input id="teardown-range" type="range" min="0" max="100" step="5" value="0" aria-label="2.75D Teardown Scrubber" title="Continuous 2.75D Teardown Factor">
+    </div>
+    <button id="btn-explode" type="button">Assembled</button>
+    <button id="btn-slice" type="button" title="Toggle 2D Orthographic Provenance Slice Inset">2D Slice</button>
+    <button id="btn-zoom-in" type="button" title="Zoom In">+</button>
+    <button id="btn-zoom-out" type="button" title="Zoom Out">-</button>
+    <button id="btn-reset" type="button">Reset</button>
+    <a id="link-sax-teardown" class="teardown-link" href="/sax-os-3d-teardown" title="Open SAX.OS Self-REA 3D Tandem Teardown Engine">3D Teardown</a>
+    <button id="gov-badge" class="gov-badge" type="button" title="Inspect governance locks">ADVISORY_ONLY · HOLD</button>
+  </div>
+</header>
+
+<nav id="breadcrumb-bar" class="hud bar" aria-label="Semantic Breadcrumbs">
+  <div class="crumb-trail" id="crumb-trail">
+    <span class="crumb-node macro">MACRO: OMNIVISION</span>
+    <span class="crumb-sep">-&gt;</span>
+    <span class="crumb-node meso" id="crumb-meso">MESO: IMPERIAL (DISPATER)</span>
+    <span class="crumb-sep">-&gt;</span>
+    <span class="crumb-node" id="crumb-micro">MICRO: mesa_october</span>
+  </div>
+  <span id="scene-state-banner" class="loading" role="status" aria-live="polite">LOADING...</span>
+</nav>
+
+<aside id="context-nav" class="hud bar" aria-label="Contextual Workspace Navigation">
+  <h2>
+    <span id="ctx-nav-title">DISPATER NAVIGATION</span>
+    <button id="ctx-nav-close" type="button" style="padding:2px 6px;font-size:10px">Close</button>
+  </h2>
+  <div id="ctx-nav-tabs" class="ctx-tabs" role="tablist"></div>
+  <div id="ctx-nav-list"></div>
+</aside>
+
+<aside id="intake-drawer" class="hud bar" aria-label="CSV Snapshot Intake Drawer">
+  <h2>
+    <span>CSV SNAPSHOT INTAKE (READ-ONLY)</span>
+    <button id="intake-close" type="button" style="padding:2px 6px;font-size:10px">Close</button>
+  </h2>
+  <div class="status-banner non-qual">
+    <span>STATIC_EXPORT_SNAPSHOT</span>
+    <span>LIVE_CONNECTOR_NOT_ACTIVE</span>
+  </div>
+  <div class="reticle-note">
+    SYNTHETIC_OR_AUTHORIZED_TEST_DATA_ONLY · Employee names are PII. Ephemeral in-memory session only (zero repo writes). PII guard: HEURISTIC_ALLOWLIST_NOT_EXHAUSTIVE.
+  </div>
+  <div class="form-row">
+    <label for="intake-kind">Frozen Contract Kind</label>
+    <select id="intake-kind">
+      <option value="adp_timecards">adp_timecards (adapter:adp)</option>
+      <option value="paycom_timecards">paycom_timecards (adapter:paycom)</option>
+      <option value="gl_ap_ar">gl_ap_ar (adapter:financial_records)</option>
+      <option value="maintenance_iron_dot">maintenance_iron_dot (adapter:maintenance)</option>
+      <option value="employee_certifications">employee_certifications (safety/operator)</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="intake-file">Local CSV File (UTF-8, max 1 MiB)</label>
+    <input id="intake-file" type="file" accept=".csv,text/csv">
+  </div>
+  <label class="chk-row">
+    <input id="intake-auth-chk" type="checkbox">
+    <span>Authorize read-only static snapshot intake (no live connector; FINANCIAL_AUTHORITY=NONE; COMPLIANCE_AUTHORITY=NONE)</span>
+  </label>
+  <div class="btn-row">
+    <button id="btn-intake-upload" type="button">Import CSV</button>
+    <button id="btn-intake-rea-sniff" type="button" title="Read-only schema sniffer (DRAFT_REQUIRES_HUMAN_APPROVAL; never activates or mutates state)">REA Sniff Unknown CSV (Draft Only)</button>
+    <button id="btn-intake-synth" type="button">Load Synthetic Pack</button>
+    <button id="btn-intake-reset" type="button">Reset</button>
+  </div>
+  <div id="rea-draft-output" class="sec" style="display:none"></div>
+  <div id="intake-status" class="sec"></div>
+</aside>
+
+<aside id="inspector" class="hud bar" aria-label="Contextual Inspector">
+  <h2>
+    <span id="insp-title">INSPECTOR</span>
+    <button id="insp-close" type="button" style="padding:2px 6px;font-size:10px">Close</button>
+  </h2>
+  <div id="insp-body"></div>
+</aside>
+
+<section id="slice-inset" class="hud bar" aria-label="2D Orthographic Provenance Slice Inset">
+  <div class="slice-head">
+    <span id="slice-title">2D ORTHO SLICE · XZ</span>
+    <div class="slice-ctrls">
+      <button id="slice-plane-btn" type="button" title="Switch 2D cross-section plane (XZ / XY)">Plane: XZ</button>
+      <button id="slice-close" type="button" title="Collapse 2D slice inset">x</button>
+    </div>
+  </div>
+  <canvas id="slice-canvas" width="260" height="152"></canvas>
+  <div id="slice-meta"></div>
+</section>
+
+<button id="xaeli-orb-btn" type="button" aria-expanded="false" aria-controls="xaeli-drawer" title="Open XAELI advisory intelligence and model panel">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/>
+    <circle cx="12" cy="12" r="3"/>
+    <circle cx="12" cy="12" r="1" fill="currentColor"/>
+  </svg>
+  <span id="xaeli-orb-label">XAELI</span>
+  <span id="xaeli-orb-dot" class="xaeli-dot" aria-hidden="true"></span>
+</button>
+
+<aside id="xaeli-drawer" class="hud bar" aria-label="XAELI Advisory Conversation and Model Connection Panel">
+  <h2>
+    <span>XAELI · ADVISORY INTELLIGENCE</span>
+    <button id="xaeli-close" type="button" style="padding:2px 6px;font-size:10px">Close</button>
+  </h2>
+  <div id="xaeli-meta" class="xaeli-meta">
+    <span id="xaeli-status-badge">STATE: UNKNOWN</span>
+    <span id="xaeli-model-badge">MODEL: NONE</span>
+    <span id="xaeli-ws-badge">WS: DISPATER</span>
+    <span>AUTH: ADVISORY_ONLY / FIN=NONE</span>
+  </div>
+  <div class="xaeli-tabs" role="tablist">
+    <button id="xaeli-tab-chat" class="xaeli-tab active" type="button" role="tab" aria-selected="true">Conversation</button>
+    <button id="xaeli-tab-models" class="xaeli-tab" type="button" role="tab" aria-selected="false">Models / REA</button>
+  </div>
+  <div id="xaeli-pane-chat" class="xaeli-pane active" role="tabpanel">
+    <div id="xaeli-context-chip" class="xaeli-card">Selected evidence: none (scene overview)</div>
+    <div id="xaeli-history" aria-live="polite"></div>
+    <textarea id="xaeli-question" maxlength="2000" placeholder="Ask XAELI about the active DISPATER or REA evidence..." aria-label="Ask XAELI"></textarea>
+    <div class="btn-row">
+      <button id="xaeli-submit" type="button">Ask XAELI</button>
+      <button id="xaeli-cancel" type="button" disabled>Cancel</button>
+      <button id="xaeli-clear-hist" type="button">Clear</button>
+    </div>
+    <div id="xaeli-chat-status" class="reticle-note">LIVE_INFERENCE=HOLD until a qualified model is READY. PAID_FALLBACK=OFF.</div>
+  </div>
+  <div id="xaeli-pane-models" class="xaeli-pane" role="tabpanel">
+    <div class="form-row">
+      <label for="xaeli-model-sel">Configured / Discovered Models</label>
+      <select id="xaeli-model-sel" aria-label="Select XAELI model"></select>
+    </div>
+    <div class="btn-row">
+      <button id="xaeli-model-select-btn" type="button">Select</button>
+      <button id="xaeli-model-probe-btn" type="button">Test Probe</button>
+      <button id="xaeli-model-disc-btn" type="button">Disconnect</button>
+    </div>
+    <div class="btn-row">
+      <button id="xaeli-model-load-btn" type="button" disabled title="Automatic/remote model loading disabled on Chromebook RESOURCE_HOLD">Load (Disabled)</button>
+      <button id="xaeli-model-unload-btn" type="button" disabled title="Requires connected runtime management API">Unload (Disabled)</button>
+    </div>
+    <div id="xaeli-model-detail" class="xaeli-card">Loading runtime and resource status...</div>
+    <div id="xaeli-runtime-list" class="xaeli-card">Runtimes: pending</div>
+    <div class="btn-row">
+      <button id="xaeli-rea-refresh-btn" type="button">Refresh REA Registry</button>
+      <button id="xaeli-rea-inspect-btn" type="button">Inspect Active REA</button>
+    </div>
+    <div id="xaeli-rea-summary" class="xaeli-card">REA registry not loaded.</div>
+  </div>
+</aside>
+
+<footer id="bottom-bar" class="hud bar">
+  <div class="scrubber">
+    <span class="replay-tag" id="replay-badge">NO_LEDGER_MOUNTED · DERIVED_REPLAY</span>
+    <input id="replay-range" type="range" min="0" max="3" step="1" value="3" aria-label="Derived Replay Stage">
+    <div class="stage-btns" id="stage-btns"></div>
+  </div>
+  <div id="emet-gov-bar" role="status" aria-label="EMET Governance Locks">
+    <b>EMET</b>
+    <span>PROD=<b>HOLD</b></span>
+    <span>FIN_AUTH=<b>NONE</b></span>
+    <span>COMP_AUTH=<b>NONE</b></span>
+    <span>EFFECT=<b>NONE</b></span>
+    <span id="emet-ws-lock">RECOVERY=<b>$0.00</b></span>
+  </div>
+  <div class="legend" id="stage-legend">
+    <span><i class="sw" style="background:#3e8392"></i>[OBS] Observed</span>
+    <span><i class="sw" style="background:#4f81c2;outline:1px solid #8fc2f2;outline-offset:1px"></i>[DRV] Derived</span>
+    <span><i class="sw dashed" style="border-color:#e6b873"></i>[HYP] Candidate</span>
+    <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#f09c9c"></i>[MISS] Missing</span>
+    <span><i class="sw" style="background:#473068;border-width:2px;border-color:#bda6ed"></i>[QUAR] Quarantine</span>
+  </div>
+</footer>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const sliceCanvas = document.getElementById('slice-canvas');
+const sliceCtx = sliceCanvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+const searchInput = document.getElementById('search-input');
+const searchClear = document.getElementById('search-clear');
+const searchResultsEl = document.getElementById('search-results');
+
+const ASSEMBLY_STAGE_PRESETS = Object.freeze({
+  ASSEMBLED:       { id: 'ASSEMBLED', factor: 0.0,  plane: 'XZ', cutaway_axis: 'X', lod_tier: 'LOD0_CHASSIS' },
+  AXIAL_SPLIT:     { id: 'AXIAL_SPLIT', factor: 1.0,  plane: 'XZ', cutaway_axis: 'X', lod_tier: 'LOD1_CHAMBER' },
+  ISOLATED_CHAIN:  { id: 'ISOLATED_CHAIN', factor: 0.65, plane: 'XY', cutaway_axis: 'X', lod_tier: 'LOD2_DETAIL' },
+  HOLD_QUARANTINE: { id: 'HOLD_QUARANTINE', factor: 0.85, plane: 'XY', cutaway_axis: 'Z', lod_tier: 'LOD1_CHAMBER' }
+});
+
+const LENS_GRAMMAR = Object.freeze({
+  dispater: Object.freeze({
+    id: 'dispater',
+    label: 'DISPATER',
+    hull_signature: 'CHAMFERED_BAY_DETACHED_STANDOFF',
+    default_stage: 'ASSEMBLED',
+    default_plane: 'XZ',
+    css: Object.freeze({
+      accent: '#5ec8c1',
+      rim: '#8fc2f2',
+      gridTint: 'rgba(72, 108, 128, 0.18)',
+      hullStroke: '#569fb0'
+    })
+  }),
+  generic: Object.freeze({
+    id: 'generic',
+    label: 'SAX.OS REA',
+    hull_signature: 'STEPPED_NAMESPACE_HULL',
+    default_stage: 'AXIAL_SPLIT',
+    default_plane: 'XZ',
+    css: Object.freeze({
+      accent: '#68a9ea',
+      rim: '#9ec8f5',
+      gridTint: 'rgba(84, 114, 152, 0.18)',
+      hullStroke: '#6b9ed1'
+    })
+  }),
+  medaurus: Object.freeze({
+    id: 'medaurus',
+    label: 'MEDAURUS',
+    hull_signature: 'OCTAGONAL_LATCHED_CONTAINMENT',
+    default_stage: 'HOLD_QUARANTINE',
+    default_plane: 'XY',
+    css: Object.freeze({
+      accent: '#72ded4',
+      rim: '#b8a4eb',
+      gridTint: 'rgba(88, 130, 124, 0.18)',
+      hullStroke: '#7a75bf'
+    })
+  })
+});
+
+const SCENARIO_PRESETS = Object.freeze({
+  permian_iron_hold: Object.freeze({
+    id: 'permian_iron_hold',
+    lens: 'dispater',
+    endpoint: '/api/scene?scenario=permian_iron_hold',
+    stage: 'HOLD_QUARANTINE',
+    plane: 'XY'
+  }),
+  hostile_intake_quarantine: Object.freeze({
+    id: 'hostile_intake_quarantine',
+    lens: 'dispater',
+    endpoint: '/api/scene?scenario=hostile_intake_quarantine',
+    stage: 'HOLD_QUARANTINE',
+    plane: 'XY'
+  }),
+  oss_rea_adaptation: Object.freeze({
+    id: 'oss_rea_adaptation',
+    lens: 'generic',
+    endpoint: '/api/sax-os/rea-scene?scenario=oss_rea_adaptation',
+    stage: 'AXIAL_SPLIT',
+    plane: 'XZ'
+  }),
+  medaurus_containment: Object.freeze({
+    id: 'medaurus_containment',
+    lens: 'medaurus',
+    endpoint: '/api/sax-os/rea-scene?scenario=medaurus_containment',
+    stage: 'HOLD_QUARANTINE',
+    plane: 'XY'
+  })
+});
+
+const SEARCH_EMPTY_STATE = 'NO_MATCH_IN_OBSERVED_SCENE';
+const MAX_VISIBLE_RESULTS = 10;
+const NON_QUALIFIABLE_STATES = new Set([
+  'UNVERIFIED',
+  'NOT_VERIFIED',
+  'STALE_UNQUALIFIED',
+  'HOLD',
+  'NOT_CONNECTED',
+  'IMPORTED_CSV_SNAPSHOT_READ_ONLY',
+  'COUPLED_SYNTHETIC_CSV_SNAPSHOT',
+  'EXPIRED_HOLD',
+  'MISSING_EVIDENCE_HOLD',
+  'UNKNOWN_COMPLIANCE_HOLD',
+  'AMBIGUOUS_IDENTITY_HOLD',
+  'FROZEN_CONTRACT_HOLD',
+  'SCIENTIFIC_NOTATION_ID_HOLD',
+  'SUB_CENT_PRECISION_REJECTED',
+  'PII_FIELD_BLOCKED',
+  'HOLD_LICENSE_REVIEW',
+  'UNVERIFIED_BEHAVIOR_HOLD'
+]);
+
+const ROLE_PALETTE = {
+  intake_chassis:      { fill: '#142630', top: '#1d3745', side: '#0f1c24', edge: '#569fb0' },
+  adapter_dock_collar: { fill: '#192933', top: '#243b4a', side: '#121e26', edge: '#7ab5c4' },
+  adapter_coupled:     { fill: '#183a3e', top: '#25585e', side: '#112a2d', edge: '#6cd1c9' },
+  adapter_csv_snapshot:{ fill: '#1f3b47', top: '#2f596b', side: '#152932', edge: '#7cd0e8' },
+  adapter_detached:    { fill: '#121820', top: '#1a222d', side: '#0d1117', edge: '#738291' },
+  reconstructed_employee:  { fill: '#1d3948', top: '#2c556b', side: '#142833', edge: '#89d4ed' },
+  reconstructed_equipment: { fill: '#3b3220', top: '#594b30', side: '#292216', edge: '#deb973' },
+  cross_csv_discrepancy:   { fill: '#6b3828', top: '#a1543d', side: '#4a261b', edge: '#f0aa8c' },
+  intake_seal:         { fill: '#183742', top: '#245161', side: '#112830', edge: '#6fc3cf' },
+  sha256_stamp:        { fill: '#1b313e', top: '#28495c', side: '#14242e', edge: '#84c9de' },
+  provenance_anchor:   { fill: '#1c424f', top: '#2d687a', side: '#14303a', edge: '#89dae6' },
+  audit_chamber:       { fill: '#0e1720', top: '#14212e', side: '#0a1118', edge: '#3f6c80' },
+  underbilling:        { fill: '#734e1c', top: '#b88337', side: '#523713', edge: '#e6be75' },
+  overbilling:         { fill: '#782d2d', top: '#b84c4c', side: '#541e1e', edge: '#eb9999' },
+  duplicate_expense:   { fill: '#73344c', top: '#b04f73', side: '#4f2233', edge: '#e899b9' },
+  unverified:          { fill: '#2a3642', top: '#3d4f61', side: '#1e2730', edge: '#8ea4b8' },
+  receivable_chamber:  { fill: '#0e2136', top: '#163252', side: '#0a1826', edge: '#5d9ee0' },
+  receivable_detached: { fill: '#1c4975', top: '#3474b5', side: '#143554', edge: '#8fc2f2' },
+  gate_latch:          { fill: '#3f3066', top: '#604999', side: '#2d224a', edge: '#b8a4eb' },
+  emet_chamber:        { fill: '#2c325e', top: '#444d91', side: '#1e2242', edge: '#a3b0eb' },
+  stale_marker:        { fill: '#692126', top: '#9e333a', side: '#471518', edge: '#eb8f95' },
+  stop_block:          { fill: '#63221d', top: '#99362e', side: '#451613', edge: '#e89487' },
+  surface_lens:        { fill: '#12383d', top: '#1c565e', side: '#0c272b', edge: '#6cd9d0' },
+  synthetic_boundary:  { fill: '#252c33', top: '#37414c', side: '#1a1f24', edge: '#9aaab8' },
+  sax_observed_artifact:   { fill: '#193a47', top: '#27596d', side: '#122933', edge: '#75d2e3' },
+  sax_famix_entity:        { fill: '#1e3c4a', top: '#2d5c70', side: '#152a34', edge: '#89d4ed' },
+  sax_xref_symbol:         { fill: '#2a374b', top: '#405472', side: '#1d2634', edge: '#91b4e6' },
+  rea_evidence_chamber:    { fill: '#0e2832', top: '#173f4e', side: '#0a1c24', edge: '#6cd9e8' },
+  sax_rea_evidence:        { fill: '#173e4c', top: '#246075', side: '#102b36', edge: '#84e3f2' },
+  sax_rea_compare_delta:   { fill: '#753429', top: '#b85442', side: '#52221a', edge: '#f2a488' },
+  sax_candidate_hypothesis:{ fill: '#6b4720', top: '#a86f32', side: '#4a3116', edge: '#e6b873' },
+  sax_medaurus_surface:    { fill: '#1a423e', top: '#286660', side: '#122e2b', edge: '#72ded4' },
+  sax_hold_interlock:      { fill: '#473068', top: '#6c499e', side: '#312148', edge: '#bda6ed' },
+  sax_lens_hub:            { fill: '#12383d', top: '#1c565e', side: '#0c272b', edge: '#6cd9d0' }
+};
+
+const CONTEXT_NAV_TABS = Object.freeze({
+  dispater: Object.freeze([
+    { id: 'operations', label: 'Operations' },
+    { id: 'reconciliation', label: 'Reconciliation' },
+    { id: 'assets', label: 'Assets & Maintenance' },
+    { id: 'evidence', label: 'Evidence' }
+  ]),
+  rea: Object.freeze([
+    { id: 'architecture', label: 'Architecture' },
+    { id: 'reconstruction', label: 'Reconstruction' },
+    { id: 'comparative', label: 'Comparative Analysis' },
+    { id: 'evidence', label: 'Evidence' }
+  ])
+});
+
+const EVIDENCE_ENCODING = Object.freeze({
+  OBSERVED_ARTIFACT:    Object.freeze({ code: 'OBS',  cls: 'obs',  stroke: '#75d2e3', dash: [],     label: 'OBSERVED_ARTIFACT' }),
+  DERIVED:              Object.freeze({ code: 'DRV',  cls: 'drv',  stroke: '#7cc8f5', dash: [6, 2], label: 'DERIVED' }),
+  CANDIDATE_HYPOTHESIS: Object.freeze({ code: 'HYP',  cls: 'hyp',  stroke: '#e6b873', dash: [4, 3], label: 'CANDIDATE_HYPOTHESIS' }),
+  MISSING_EVIDENCE:     Object.freeze({ code: 'MISS', cls: 'miss', stroke: '#f09c9c', dash: [2, 4], label: 'MISSING_EVIDENCE' }),
+  QUARANTINE:           Object.freeze({ code: 'QUAR', cls: 'quar', stroke: '#bda6ed', dash: [],     label: 'QUARANTINE' })
+});
+
+const state = {
+  scene: null,
+  entityById: new Map(),
+  filamentById: new Map(),
+  searchEntryById: new Map(),
+  workspace: 'dispater',
+  lens: 'dispater',
+  dataset: 'mesa_october',
+  reaSource: 'rea:generic',
+  scenario: null,
+  teardownStage: 'ASSEMBLED',
+  slicePlane: 'XZ',
+  sliceOpen: false,
+  ctxNavOpen: false,
+  ctxNavTab: 'operations',
+  userScrubOverride: false,
+  explodedTarget: 0,
+  exploded: 0,
+  stageIndex: 3,
+  activeLayers: new Set(['intake', 'audit', 'gate', 'surface']),
+  yaw: -33 * Math.PI / 180,
+  pitch: 27 * Math.PI / 180,
+  zoom: 0.94,
+  panX: 0,
+  panY: 0,
+  target: [-0.4, -0.4, 0.8],
+  activePreset: 'overview',
+  selectedId: null,
+  chainIds: new Set(),
+  hoverId: null,
+  hitTargets: [],
+  filamentHits: [],
+  searchMatches: [],
+  searchCursor: -1,
+  searchOpen: false,
+  anim: null,
+  rafPending: false,
+  dirty: true,
+  fetchSeq: 0,
+  fetchController: null,
+  sceneStatus: 'loading',
+  workspaceMemory: {
+    dispater: {
+      lens: 'dispater',
+      selectorValue: 'mesa_october',
+      dataset: 'mesa_october',
+      scenario: null,
+      selectedId: null,
+      teardownStage: 'ASSEMBLED',
+      slicePlane: 'XZ',
+      ctxNavTab: 'operations',
+      camera: { yaw: -33 * Math.PI / 180, pitch: 27 * Math.PI / 180, zoom: 0.94, panX: 0, panY: 0, target: [-0.4, -0.4, 0.8] }
+    },
+    rea: {
+      lens: 'generic',
+      selectorValue: 'rea:generic',
+      reaSource: 'rea:generic',
+      scenario: null,
+      selectedId: null,
+      teardownStage: 'AXIAL_SPLIT',
+      slicePlane: 'XZ',
+      ctxNavTab: 'architecture',
+      camera: { yaw: -22 * Math.PI / 180, pitch: 36 * Math.PI / 180, zoom: 0.92, panX: 0, panY: 0, target: [0.0, 0.0, 0.2] }
+    }
+  }
+};
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function normalizeTerm(val) {
+  return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.dirty = true;
+  scheduleRender();
+}
+
+function isCandidateHypothesis(obj) {
+  if (!obj) return false;
+  if (obj.observation_class === 'CANDIDATE_HYPOTHESIS') return true;
+  if (obj.inspector && obj.inspector.observation_class === 'CANDIDATE_HYPOTHESIS') return true;
+  if (obj.id && String(obj.id).startsWith('audit:hypothesis:')) return true;
+  if (obj.kind && String(obj.kind).includes('HYPOTHESIS')) return true;
+  return false;
+}
+
+function isReaCompareDelta(obj) {
+  if (!obj) return false;
+  if (obj.id && String(obj.id).startsWith('audit:hypothesis:rea_diff:')) return true;
+  if (obj.kind === 'REA_COMPARE_DELTA_EDGE') return true;
+  if (obj.style && obj.style.role === 'sax_rea_compare_delta') return true;
+  return false;
+}
+
+function isReaEvidenceEntity(obj) {
+  if (!obj) return false;
+  const id = String(obj.id || '');
+  return id === 'intake:rea_evidence_chamber' ||
+    id.startsWith('intake:rea_evidence:') ||
+    id.startsWith('intake:rea_compare_anchor:');
+}
+
+function isDetachedReceivable(ent) {
+  if (!ent) return false;
+  return ent.id === 'audit:receivable_chamber' ||
+    String(ent.id || '').startsWith('audit:receivable:') ||
+    Boolean(ent.inspector && ent.inspector.detached_from_discrepancy_core);
+}
+
+function isHoldQuarantineEntity(ent) {
+  if (!ent) return false;
+  if (isCandidateHypothesis(ent) || isDetachedReceivable(ent)) return true;
+  if (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED') return true;
+  const hs = String(ent.hold_state || '');
+  return NON_QUALIFIABLE_STATES.has(hs) ||
+    String(ent.id || '').startsWith('gate:stop:') ||
+    ent.id === 'gate:hold_interlock' ||
+    ent.id === 'gate:observation_boundary' ||
+    ent.id === 'gate:stale_artifact_guard';
+}
+
+function classifyEvidenceClass(obj) {
+  if (!obj) return 'DERIVED';
+  const id = String(obj.id || '');
+  const hs = String(obj.hold_state || '').toUpperCase();
+  const info = obj.inspector || {};
+  const parseStatus = String(info.parse_status || '').toUpperCase();
+  const bucket = String(info.amelioration_bucket || info.proposed_amelioration_bucket || '').toUpperCase();
+  const statusStr = String(info.compliance_status || info.status || '').toUpperCase();
+
+  if (
+    hs === 'MISSING_EVIDENCE_HOLD' ||
+    hs === 'UNKNOWN_COMPLIANCE_HOLD' ||
+    statusStr.includes('MISSING') ||
+    bucket === 'HOLD_MISSING_PROOF' ||
+    parseStatus.includes('ERROR') ||
+    parseStatus.includes('MISSING')
+  ) {
+    return 'MISSING_EVIDENCE';
+  }
+  if (
+    id.startsWith('gate:stop:') ||
+    id === 'gate:hold_interlock' ||
+    id.includes('quarantine') ||
+    hs === 'FROZEN_CONTRACT_HOLD' ||
+    hs === 'HOLD_LICENSE_REVIEW' ||
+    hs === 'UNVERIFIED_BEHAVIOR_HOLD' ||
+    hs === 'STALE_UNQUALIFIED' ||
+    hs === 'SCIENTIFIC_NOTATION_ID_HOLD' ||
+    hs === 'SUB_CENT_PRECISION_REJECTED' ||
+    hs === 'PII_FIELD_BLOCKED' ||
+    info.comparison_recommendation === 'QUARANTINE' ||
+    info.coupling_state === 'NOT_CONNECTED'
+  ) {
+    return 'QUARANTINE';
+  }
+  if (isCandidateHypothesis(obj)) return 'CANDIDATE_HYPOTHESIS';
+  if (obj.observation_class === 'OBSERVED_ARTIFACT') return 'OBSERVED_ARTIFACT';
+  if (
+    obj.telemetry_class === 'DERIVED_RELATIONSHIP' ||
+    obj.telemetry_class === 'DERIVED_REPLAY' ||
+    obj.telemetry_class === 'PRESENTATION_INTERPOLATION'
+  ) {
+    return 'DERIVED';
+  }
+  return 'OBSERVED_ARTIFACT';
+}
+
+function evidenceEncodingFor(obj) {
+  const cls = classifyEvidenceClass(obj);
+  return { key: cls, ...(EVIDENCE_ENCODING[cls] || EVIDENCE_ENCODING.DERIVED) };
+}
+
+function setSceneStatus(status, message) {
+  state.sceneStatus = status;
+  const banner = document.getElementById('scene-state-banner');
+  if (!banner) return;
+  banner.className = status;
+  banner.textContent = message || status.toUpperCase();
+}
+
+function saveCurrentWorkspaceMemory() {
+  const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
+  const dsSel = document.getElementById('dataset-sel');
+  state.workspaceMemory[ws] = {
+    lens: state.lens,
+    selectorValue: dsSel ? String(dsSel.value || '') : (ws === 'rea' ? state.reaSource : state.dataset),
+    dataset: state.dataset,
+    reaSource: state.reaSource,
+    scenario: state.scenario,
+    selectedId: state.selectedId,
+    teardownStage: state.teardownStage,
+    slicePlane: state.slicePlane,
+    ctxNavTab: state.ctxNavTab,
+    camera: {
+      yaw: state.yaw,
+      pitch: state.pitch,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+      target: [...state.target]
+    }
+  };
+}
+
+function applyWorkspaceTokens(ws) {
+  const norm = ws === 'rea' ? 'rea' : 'dispater';
+  state.workspace = norm;
+  document.documentElement.dataset.workspace = norm;
+
+  const btnD = document.getElementById('ws-btn-dispater');
+  const btnR = document.getElementById('ws-btn-rea');
+  if (btnD) {
+    btnD.classList.toggle('active', norm === 'dispater');
+    btnD.setAttribute('aria-pressed', norm === 'dispater' ? 'true' : 'false');
+  }
+  if (btnR) {
+    btnR.classList.toggle('active', norm === 'rea');
+    btnR.setAttribute('aria-pressed', norm === 'rea' ? 'true' : 'false');
+  }
+
+  const dsSel = document.getElementById('dataset-sel');
+  if (dsSel) {
+    const grpD = document.getElementById('optgrp-dispater');
+    const grpR = document.getElementById('optgrp-rea');
+    if (grpD) grpD.disabled = norm !== 'dispater';
+    if (grpR) grpR.disabled = norm !== 'rea';
+    for (const opt of dsSel.querySelectorAll('option[data-ws]')) {
+      const match = opt.dataset.ws === norm;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    }
+  }
+
+  const wsLock = document.getElementById('emet-ws-lock');
+  if (wsLock) {
+    wsLock.replaceChildren();
+    if (norm === 'rea') {
+      wsLock.append(document.createTextNode('EXEC='));
+      wsLock.append(el('b', 'ZERO_EXEC'));
+    } else {
+      const rec = (state.scene && state.scene.financial_summary && state.scene.financial_summary.confirmed_recovery_usd) || '0.00';
+      wsLock.append(document.createTextNode('RECOVERY='));
+      wsLock.append(el('b', `$${rec}`));
+    }
+  }
+
+  const intakeBtn = document.getElementById('btn-intake');
+  if (intakeBtn) intakeBtn.style.display = norm === 'dispater' ? '' : 'none';
+  const flowBtn = document.getElementById('btn-flow');
+  if (flowBtn) flowBtn.textContent = norm === 'rea' ? 'REA Summary' : 'Flow/DOT';
+
+  const tabs = CONTEXT_NAV_TABS[norm];
+  if (!tabs.some(t => t.id === state.ctxNavTab)) {
+    state.ctxNavTab = tabs[0].id;
+  }
+  updateBreadcrumbs();
+  renderContextNav();
+}
+
+function updateBreadcrumbs() {
+  const meso = document.getElementById('crumb-meso');
+  const micro = document.getElementById('crumb-micro');
+  if (!meso || !micro) return;
+  const wsLabel = state.workspace === 'rea'
+    ? `MESO: IMPERIAL (REA · ${String(state.lens || 'generic').toUpperCase()})`
+    : 'MESO: IMPERIAL (DISPATER)';
+  meso.textContent = wsLabel;
+  if (state.selectedId && state.entityById.has(state.selectedId)) {
+    const ent = state.entityById.get(state.selectedId);
+    const enc = evidenceEncodingFor(ent);
+    micro.textContent = `MICRO: ${ent.label} [${enc.code}] · ${ent.id}`;
+  } else if (state.scenario) {
+    micro.textContent = `MICRO: ${state.scenario} (SCENARIO)`;
+  } else if (state.workspace === 'rea') {
+    micro.textContent = `MICRO: ${state.reaSource === 'rea:self_rea' ? 'Self-REA (FAMIX/MSE)' : state.lens}`;
+  } else {
+    micro.textContent = `MICRO: ${state.dataset}`;
+  }
+}
+
+function buildContextNavItems(tabId) {
+  if (!state.scene || !Array.isArray(state.scene.entities)) return [];
+  const ents = state.scene.entities;
+  if (state.workspace === 'dispater') {
+    if (tabId === 'operations') {
+      return ents.filter(e =>
+        e.layer === 'intake' && (e.id.startsWith('adapter:') || e.id === 'intake:chassis' || e.id === 'intake:adapter_dock_collar')
+      );
+    }
+    if (tabId === 'reconciliation') {
+      return ents.filter(e =>
+        e.id.startsWith('audit:finding:') || e.id.startsWith('audit:receivable:') || e.id.startsWith('audit:xcsv:') || e.id === 'gate:resum_latch'
+      );
+    }
+    if (tabId === 'assets') {
+      return ents.filter(e => e.id.startsWith('intake:equipment:') || e.id.startsWith('intake:employee:'));
+    }
+    return ents.filter(e =>
+      e.id.startsWith('intake:anchor:') || e.id.startsWith('gate:') || e.id === 'surface:seer_lens'
+    );
+  }
+  if (tabId === 'architecture') {
+    return ents.filter(e =>
+      e.primitive === 'chamber' || e.id.startsWith('intake:ast:') || e.id.startsWith('intake:famix:') || e.id.startsWith('intake:medaurus:') || e.id === 'surface:rea_lens'
+    );
+  }
+  if (tabId === 'reconstruction') {
+    return ents.filter(e =>
+      e.id.startsWith('intake:xref_sym:') || e.id.startsWith('audit:hypothesis:famix:') || e.id.startsWith('audit:hypothesis:xref:') || e.id.startsWith('audit:hypothesis:medaurus')
+    );
+  }
+  if (tabId === 'comparative') {
+    return ents.filter(e =>
+      e.id.startsWith('audit:hypothesis:rea_diff:') || e.id.startsWith('intake:rea_compare_anchor:') || e.id.startsWith('audit:hypothesis:rea_link:')
+    );
+  }
+  return ents.filter(e =>
+    e.id === 'intake:rea_evidence_chamber' || e.id.startsWith('intake:rea_evidence:') || e.id.startsWith('gate:')
+  );
+}
+
+function renderContextNav() {
+  const titleEl = document.getElementById('ctx-nav-title');
+  const tabsEl = document.getElementById('ctx-nav-tabs');
+  const listEl = document.getElementById('ctx-nav-list');
+  if (!titleEl || !tabsEl || !listEl) return;
+  titleEl.textContent = state.workspace === 'rea' ? 'REA LAB NAVIGATION' : 'DISPATER NAVIGATION';
+  tabsEl.replaceChildren();
+  for (const tab of CONTEXT_NAV_TABS[state.workspace]) {
+    const btn = el('button', tab.label, 'ctx-tab' + (tab.id === state.ctxNavTab ? ' active' : ''));
+    btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', tab.id === state.ctxNavTab ? 'true' : 'false');
+    btn.addEventListener('click', () => {
+      state.ctxNavTab = tab.id;
+      renderContextNav();
+    });
+    tabsEl.append(btn);
+  }
+  listEl.replaceChildren();
+  const items = buildContextNavItems(state.ctxNavTab);
+  if (!items.length) {
+    listEl.append(el('div', 'EMPTY: No observed entities in this category for the active scenario.', 'prov-row'));
+    return;
+  }
+  for (const ent of items.slice(0, 28)) {
+    const enc = evidenceEncodingFor(ent);
+    const row = el('button', null, 'ctx-item');
+    row.type = 'button';
+    row.append(el('span', ent.label.slice(0, 28)));
+    row.append(el('span', `[${enc.code}]`, `ctx-tag ${enc.cls}`));
+    row.addEventListener('click', () => selectById(ent.id, true));
+    listEl.append(row);
+  }
+}
+
+function beginSceneFetch() {
+  if (state.fetchController) {
+    try { state.fetchController.abort(); } catch (_) {}
+  }
+  const controller = new AbortController();
+  state.fetchController = controller;
+  state.fetchSeq += 1;
+  return { seq: state.fetchSeq, signal: controller.signal };
+}
+
+function isStaleFetch(seq) {
+  return seq !== state.fetchSeq;
+}
+
+function activeLensGrammar() {
+  return LENS_GRAMMAR[state.lens] || LENS_GRAMMAR.dispater;
+}
+
+function formatLensSignatureText() {
+  const g = activeLensGrammar();
+  const modeTag = state.userScrubOverride ? 'MANUAL_SCRUB' : 'LENS_DEFAULT';
+  const scenTag = state.scenario ? ` · SCENARIO:${state.scenario}` : '';
+  return `LENS:${g.label} · ${g.hull_signature}${scenTag} · ${state.teardownStage}/${state.slicePlane} [${modeTag}]`;
+}
+
+function updateLensSignatureHud() {
+  const sigText = formatLensSignatureText();
+  const hudSig = document.getElementById('lens-sig-row');
+  if (hudSig) hudSig.textContent = sigText;
+  const inspSig = document.getElementById('insp-lens-sig');
+  if (inspSig) inspSig.textContent = sigText;
+}
+
+function applyLensGrammar(lens, applyDefaultPairing) {
+  const g = LENS_GRAMMAR[lens] || LENS_GRAMMAR.dispater;
+  const root = document.documentElement;
+  root.dataset.lens = g.id;
+  root.style.setProperty('--lens-accent', g.css.accent);
+  root.style.setProperty('--lens-rim', g.css.rim);
+  root.style.setProperty('--lens-grid-tint', g.css.gridTint);
+  root.style.setProperty('--lens-hull-stroke', g.css.hullStroke);
+
+  if (applyDefaultPairing && !state.userScrubOverride) {
+    const stagePreset = ASSEMBLY_STAGE_PRESETS[g.default_stage] || ASSEMBLY_STAGE_PRESETS.ASSEMBLED;
+    state.teardownStage = stagePreset.id;
+    state.explodedTarget = stagePreset.factor;
+    state.exploded = stagePreset.factor;
+    state.slicePlane = g.default_plane;
+    syncTeardownControls();
+  }
+  updateLensSignatureHud();
+}
+
+function collectIncidentIds(targetId) {
+  const ids = new Set();
+  if (!targetId) return ids;
+  ids.add(targetId);
+  const sEntry = state.searchEntryById.get(targetId);
+  if (sEntry && Array.isArray(sEntry.related_selection_ids)) {
+    for (const rid of sEntry.related_selection_ids) ids.add(rid);
+  }
+  if (state.scene && Array.isArray(state.scene.filaments)) {
+    for (const fil of state.scene.filaments) {
+      if (fil.id === targetId) {
+        ids.add(fil.from_id);
+        ids.add(fil.to_id);
+      } else if (fil.from_id === targetId || fil.to_id === targetId) {
+        ids.add(fil.id);
+        ids.add(fil.from_id);
+        ids.add(fil.to_id);
+      }
+    }
+  }
+  return ids;
+}
+
+function computeFocusNeighborhood() {
+  const base = activeChainSet();
+  if (state.hoverId) {
+    const hovSet = collectIncidentIds(state.hoverId);
+    if (base.size === 0) return hovSet;
+    const merged = new Set(base);
+    for (const id of hovSet) merged.add(id);
+    return merged;
+  }
+  return base;
+}
+
+function isCrossBoundaryBridge(fil) {
+  if (!fil) return false;
+  if (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT') return true;
+  const fromEnt = state.entityById.get(fil.from_id);
+  const toEnt = state.entityById.get(fil.to_id);
+  if (!fromEnt || !toEnt) return false;
+  return fromEnt.layer !== toEnt.layer ||
+    Boolean(fromEnt.observation_class && toEnt.observation_class && fromEnt.observation_class !== toEnt.observation_class);
+}
+
+function activeChainSet() {
+  if (state.selectedId && state.chainIds.size) return state.chainIds;
+  if (state.teardownStage !== 'ISOLATED_CHAIN' || !state.scene) return new Set();
+  const anchor = state.scene.entities.find(e =>
+    e.id.startsWith('audit:finding:') ||
+    e.id.startsWith('audit:hypothesis:') ||
+    e.id === 'audit:receivable:RM-8527'
+  );
+  if (!anchor) return new Set();
+  const set = new Set([anchor.id]);
+  const sEntry = state.searchEntryById.get(anchor.id);
+  if (sEntry && Array.isArray(sEntry.related_selection_ids)) {
+    for (const rid of sEntry.related_selection_ids) set.add(rid);
+  }
+  return set;
+}
+
+function entityWorldPos(ent) {
+  const t = state.exploded;
+  let x = ent.position[0] + lerp(ent.assembled_offset[0], ent.exploded_offset[0], t);
+  let y = ent.position[1] + lerp(ent.assembled_offset[1], ent.exploded_offset[1], t);
+  let z = ent.position[2] + lerp(ent.assembled_offset[2], ent.exploded_offset[2], t);
+
+  if (state.workspace === 'rea') {
+    // Structural intelligence lab spatial spread: concentric elevation by layer rather than plant floor
+    const layerElev = ent.layer === 'intake' ? -0.9 : ent.layer === 'audit' ? 0.65 : ent.layer === 'gate' ? 1.55 : 2.15;
+    y += layerElev * 0.48;
+    const radialScale = 0.88 + 0.16 * (ent.layer === 'audit' ? 1 : 0);
+    x *= radialScale;
+    z *= 1.12;
+  }
+
+  if (t > 0.001) {
+    if (state.teardownStage === 'AXIAL_SPLIT') {
+      const layerShift = ent.layer === 'intake' ? -1.35 : ent.layer === 'gate' ? 1.25 : ent.layer === 'surface' ? 2.1 : 0.0;
+      x += layerShift * t;
+      if (isDetachedReceivable(ent)) z += 1.25 * t;
+      if (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED') x -= 0.9 * t;
+      if (isCandidateHypothesis(ent)) y += 0.55 * t;
+    } else if (state.teardownStage === 'HOLD_QUARANTINE') {
+      if (isHoldQuarantineEntity(ent)) {
+        y += (isDetachedReceivable(ent) ? 0.85 : 1.25) * t;
+        z += (isDetachedReceivable(ent) ? 1.45 : isCandidateHypothesis(ent) ? 1.15 : 0.45) * t;
+        if (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED') x -= 1.1 * t;
+      } else {
+        y -= 0.35 * t;
+      }
+    }
+  }
+  return [x, y, z];
+}
+
+function projectPoint(pt) {
+  const dx = pt[0] - state.target[0];
+  const dy = pt[1] - state.target[1];
+  const dz = pt[2] - state.target[2];
+
+  const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+  const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+
+  const rx = dx * cy + dz * sy;
+  const rz1 = -dx * sy + dz * cy;
+  const ry = dy * cp - rz1 * sp;
+  const rz = dy * sp + rz1 * cp;
+
+  const baseScale = Math.min(window.innerWidth, window.innerHeight) / 26.5;
+  const scale = baseScale * state.zoom;
+  const sx = window.innerWidth * 0.48 + state.panX + rx * scale;
+  const syScreen = window.innerHeight * 0.52 + state.panY - ry * scale;
+  return { x: sx, y: syScreen, depth: rz };
+}
+
+function boxVertices(center, size) {
+  const hx = size[0] * 0.5, hy = size[1] * 0.5, hz = size[2] * 0.5;
+  const [cx, cy, cz] = center;
+  return [
+    [cx - hx, cy - hy, cz - hz],
+    [cx + hx, cy - hy, cz - hz],
+    [cx + hx, cy + hy, cz - hz],
+    [cx - hx, cy + hy, cz - hz],
+    [cx - hx, cy - hy, cz + hz],
+    [cx + hx, cy - hy, cz + hz],
+    [cx + hx, cy + hy, cz + hz],
+    [cx - hx, cy + hy, cz + hz]
+  ];
+}
+
+const BOX_FACES = [
+  { idx: [0, 1, 2, 3], shade: 'side' },
+  { idx: [4, 5, 6, 7], shade: 'fill' },
+  { idx: [3, 2, 6, 7], shade: 'top' },
+  { idx: [0, 1, 5, 4], shade: 'side' },
+  { idx: [1, 5, 6, 2], shade: 'fill' },
+  { idx: [0, 4, 7, 3], shade: 'side' }
+];
+
+function drawGrid() {
+  const g = activeLensGrammar();
+  ctx.save();
+  const y = -2.35;
+
+  if (state.workspace === 'rea') {
+    // REA Structural Intelligence Lab: concentric radial namespace rings + polar axes (distinct from plant floor)
+    ctx.lineWidth = 1;
+    const rings = [4.5, 8.5, 12.5, 16.5];
+    for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+      const rx = rings[rIdx];
+      const rz = rx * 0.56;
+      ctx.strokeStyle = rIdx % 2 === 0 ? 'rgba(124, 200, 245, 0.20)' : 'rgba(155, 135, 224, 0.17)';
+      ctx.setLineDash(rIdx === 3 ? [4, 4] : []);
+      ctx.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const ang = (i / 48) * Math.PI * 2;
+        const p = projectPoint([Math.cos(ang) * rx, y, Math.sin(ang) * rz]);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.setLineDash([2, 5]);
+    ctx.strokeStyle = 'rgba(124, 200, 245, 0.13)';
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      const p0 = projectPoint([0, y, 0]);
+      const p1 = projectPoint([Math.cos(ang) * 16.5, y, Math.sin(ang) * 9.2]);
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.font = '9.5px ui-monospace, Menlo, monospace';
+    const rLabels = [
+      { x: -10.2, z: -6.2, txt: 'RING I · INTAKE ARTIFACTS' },
+      { x: 0.0,   z: -6.2, txt: 'RING II · AUDIT / HYPOTHESIS' },
+      { x: 9.8,   z: -6.2, txt: 'RING III · CONTAINMENT GATE' }
+    ];
+    for (const rl of rLabels) {
+      const p = projectPoint([rl.x, y, rl.z]);
+      ctx.fillStyle = '#8cc9f0';
+      ctx.globalAlpha = 0.72;
+      ctx.fillText(rl.txt, p.x - ctx.measureText(rl.txt).width * 0.5, p.y);
+    }
+    const dp = projectPoint([0.0, y, 7.2]);
+    ctx.fillStyle = '#c4b4f0';
+    ctx.globalAlpha = 0.82;
+    const deckBanner = state.lens === 'medaurus'
+      ? 'MEDAURUS CONTAINMENT PERIMETER (OCTAGONAL_LATCHED_CONTAINMENT · ZERO EXEC)'
+      : 'REA STRUCTURAL INTELLIGENCE LAB (STEPPED_NAMESPACE_HULL · ZERO EXEC)';
+    ctx.fillText(deckBanner, dp.x - ctx.measureText(deckBanner).width * 0.5, dp.y);
+    ctx.restore();
+    return;
+  }
+
+  // DISPATER Industrial Digital Twin: orthogonal grounded mechanical bay floor + horizontal datum rails
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = g.css.gridTint;
+  for (let x = -18; x <= 14; x += 2) {
+    const a = projectPoint([x, y, -8]);
+    const b = projectPoint([x, y, 9]);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (let z = -8; z <= 9; z += 2) {
+    const a = projectPoint([-18, y, z]);
+    const b = projectPoint([14, y, z]);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // Solid bay deck foundation rails (teal operational spine)
+  ctx.strokeStyle = 'rgba(78, 196, 189, 0.34)';
+  ctx.lineWidth = 1.6;
+  for (const rz of [-4.2, 3.0]) {
+    const rA = projectPoint([-12.5, y + 0.02, rz]);
+    const rB = projectPoint([12.8, y + 0.02, rz]);
+    ctx.beginPath(); ctx.moveTo(rA.x, rA.y); ctx.lineTo(rB.x, rB.y); ctx.stroke();
+  }
+
+  const zones = [
+    { x: -14.8, label: 'STAND-OFF BAYS (NOT_CONNECTED)' },
+    { x: -8.8,  label: '01 INTAKE' },
+    { x: -0.4,  label: '02 AUDIT CORE' },
+    { x: 7.4,   label: '03 GATE INTERLOCK' },
+    { x: 11.8,  label: '04 SURFACE' }
+  ];
+  ctx.font = '9.5px ui-monospace, Menlo, monospace';
+  for (const z of zones) {
+    const p = projectPoint([z.x, y, -6.4]);
+    ctx.fillStyle = z.x < -12 ? 'rgba(138, 154, 170, 0.56)' : g.css.hullStroke;
+    ctx.globalAlpha = 0.72;
+    const w = ctx.measureText(z.label).width;
+    ctx.fillText(z.label, p.x - w * 0.5, p.y);
+  }
+  ctx.globalAlpha = 0.84;
+  const dp = projectPoint([0.0, y, 7.2]);
+  ctx.fillStyle = '#cfa454';
+  const deckBanner = 'DETACHED RECEIVABLE CHAMBER (SEPARATED · RECOVERY=$0.00)';
+  ctx.fillText(deckBanner, dp.x - ctx.measureText(deckBanner).width * 0.5, dp.y);
+  ctx.restore();
+}
+
+function drawChamberGrammar(ent, center, active, focusScale) {
+  const isChamber = ent.primitive === 'chamber' ||
+    Boolean(ent.style && ent.style.wireframe) ||
+    ent.id === 'intake:rea_evidence_chamber' ||
+    ent.id === 'audit:receivable_chamber' ||
+    ent.id === 'gate:hold_interlock' ||
+    ent.id === 'surface:seer_lens' ||
+    ent.id === 'surface:rea_lens';
+  if (!isChamber) return;
+
+  const g = activeLensGrammar();
+  const [cx, cy, cz] = center;
+  const [sx, sy, sz] = ent.size;
+  const topY = cy + sy * 0.5 + 0.015;
+  const hx = sx * 0.5;
+  const hz = sz * 0.5;
+
+  ctx.save();
+  ctx.globalAlpha = active ? Math.max(0.16, 0.78 * focusScale) : 0.08;
+  ctx.setLineDash([]);
+
+  // 1. Double-walled rim bevel (inner inset rim polygon + 4 corner bevel struts)
+  const ix = hx * 0.84;
+  const iz = hz * 0.84;
+  const outerPts = [
+    projectPoint([cx - hx, topY, cz - hz]),
+    projectPoint([cx + hx, topY, cz - hz]),
+    projectPoint([cx + hx, topY, cz + hz]),
+    projectPoint([cx - hx, topY, cz + hz])
+  ];
+  const innerPts = [
+    projectPoint([cx - ix, topY + 0.03, cz - iz]),
+    projectPoint([cx + ix, topY + 0.03, cz - iz]),
+    projectPoint([cx + ix, topY + 0.03, cz + iz]),
+    projectPoint([cx - ix, topY + 0.03, cz + iz])
+  ];
+  ctx.strokeStyle = g.css.rim;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(innerPts[0].x, innerPts[0].y);
+  for (let i = 1; i < 4; i++) ctx.lineTo(innerPts[i].x, innerPts[i].y);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.strokeStyle = g.css.hullStroke;
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    ctx.moveTo(outerPts[i].x, outerPts[i].y);
+    ctx.lineTo(innerPts[i].x, innerPts[i].y);
+  }
+  ctx.stroke();
+
+  // 2. Directional datum ticks along +X flow axis and +/-Z chamber flanks
+  const tickLen = Math.min(0.28, Math.max(0.14, Math.min(sx, sz) * 0.09));
+  ctx.strokeStyle = g.css.accent;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  for (const frac of [-0.45, 0.0, 0.45]) {
+    const tz = cz + hz * frac;
+    const tA = projectPoint([cx + hx, topY, tz]);
+    const tB = projectPoint([cx + hx + tickLen, topY, tz]);
+    ctx.moveTo(tA.x, tA.y);
+    ctx.lineTo(tB.x, tB.y);
+  }
+  for (const signZ of [-1, 1]) {
+    const dA = projectPoint([cx, topY, cz + signZ * hz]);
+    const dB = projectPoint([cx, topY, cz + signZ * (hz + tickLen)]);
+    ctx.moveTo(dA.x, dA.y);
+    ctx.lineTo(dB.x, dB.y);
+  }
+  ctx.stroke();
+
+  // 3. Lens-scoped chamber hull geometry signature
+  if (g.hull_signature === 'CHAMFERED_BAY_DETACHED_STANDOFF') {
+    const chX = Math.min(0.45, hx * 0.24);
+    const chZ = Math.min(0.45, hz * 0.24);
+    const chamf = [
+      projectPoint([cx - hx + chX, topY + 0.04, cz - hz]),
+      projectPoint([cx + hx - chX, topY + 0.04, cz - hz]),
+      projectPoint([cx + hx, topY + 0.04, cz - hz + chZ]),
+      projectPoint([cx + hx, topY + 0.04, cz + hz - chZ]),
+      projectPoint([cx + hx - chX, topY + 0.04, cz + hz]),
+      projectPoint([cx - hx + chX, topY + 0.04, cz + hz]),
+      projectPoint([cx - hx, topY + 0.04, cz + hz - chZ]),
+      projectPoint([cx - hx, topY + 0.04, cz - hz + chZ])
+    ];
+    ctx.strokeStyle = g.css.hullStroke;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(chamf[0].x, chamf[0].y);
+    for (let i = 1; i < chamf.length; i++) ctx.lineTo(chamf[i].x, chamf[i].y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Detached RM-8527 stand-off gap bracket from audit:core_frame to audit:receivable_chamber
+    if (ent.id === 'audit:receivable_chamber') {
+      const coreEnt = state.entityById.get('audit:core_frame');
+      if (coreEnt) {
+        const corePos = entityWorldPos(coreEnt);
+        const railA = projectPoint([cx, cy, corePos[2] + coreEnt.size[2] * 0.5 + 0.25]);
+        const railB = projectPoint([cx, cy, cz - hz - 0.2]);
+        ctx.strokeStyle = g.css.rim;
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(railA.x, railA.y);
+        ctx.lineTo(railB.x, railB.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  } else if (g.hull_signature === 'STEPPED_NAMESPACE_HULL') {
+    // Stepped concentric namespace/module riser decks
+    for (const [scale, dy] of [[0.72, 0.07], [0.56, 0.13]]) {
+      const rx = hx * scale;
+      const rz = hz * scale;
+      const stepPts = [
+        projectPoint([cx - rx, topY + dy, cz - rz]),
+        projectPoint([cx + rx, topY + dy, cz - rz]),
+        projectPoint([cx + rx, topY + dy, cz + rz]),
+        projectPoint([cx - rx, topY + dy, cz + rz])
+      ];
+      ctx.strokeStyle = dy > 0.1 ? g.css.accent : g.css.hullStroke;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(stepPts[0].x, stepPts[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(stepPts[i].x, stepPts[i].y);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  } else if (g.hull_signature === 'OCTAGONAL_LATCHED_CONTAINMENT') {
+    // Octagonal containment perimeter + 4 mechanical containment latches
+    const octX = hx * 0.34;
+    const octZ = hz * 0.34;
+    const oct = [
+      projectPoint([cx - hx + octX, topY + 0.05, cz - hz]),
+      projectPoint([cx + hx - octX, topY + 0.05, cz - hz]),
+      projectPoint([cx + hx, topY + 0.05, cz - hz + octZ]),
+      projectPoint([cx + hx, topY + 0.05, cz + hz - octZ]),
+      projectPoint([cx + hx - octX, topY + 0.05, cz + hz]),
+      projectPoint([cx - hx + octX, topY + 0.05, cz + hz]),
+      projectPoint([cx - hx, topY + 0.05, cz + hz - octZ]),
+      projectPoint([cx - hx, topY + 0.05, cz - hz + octZ])
+    ];
+    ctx.strokeStyle = g.css.rim;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(oct[0].x, oct[0].y);
+    for (let i = 1; i < oct.length; i++) ctx.lineTo(oct[i].x, oct[i].y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Opposing containment latch bars on +/-X edges
+    ctx.strokeStyle = g.css.accent;
+    ctx.lineWidth = 1.5;
+    for (const signX of [-1, 1]) {
+      const lA = projectPoint([cx + signX * (hx + 0.05), topY + 0.05, cz - hz * 0.22]);
+      const lB = projectPoint([cx + signX * (hx + 0.05), topY + 0.05, cz + hz * 0.22]);
+      ctx.beginPath();
+      ctx.moveTo(lA.x, lA.y);
+      ctx.lineTo(lB.x, lB.y);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawAdapterDetails(ent, center, active) {
+  const sil = ent.style && ent.style.silhouette;
+  if (!sil) return;
+  const [cx, cy, cz] = center;
+  const [sx, sy, sz] = ent.size;
+  const topY = cy + sy * 0.5 + 0.02;
+
+  ctx.save();
+  ctx.globalAlpha = active ? 0.78 : 0.1;
+  ctx.lineWidth = 1;
+
+  if (sil === 'docking_collar') {
+    // 5 receptacle bay slots along the collar (-3.0, -1.5, 0.0, 1.5, 3.0)
+    const bayZs = [-3.0, -1.5, 0.0, 1.5, 3.0];
+    for (let i = 0; i < bayZs.length; i++) {
+      const bz = cz + bayZs[i];
+      const a = projectPoint([cx - sx * 0.5, cy, bz - 0.36]);
+      const b = projectPoint([cx - sx * 0.5, cy, bz + 0.36]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      if (i === 0) {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#6cd1c9';
+        ctx.lineWidth = 2.0;
+      } else {
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = '#738291';
+        ctx.lineWidth = 1.1;
+      }
+      ctx.stroke();
+    }
+  } else if (sil === 'stacked_workbook_cartridge') {
+    // Horizontal worksheet stack seams on coupled .xlsx cartridge
+    ctx.strokeStyle = '#8ef0e8';
+    for (const frac of [-0.22, 0.04, 0.28]) {
+      const y = cy + sy * frac;
+      const p1 = projectPoint([cx - sx * 0.45, y, cz + sz * 0.5]);
+      const p2 = projectPoint([cx + sx * 0.45, y, cz + sz * 0.5]);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+  } else if (sil === 'chronograph_module') {
+    // Distinct ADP chronograph notch ring on top face
+    const p = projectPoint([cx, topY, cz]);
+    ctx.strokeStyle = '#8fa0b0';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5 * state.zoom, 0, Math.PI * 2); ctx.stroke();
+  } else if (sil === 'dual_roster_bay') {
+    // Twin vertical roster partition lines
+    ctx.strokeStyle = '#8fa0b0';
+    for (const dx of [-0.18, 0.18]) {
+      const p1 = projectPoint([cx + sx * dx, topY, cz - sz * 0.42]);
+      const p2 = projectPoint([cx + sx * dx, topY, cz + sz * 0.42]);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+  } else if (sil === 'ledger_vault_housing') {
+    // Heavy inner vault rectangle
+    ctx.strokeStyle = '#8fa0b0';
+    const corners = [
+      projectPoint([cx - sx * 0.3, topY, cz - sz * 0.3]),
+      projectPoint([cx + sx * 0.3, topY, cz - sz * 0.3]),
+      projectPoint([cx + sx * 0.3, topY, cz + sz * 0.3]),
+      projectPoint([cx - sx * 0.3, topY, cz + sz * 0.3])
+    ];
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x, corners[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (sil === 'telemetry_manifold_block') {
+    // Triple CMMS manifold fins
+    ctx.strokeStyle = '#8fa0b0';
+    for (const dz of [-0.26, 0.0, 0.26]) {
+      const p1 = projectPoint([cx - sx * 0.38, topY, cz + sz * dz]);
+      const p2 = projectPoint([cx + sx * 0.38, topY, cz + sz * dz]);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+  }
+
+  // Visual physical air-gap stand-off tick (never an active conduit) for NOT_CONNECTED bays
+  if (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED') {
+    const collarEnt = state.entityById.get(ent.inspector.docking_collar_id);
+    if (collarEnt) {
+      const collarPos = entityWorldPos(collarEnt);
+      const bayStart = projectPoint([cx + sx * 0.5 + 0.15, -2.32, cz]);
+      const gapEnd = projectPoint([collarPos[0] - collarEnt.size[0] * 0.5 - 0.15, -2.32, cz]);
+      ctx.strokeStyle = 'rgba(115, 130, 145, 0.35)';
+      ctx.setLineDash([2, 5]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bayStart.x, bayStart.y);
+      ctx.lineTo(gapEnd.x, gapEnd.y);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawObservationCues(ent, center, active) {
+  const [cx, cy, cz] = center;
+  const [sx, sy, sz] = ent.size;
+  const topY = cy + sy * 0.5 + 0.03;
+  const enc = evidenceEncodingFor(ent);
+  ctx.save();
+  ctx.globalAlpha = active ? 0.9 : 0.1;
+
+  if (enc.key === 'CANDIDATE_HYPOTHESIS') {
+    // Dashed stand-off brackets for CANDIDATE_HYPOTHESIS (never latched/qualified)
+    const pL = projectPoint([cx - sx * 0.58, topY, cz]);
+    const pR = projectPoint([cx + sx * 0.58, topY, cz]);
+    ctx.strokeStyle = enc.stroke;
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(pL.x - 5, pL.y - 4);
+    ctx.lineTo(pL.x, pL.y - 4);
+    ctx.lineTo(pL.x, pL.y + 4);
+    ctx.moveTo(pR.x + 5, pR.y - 4);
+    ctx.lineTo(pR.x, pR.y - 4);
+    ctx.lineTo(pR.x, pR.y + 4);
+    ctx.stroke();
+  } else if (enc.key === 'MISSING_EVIDENCE') {
+    // Open broken gap frame + diagonal notch for MISSING_EVIDENCE
+    const c = [
+      projectPoint([cx - sx * 0.52, topY, cz - sz * 0.52]),
+      projectPoint([cx + sx * 0.52, topY, cz - sz * 0.52]),
+      projectPoint([cx + sx * 0.52, topY, cz + sz * 0.52]),
+      projectPoint([cx - sx * 0.52, topY, cz + sz * 0.52])
+    ];
+    ctx.strokeStyle = enc.stroke;
+    ctx.lineWidth = 1.35;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(c[0].x, c[0].y); ctx.lineTo((c[0].x + c[1].x) * 0.5, (c[0].y + c[1].y) * 0.5);
+    ctx.moveTo(c[2].x, c[2].y); ctx.lineTo((c[2].x + c[3].x) * 0.5, (c[2].y + c[3].y) * 0.5);
+    ctx.moveTo(c[0].x, c[0].y); ctx.lineTo(c[2].x, c[2].y);
+    ctx.stroke();
+  } else if (enc.key === 'QUARANTINE') {
+    // Heavy double containment frame + opposing lock bars for QUARANTINE
+    const pad = 0.08;
+    const outer = [
+      projectPoint([cx - sx * (0.5 + pad), topY, cz - sz * (0.5 + pad)]),
+      projectPoint([cx + sx * (0.5 + pad), topY, cz - sz * (0.5 + pad)]),
+      projectPoint([cx + sx * (0.5 + pad), topY, cz + sz * (0.5 + pad)]),
+      projectPoint([cx - sx * (0.5 + pad), topY, cz + sz * (0.5 + pad)])
+    ];
+    ctx.strokeStyle = enc.stroke;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(outer[0].x, outer[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(outer[i].x, outer[i].y);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (enc.key === 'DERIVED') {
+    // Double-hairline stepped frame for DERIVED relationships/projections
+    const p1 = projectPoint([cx - sx * 0.44, topY, cz - sz * 0.44]);
+    const p2 = projectPoint([cx + sx * 0.44, topY, cz - sz * 0.44]);
+    const p3 = projectPoint([cx - sx * 0.44, topY + 0.04, cz - sz * 0.44]);
+    const p4 = projectPoint([cx + sx * 0.44, topY + 0.04, cz - sz * 0.44]);
+    ctx.strokeStyle = enc.stroke;
+    ctx.lineWidth = 1.05;
+    ctx.setLineDash([6, 2]);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+    ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+    ctx.stroke();
+  } else if (!ent.style.wireframe) {
+    // Crisp solid latch ticks on OBSERVED_ARTIFACT chambers
+    const p1 = projectPoint([cx - sx * 0.42, topY, cz - sz * 0.42]);
+    const p2 = projectPoint([cx + sx * 0.42, topY, cz - sz * 0.42]);
+    ctx.strokeStyle = enc.stroke;
+    ctx.lineWidth = 1.35;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawEmetOctagonIndicator(center, size, active) {
+  // Distinct octagonal emblem for EMET claim chamber (never used for selection focus reticle)
+  const topPt = projectPoint([center[0], center[1] + size[1] * 0.5 + 0.14, center[2]]);
+  const r = Math.max(5, 6.5 * Math.min(1.4, state.zoom));
+  ctx.save();
+  ctx.globalAlpha = active ? 0.85 : 0.12;
+  ctx.strokeStyle = '#b4bfff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const ang = (Math.PI / 8) + i * (Math.PI / 4);
+    const px = topPt.x + Math.cos(ang) * r;
+    const py = topPt.y + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFocusReticle(ent, center) {
+  // Visually distinct architectural corner brackets strictly tagged PRESENTATION_INTERPOLATION.
+  // Never resembles an EMET octagonal qualification seal and never implies qualification.
+  const verts = boxVertices(center, ent.size).map(projectPoint);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const v of verts) {
+    if (v.x < minX) minX = v.x;
+    if (v.y < minY) minY = v.y;
+    if (v.x > maxX) maxX = v.x;
+    if (v.y > maxY) maxY = v.y;
+  }
+  const pad = 8;
+  minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+  const arm = Math.min(14, Math.max(7, (maxX - minX) * 0.24));
+
+  const holdState = String(ent.hold_state || '');
+  const isNonQual = NON_QUALIFIABLE_STATES.has(holdState) ||
+    (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED');
+
+  ctx.save();
+  ctx.strokeStyle = holdState === 'STALE_UNQUALIFIED'
+    ? '#eb8f95'
+    : isNonQual
+      ? '#d8ad5c'
+      : '#d8e7f4';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([]);
+
+  // 4 open architectural L-brackets
+  const corners = [
+    [[minX, minY + arm], [minX, minY], [minX + arm, minY]],
+    [[maxX - arm, minY], [maxX, minY], [maxX, minY + arm]],
+    [[maxX, maxY - arm], [maxX, maxY], [maxX - arm, maxY]],
+    [[minX + arm, maxY], [minX, maxY], [minX, maxY - arm]]
+  ];
+  for (const [a, b, c] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.lineTo(c[0], c[1]);
+    ctx.stroke();
+  }
+
+  const tagText = isNonQual
+    ? `FOCUS · PRESENTATION_INTERPOLATION [${holdState}]`
+    : 'FOCUS · PRESENTATION_INTERPOLATION';
+  ctx.font = '9.5px ui-monospace, Menlo, monospace';
+  const tw = ctx.measureText(tagText).width;
+  const tx = minX;
+  const ty = Math.max(58, minY - 6);
+  ctx.fillStyle = 'rgba(9, 13, 18, 0.92)';
+  ctx.fillRect(tx - 3, ty - 10, tw + 6, 13);
+  ctx.strokeStyle = isNonQual ? '#7d6233' : '#4d6478';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(tx - 3, ty - 10, tw + 6, 13);
+  ctx.fillStyle = isNonQual ? '#e8c47a' : '#d8e7f4';
+  ctx.fillText(tagText, tx, ty);
+  ctx.restore();
+}
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = ((yi > py) !== (yj > py)) &&
+      (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function distToSegment(px, py, a, b) {
+  const vx = b.x - a.x, vy = b.y - a.y;
+  const wx = px - a.x, wy = py - a.y;
+  const c1 = vx * wx + vy * wy;
+  if (c1 <= 0) return Math.hypot(px - a.x, py - a.y);
+  const c2 = vx * vx + vy * vy;
+  if (c2 <= c1) return Math.hypot(px - b.x, py - b.y);
+  const t = c1 / c2;
+  return Math.hypot(px - (a.x + t * vx), py - (a.y + t * vy));
+}
+
+function render() {
+  state.dirty = false;
+  if (document.hidden) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  // Distinct mineral radial field per workspace (graphite/industrial navy vs midnight navy)
+  const grad = ctx.createRadialGradient(w * 0.46, h * 0.42, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  if (state.workspace === 'rea') {
+    grad.addColorStop(0, '#0d1530');
+    grad.addColorStop(1, '#04060f');
+  } else {
+    grad.addColorStop(0, '#0e1722');
+    grad.addColorStop(1, '#06090e');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  if (!state.scene) return;
+  drawGrid();
+
+  const entityCenters = new Map();
+  for (const ent of state.scene.entities) {
+    entityCenters.set(ent.id, entityWorldPos(ent));
+  }
+
+  const effectiveChain = computeFocusNeighborhood();
+  const hasFocusChain = effectiveChain.size > 0;
+  const quarantineFocus = state.teardownStage === 'HOLD_QUARANTINE';
+  const lensG = activeLensGrammar();
+  const items = [];
+
+  for (const ent of state.scene.entities) {
+    const active = state.activeLayers.has(ent.layer);
+    const center = entityCenters.get(ent.id);
+    const verts = boxVertices(center, ent.size).map(projectPoint);
+    const pal = ROLE_PALETTE[ent.style.role] || ROLE_PALETTE.unverified;
+    const isSel = state.selectedId === ent.id;
+    const inChain = effectiveChain.has(ent.id);
+    const isHov = state.hoverId === ent.id;
+    const isQuar = isHoldQuarantineEntity(ent);
+
+    for (const face of BOX_FACES) {
+      const pts = face.idx.map(i => verts[i]);
+      const avgDepth = (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) * 0.25;
+      items.push({
+        kind: 'face',
+        depth: avgDepth,
+        ent,
+        pts,
+        pal,
+        shade: face.shade,
+        active,
+        isSel,
+        inChain,
+        isHov,
+        isQuar
+      });
+    }
+  }
+
+  const filamentHits = [];
+  for (const fil of state.scene.filaments) {
+    const aPos = entityCenters.get(fil.from_id);
+    const bPos = entityCenters.get(fil.to_id);
+    if (!aPos || !bPos) continue;
+    const fromEnt = state.entityById.get(fil.from_id);
+    const toEnt = state.entityById.get(fil.to_id);
+    const active = state.activeLayers.has(fromEnt.layer) && state.activeLayers.has(toEnt.layer);
+    const mid = [
+      (aPos[0] + bPos[0]) * 0.5,
+      Math.max(aPos[1], bPos[1]) + (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' ? -0.45 : 0.72),
+      (aPos[2] + bPos[2]) * 0.5
+    ];
+    const pA = projectPoint(aPos);
+    const pM = projectPoint(mid);
+    const pB = projectPoint(bPos);
+    const isSel = state.selectedId === fil.id;
+    const inChain = effectiveChain.has(fil.id);
+    const isHov = state.hoverId === fil.id;
+    const isQuar = isCandidateHypothesis(fil) || fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' || String(fil.hold_state || '') === 'HOLD';
+    items.push({
+      kind: 'filament',
+      depth: (pA.depth + pM.depth + pB.depth) / 3 - 0.15,
+      fil,
+      pA,
+      pM,
+      pB,
+      active,
+      isSel,
+      inChain,
+      isHov,
+      isQuar
+    });
+    if (active) filamentHits.push({ fil, pA, pM, pB });
+  }
+
+  items.sort((a, b) => a.depth - b.depth);
+
+  const hitTargets = [];
+  for (const item of items) {
+    if (item.kind === 'face') {
+      const { pts, pal, shade, ent, active, isSel, inChain, isHov, isQuar } = item;
+      const baseAlpha = ent.style.wireframe ? 0.22 : (ent.style.opacity || 0.9);
+      const chainScale = (!hasFocusChain || inChain || isHov) ? 1.0 : (state.teardownStage === 'ISOLATED_CHAIN' ? 0.14 : 0.28);
+      const quarScale = (!quarantineFocus || isQuar || isSel || isHov) ? 1.0 : 0.22;
+      const focusScale = Math.min(chainScale, quarScale);
+      const alpha = active ? baseAlpha * focusScale : 0.07;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.closePath();
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pal[shade] || pal.fill;
+      ctx.fill();
+
+      ctx.globalAlpha = active ? (isSel ? 1.0 : inChain ? 0.92 : isHov ? 0.9 : 0.68 * focusScale) : 0.12;
+      ctx.strokeStyle = isSel ? '#eef6fc' : inChain ? '#c5dce8' : isHov ? '#e6d39c' : pal.edge;
+      ctx.lineWidth = isSel ? 1.6 : inChain ? 1.2 : isHov ? 1.3 : (ent.style.wireframe ? 1.05 : 0.85);
+      if (ent.style.wireframe || isCandidateHypothesis(ent)) ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.restore();
+
+      if (active) {
+        hitTargets.push({ kind: 'entity', id: ent.id, label: ent.label, obj: ent, pts, depth: item.depth });
+      }
+    } else {
+      const { fil, pA, pM, pB, active, isSel, inChain, isHov, isQuar } = item;
+      const candFil = isCandidateHypothesis(fil);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y);
+      ctx.quadraticCurveTo(pM.x, pM.y, pB.x, pB.y);
+      const color = isReaCompareDelta(fil)
+        ? '#f2a488'
+        : candFil
+          ? '#e6b873'
+          : fil.kind === 'PROVENANCE_FILAMENT'
+            ? '#6dc7d1'
+            : fil.kind === 'ADAPTER_COUPLING_FILAMENT' || fil.kind === 'CSV_SNAPSHOT_FILAMENT'
+              ? '#6cd1c9'
+              : fil.kind === 'RECONSTRUCTED_ENTITY_FILAMENT' || fil.kind === 'CROSS_CSV_LINK_FILAMENT'
+                ? '#deb973'
+                : fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT'
+                  ? '#68a9ea'
+                  : fil.kind === 'SURFACE_INSPECTION_CONDUIT'
+                    ? '#6cd9d0'
+                    : '#b49be8';
+      const dimChain = hasFocusChain && !inChain && !isHov;
+      const dimQuar = quarantineFocus && !isQuar && !isSel && !isHov;
+      const dimAlpha = state.teardownStage === 'ISOLATED_CHAIN' ? 0.04 : 0.06;
+      const isBridge = isCrossBoundaryBridge(fil);
+      const bridgeEmphasis = hasFocusChain && (inChain || isSel || isHov) && isBridge;
+      ctx.strokeStyle = isSel
+        ? '#ffffff'
+        : bridgeEmphasis
+          ? lensG.css.rim
+          : inChain
+            ? '#e6f5ff'
+            : isHov
+              ? '#f0d890'
+              : color;
+      ctx.globalAlpha = active
+        ? (isSel ? 0.98 : bridgeEmphasis ? 0.96 : inChain ? 0.88 : isHov ? 0.85 : (dimChain || dimQuar) ? dimAlpha : 0.42)
+        : 0.05;
+      ctx.lineWidth = isSel ? 2.3 : bridgeEmphasis ? 2.15 : inChain ? 1.65 : isHov ? 1.5 : 1.05;
+      if (candFil || fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT') {
+        ctx.setLineDash([5, 4]);
+      } else {
+        ctx.setLineDash([]);
+      }
+      ctx.stroke();
+      if (active && state.workspace === 'rea') {
+        // Directional evidence-filament chevron in REA mode
+        const tx = pB.x - pM.x;
+        const ty = pB.y - pM.y;
+        const len = Math.hypot(tx, ty) || 1;
+        const ux = tx / len;
+        const uy = ty / len;
+        const mx = 0.25 * pA.x + 0.5 * pM.x + 0.25 * pB.x;
+        const my = 0.25 * pA.y + 0.5 * pM.y + 0.25 * pB.y;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(mx - ux * 4 - uy * 3, my - uy * 4 + ux * 3);
+        ctx.lineTo(mx + ux * 2, my + uy * 2);
+        ctx.lineTo(mx - ux * 4 + uy * 3, my - uy * 4 - ux * 3);
+        ctx.stroke();
+      }
+      if (active && bridgeEmphasis) {
+        ctx.setLineDash([]);
+        ctx.fillStyle = lensG.css.accent;
+        ctx.beginPath();
+        ctx.arc(pM.x, pM.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Mechanical silhouettes, lens chamber grammars, OBSERVED_ARTIFACT vs CANDIDATE_HYPOTHESIS cues, and EMET octagon
+  for (const ent of state.scene.entities) {
+    const active = state.activeLayers.has(ent.layer);
+    const center = entityCenters.get(ent.id);
+    const inChain = !hasFocusChain || effectiveChain.has(ent.id) || state.hoverId === ent.id;
+    const inQuar = !quarantineFocus || isHoldQuarantineEntity(ent) || state.selectedId === ent.id || state.hoverId === ent.id;
+    const cueScale = (inChain && inQuar) ? 1.0 : 0.25;
+    drawChamberGrammar(ent, center, active, cueScale);
+    drawAdapterDetails(ent, center, active);
+    drawObservationCues(ent, center, active);
+    if (ent.id === 'gate:emet_claim_lattice') {
+      drawEmetOctagonIndicator(center, ent.size, active);
+    }
+  }
+
+  // Crisp labels for landmarks, findings, receivables, and adapters
+  ctx.save();
+  ctx.font = '9.5px ui-monospace, Menlo, monospace';
+  for (const ent of state.scene.entities) {
+    if (!state.activeLayers.has(ent.layer)) continue;
+    const isKey = ent.id.startsWith('audit:finding:') ||
+      ent.id.startsWith('audit:receivable:') ||
+      ent.id.startsWith('audit:xcsv:') ||
+      ent.id.startsWith('audit:hypothesis:') ||
+      ent.id.startsWith('intake:employee:') ||
+      ent.id.startsWith('intake:equipment:') ||
+      ent.id.startsWith('intake:ast:') ||
+      ent.id.startsWith('intake:famix:') ||
+      ent.id.startsWith('intake:xref_sym:') ||
+      ent.id.startsWith('intake:medaurus:') ||
+      ent.id === 'intake:rea_evidence_chamber' ||
+      ent.id.startsWith('intake:rea_evidence:') ||
+      ent.id.startsWith('intake:rea_compare_anchor:') ||
+      ent.id.startsWith('adapter:') ||
+      ent.id.startsWith('gate:stop:') ||
+      ent.id === 'gate:hold_interlock' ||
+      ent.id === 'gate:observation_boundary' ||
+      ent.id === 'gate:stale_artifact_guard' ||
+      ent.id === 'gate:resum_latch' ||
+      ent.id === 'gate:emet_claim_lattice' ||
+      ent.id === 'intake:chassis' ||
+      ent.id === 'surface:seer_lens' ||
+      ent.id === 'surface:rea_lens';
+    if (!isKey) continue;
+
+    const pos = entityCenters.get(ent.id);
+    const p = projectPoint([pos[0], pos[1] + ent.size[1] * 0.5 + 0.24, pos[2]]);
+    let text = '';
+    if (ent.id.startsWith('audit:finding:')) {
+      text = `${ent.inspector.subject} $${ent.inspector.exposure_usd}`;
+    } else if (ent.id.startsWith('audit:receivable:')) {
+      text = `${ent.inspector.invoice_id} $${ent.inspector.outstanding_usd} [${ent.inspector.aging_state}]`;
+    } else if (ent.id.startsWith('audit:xcsv:')) {
+      text = `XCSV ${ent.inspector.subject_id} [HOLD]`;
+    } else if (ent.id.startsWith('audit:hypothesis:rea_diff:')) {
+      text = `${ent.label} [HYP · DELTA]`;
+    } else if (ent.id.startsWith('audit:hypothesis:')) {
+      text = `${ent.label} [${evidenceEncodingFor(ent).code} · HOLD]`;
+    } else if (
+      ent.id === 'intake:rea_evidence_chamber' ||
+      ent.id.startsWith('intake:rea_evidence:') ||
+      ent.id.startsWith('intake:rea_compare_anchor:')
+    ) {
+      text = `${ent.label} [${evidenceEncodingFor(ent).code}]`;
+    } else if (ent.id.startsWith('intake:ast:') || ent.id.startsWith('intake:famix:') || ent.id.startsWith('intake:xref_sym:') || ent.id.startsWith('intake:medaurus:')) {
+      text = `${ent.label} [${evidenceEncodingFor(ent).code}]`;
+    } else if (ent.id.startsWith('intake:employee:')) {
+      text = `EMP ${ent.inspector.employee_id} [${ent.inspector.compliance_status}]`;
+    } else if (ent.id.startsWith('intake:equipment:')) {
+      text = `${ent.inspector.asset_id} [${ent.inspector.compliance_status}]`;
+    } else if (ent.id.startsWith('adapter:')) {
+      const cState = ent.inspector.coupling_state || 'NOT_CONNECTED';
+      const shortName = ent.id === 'adapter:spreadsheets_xlsx'
+        ? '.XLSX [COUPLED_SYNTHETIC]'
+        : cState === 'NOT_CONNECTED'
+          ? `${ent.inspector.label.split(' ')[0].toUpperCase()} [NOT_CONNECTED]`
+          : `${ent.inspector.label.split(' ')[0].toUpperCase()} [CSV_SNAPSHOT · NO LIVE API]`;
+      text = shortName;
+    } else if (ent.id.startsWith('gate:stop:')) {
+      text = ent.inspector.invariant;
+    } else if (ent.id === 'gate:hold_interlock') {
+      text = 'GATE HOLD INTERLOCK';
+    } else if (ent.id === 'gate:observation_boundary') {
+      text = 'OBSERVED != HYPOTHESIS';
+    } else if (ent.id === 'gate:stale_artifact_guard') {
+      text = `STORED: ${ent.inspector.status}`;
+    } else if (ent.id === 'intake:chassis') {
+      text = ent.inspector.source_filename;
+    } else if (ent.id === 'surface:seer_lens') {
+      text = 'SEER LENS (READ-ONLY)';
+    } else if (ent.id === 'surface:rea_lens') {
+      text = ent.label;
+    } else if (ent.id === 'gate:resum_latch') {
+      text = 'RE-SUM/HASH LATCH';
+    } else {
+      text = 'EMET CLAIMS (HOLD)';
+    }
+
+    const inChain = !hasFocusChain || effectiveChain.has(ent.id);
+    const inQuar = !quarantineFocus || isHoldQuarantineEntity(ent) || state.selectedId === ent.id;
+    ctx.globalAlpha = (inChain && inQuar) ? 0.92 : 0.24;
+    ctx.fillStyle = state.selectedId === ent.id
+      ? '#ffffff'
+      : ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED'
+        ? '#9aa8b6'
+        : '#d6e3ec';
+    ctx.fillText(text, p.x - ctx.measureText(text).width * 0.5, p.y);
+  }
+  ctx.restore();
+
+  // Distinct architectural focus reticle on selected entity
+  if (state.selectedId && state.entityById.has(state.selectedId)) {
+    const selEnt = state.entityById.get(state.selectedId);
+    if (state.activeLayers.has(selEnt.layer)) {
+      drawFocusReticle(selEnt, entityCenters.get(selEnt.id));
+    }
+  }
+
+  state.hitTargets = hitTargets;
+  state.filamentHits = filamentHits;
+  renderSliceInset(entityCenters, effectiveChain);
+}
+
+function renderSliceInset(entityCenters, effectiveChain) {
+  const metaEl = document.getElementById('slice-meta');
+  const titleEl = document.getElementById('slice-title');
+  const planeBtn = document.getElementById('slice-plane-btn');
+  if (!state.sliceOpen || document.hidden || !state.scene || !sliceCtx) return;
+
+  const w = sliceCanvas.width;
+  const h = sliceCanvas.height;
+  const plane = state.slicePlane === 'XY' ? 'XY' : 'XZ';
+  titleEl.textContent = `2D ORTHO SLICE · ${plane}`;
+  planeBtn.textContent = `Plane: ${plane}`;
+
+  sliceCtx.clearRect(0, 0, w, h);
+  sliceCtx.fillStyle = '#06090e';
+  sliceCtx.fillRect(0, 0, w, h);
+
+  const selEnt = state.selectedId ? state.entityById.get(state.selectedId) : null;
+  const stageMeta = ASSEMBLY_STAGE_PRESETS[state.teardownStage] || ASSEMBLY_STAGE_PRESETS.ASSEMBLED;
+  const projHint = (selEnt && selEnt.projection_hint) || (state.scene && state.scene.projection_hints) || stageMeta;
+
+  // Compute deterministic orthographic bounds across active entities
+  let minX = -16, maxX = 14, minV = plane === 'XZ' ? -7 : -3.5, maxV = plane === 'XZ' ? 8.5 : 4.2;
+  for (const ent of state.scene.entities) {
+    if (!state.activeLayers.has(ent.layer)) continue;
+    const pos = entityCenters.get(ent.id) || entityWorldPos(ent);
+    const v = plane === 'XZ' ? pos[2] : pos[1];
+    if (pos[0] - 2 < minX) minX = pos[0] - 2;
+    if (pos[0] + 2 > maxX) maxX = pos[0] + 2;
+    if (v - 1.5 < minV) minV = v - 1.5;
+    if (v + 1.5 > maxV) maxV = v + 1.5;
+  }
+  const padX = 14, padY = 16;
+  const mapPt = (pos) => {
+    const u = pos[0];
+    const v = plane === 'XZ' ? pos[2] : pos[1];
+    const sx = padX + ((u - minX) / Math.max(1, maxX - minX)) * (w - padX * 2);
+    const sy = plane === 'XZ'
+      ? padY + ((v - minV) / Math.max(1, maxV - minV)) * (h - padY * 2)
+      : h - padY - ((v - minV) / Math.max(1, maxV - minV)) * (h - padY * 2);
+    return { x: sx, y: sy };
+  };
+
+  // Subtle orthogonal layer-band guides
+  sliceCtx.save();
+  sliceCtx.strokeStyle = 'rgba(77, 100, 120, 0.25)';
+  sliceCtx.lineWidth = 1;
+  for (const gx of [-12, -4.5, 4.2, 9.6]) {
+    const p1 = mapPt([gx, minV, minV]);
+    sliceCtx.beginPath();
+    sliceCtx.moveTo(p1.x, 4);
+    sliceCtx.lineTo(p1.x, h - 4);
+    sliceCtx.stroke();
+  }
+
+  // Active selection crosshair
+  const focusCenter = selEnt
+    ? (entityCenters.get(selEnt.id) || entityWorldPos(selEnt))
+    : [0, 0, 0];
+  const fc = mapPt(focusCenter);
+  sliceCtx.strokeStyle = 'rgba(94, 200, 193, 0.28)';
+  sliceCtx.setLineDash([2, 3]);
+  sliceCtx.beginPath();
+  sliceCtx.moveTo(fc.x, 4); sliceCtx.lineTo(fc.x, h - 4);
+  sliceCtx.moveTo(4, fc.y); sliceCtx.lineTo(w - 4, fc.y);
+  sliceCtx.stroke();
+  sliceCtx.setLineDash([]);
+
+  // Provenance filaments in 2D slice
+  for (const fil of state.scene.filaments) {
+    const fromEnt = state.entityById.get(fil.from_id);
+    const toEnt = state.entityById.get(fil.to_id);
+    if (!fromEnt || !toEnt) continue;
+    if (!state.activeLayers.has(fromEnt.layer) || !state.activeLayers.has(toEnt.layer)) continue;
+    const pA = mapPt(entityCenters.get(fil.from_id) || entityWorldPos(fromEnt));
+    const pB = mapPt(entityCenters.get(fil.to_id) || entityWorldPos(toEnt));
+    const cand = isCandidateHypothesis(fil);
+    const deltaFil = isReaCompareDelta(fil);
+    const inChain = effectiveChain.size === 0 || effectiveChain.has(fil.id);
+    sliceCtx.strokeStyle = deltaFil
+      ? '#f2a488'
+      : cand
+        ? '#e6b873'
+        : fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT'
+          ? '#68a9ea'
+          : '#6dc7d1';
+    sliceCtx.globalAlpha = inChain ? 0.78 : 0.14;
+    sliceCtx.lineWidth = inChain ? 1.2 : 0.75;
+    if (cand || fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT') {
+      sliceCtx.setLineDash([4, 3]);
+    } else {
+      sliceCtx.setLineDash([]);
+    }
+    sliceCtx.beginPath();
+    sliceCtx.moveTo(pA.x, pA.y);
+    sliceCtx.lineTo(pB.x, pB.y);
+    sliceCtx.stroke();
+  }
+  sliceCtx.setLineDash([]);
+
+  // Entities in 2D orthographic slice
+  const scaleX = (w - padX * 2) / Math.max(1, maxX - minX);
+  const scaleV = (h - padY * 2) / Math.max(1, maxV - minV);
+  for (const ent of state.scene.entities) {
+    if (!state.activeLayers.has(ent.layer)) continue;
+    const pos = entityCenters.get(ent.id) || entityWorldPos(ent);
+    const pt = mapPt(pos);
+    const rw = Math.max(5, ent.size[0] * scaleX);
+    const rh = Math.max(4, (plane === 'XZ' ? ent.size[2] : ent.size[1]) * scaleV);
+    const pal = ROLE_PALETTE[ent.style.role] || ROLE_PALETTE.unverified;
+    const isSel = state.selectedId === ent.id;
+    const inChain = effectiveChain.size === 0 || effectiveChain.has(ent.id);
+    const cand = isCandidateHypothesis(ent);
+    const deltaEnt = isReaCompareDelta(ent);
+    const reaEv = isReaEvidenceEntity(ent);
+
+    sliceCtx.globalAlpha = ent.style.wireframe ? 0.18 : (inChain ? 0.84 : 0.24);
+    sliceCtx.fillStyle = pal.fill;
+    sliceCtx.fillRect(pt.x - rw * 0.5, pt.y - rh * 0.5, rw, rh);
+
+    sliceCtx.globalAlpha = isSel ? 1.0 : (inChain ? 0.9 : 0.3);
+    sliceCtx.strokeStyle = isSel ? '#ffffff' : deltaEnt ? '#f2a488' : cand ? '#e6b873' : reaEv ? '#84e3f2' : pal.edge;
+    sliceCtx.lineWidth = isSel ? 1.6 : (deltaEnt || reaEv) ? 1.15 : 0.9;
+    if (ent.style.wireframe || cand || (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED')) {
+      sliceCtx.setLineDash([3, 2]);
+    } else {
+      sliceCtx.setLineDash([]);
+    }
+    sliceCtx.strokeRect(pt.x - rw * 0.5, pt.y - rh * 0.5, rw, rh);
+    sliceCtx.setLineDash([]);
+
+    if (isSel) {
+      sliceCtx.strokeStyle = '#d8e7f4';
+      sliceCtx.lineWidth = 1.2;
+      sliceCtx.strokeRect(pt.x - rw * 0.5 - 3, pt.y - rh * 0.5 - 3, rw + 6, rh + 6);
+    }
+  }
+
+  // Axis & band labels
+  sliceCtx.globalAlpha = 0.72;
+  sliceCtx.fillStyle = '#8594a3';
+  sliceCtx.font = '8.5px ui-monospace, Menlo, monospace';
+  sliceCtx.fillText('INTAKE', 6, 11);
+  sliceCtx.fillText('AUDIT', 92, 11);
+  sliceCtx.fillText('GATE', 166, 11);
+  sliceCtx.fillText('SURF', 222, 11);
+  sliceCtx.fillText(plane === 'XZ' ? 'AXIS: X/Z (PLAN)' : 'AXIS: X/Y (ELEV)', 6, h - 4);
+  sliceCtx.restore();
+
+  // Safe DOM metadata readout
+  metaEl.replaceChildren();
+  const targetLabel = selEnt ? selEnt.id : 'OVERVIEW_CENTROID';
+  metaEl.append(el('span', `${state.teardownStage} · ${projHint.cutaway_axis || 'X'} · ${projHint.lod_tier || 'LOD0_CHASSIS'}`));
+  metaEl.append(el('span', targetLabel));
+  const handoff = state.scene && state.scene.ai_handoff;
+  if (handoff) {
+    const bCnt = Array.isArray(handoff.source_bundles) ? handoff.source_bundles.length : 0;
+    const dCnt = (handoff.compare_delta_summary && handoff.compare_delta_summary.delta_count) || 0;
+    metaEl.append(el('span', `REA_BUNDLES:${bCnt} · DELTAS:${dCnt}`));
+  }
+}
+
+function scheduleRender() {
+  if (document.hidden || state.anim || state.rafPending) return;
+  state.rafPending = true;
+  requestAnimationFrame(() => {
+    state.rafPending = false;
+    if (state.dirty && !document.hidden) render();
+  });
+}
+
+function animateTo(opts, durationMs = 240) {
+  if (state.anim) {
+    cancelAnimationFrame(state.anim);
+    state.anim = null;
+  }
+  const from = {
+    yaw: state.yaw,
+    pitch: state.pitch,
+    zoom: state.zoom,
+    target: [...state.target],
+    exploded: state.exploded,
+    panX: state.panX,
+    panY: state.panY
+  };
+  const to = {
+    yaw: opts.yaw !== undefined ? opts.yaw : from.yaw,
+    pitch: opts.pitch !== undefined ? opts.pitch : from.pitch,
+    zoom: opts.zoom !== undefined ? opts.zoom : from.zoom,
+    target: opts.target !== undefined ? opts.target : from.target,
+    exploded: opts.exploded !== undefined ? opts.exploded : from.exploded,
+    panX: opts.panX !== undefined ? opts.panX : from.panX,
+    panY: opts.panY !== undefined ? opts.panY : from.panY
+  };
+
+  // Instant snap under prefers-reduced-motion or hidden tab
+  if (prefersReducedMotion() || document.hidden || durationMs <= 0) {
+    state.yaw = to.yaw;
+    state.pitch = to.pitch;
+    state.zoom = to.zoom;
+    state.target = [...to.target];
+    state.exploded = to.exploded;
+    state.panX = to.panX;
+    state.panY = to.panY;
+    state.dirty = true;
+    render();
+    return;
+  }
+
+  const start = performance.now();
+  const boundedMs = Math.min(280, Math.max(60, durationMs));
+  function step(now) {
+    if (document.hidden) {
+      state.anim = null;
+      return;
+    }
+    const raw = Math.min(1, (now - start) / boundedMs);
+    const t = 1 - Math.pow(1 - raw, 3);
+    state.yaw = lerp(from.yaw, to.yaw, t);
+    state.pitch = lerp(from.pitch, to.pitch, t);
+    state.zoom = lerp(from.zoom, to.zoom, t);
+    state.target = [
+      lerp(from.target[0], to.target[0], t),
+      lerp(from.target[1], to.target[1], t),
+      lerp(from.target[2], to.target[2], t)
+    ];
+    state.exploded = lerp(from.exploded, to.exploded, t);
+    state.panX = lerp(from.panX, to.panX, t);
+    state.panY = lerp(from.panY, to.panY, t);
+    render();
+    if (raw < 1) {
+      state.anim = requestAnimationFrame(step);
+    } else {
+      state.anim = null;
+    }
+  }
+  state.anim = requestAnimationFrame(step);
+}
+
+function applyPreset(presetId) {
+  if (!state.scene) return;
+  const preset = state.scene.camera.presets[presetId];
+  if (!preset) return;
+  state.activePreset = presetId;
+  for (const btn of document.querySelectorAll('#preset-bar button')) {
+    btn.classList.toggle('active', btn.dataset.preset === presetId);
+  }
+  animateTo({
+    yaw: preset.orientation.yaw_deg * Math.PI / 180,
+    pitch: preset.orientation.pitch_deg * Math.PI / 180,
+    zoom: preset.zoom,
+    target: preset.target,
+    panX: 0,
+    panY: 0
+  });
+}
+
+function setReplayStage(idx) {
+  if (!state.scene) return;
+  const steps = state.scene.transitions.replay_scrubber.steps;
+  const step = steps[idx] || steps[steps.length - 1];
+  state.stageIndex = step.index;
+  state.activeLayers = new Set(step.active_layers);
+  document.getElementById('replay-range').value = String(step.index);
+  for (const btn of document.querySelectorAll('#stage-btns button')) {
+    btn.classList.toggle('active', Number(btn.dataset.step) === step.index);
+  }
+  applyPreset(step.camera_preset);
+}
+
+// ---------------------------------------------------------------------------
+// Deterministic 6-tier Command Search (matches aurex/surface_visual.py)
+// ---------------------------------------------------------------------------
+function matchSearchTier(entry, normQuery, queryTokens) {
+  if (!normQuery) return null;
+
+  const exactIds = new Set();
+  if (entry.selection_id) exactIds.add(normalizeTerm(entry.selection_id));
+  if (entry.subject_id) exactIds.add(normalizeTerm(entry.subject_id));
+  for (const a of (entry.identifier_aliases || [])) {
+    if (a) exactIds.add(normalizeTerm(a));
+  }
+  if (exactIds.has(normQuery)) return 1;
+
+  const provRefs = (entry.provenance_refs || []).map(normalizeTerm);
+  if (provRefs.includes(normQuery)) return 2;
+
+  for (const ident of exactIds) {
+    if (ident && ident.startsWith(normQuery)) return 3;
+  }
+
+  const clsTerms = (entry.classification_terms || []).map(normalizeTerm).filter(Boolean);
+  if (clsTerms.some(ct => normQuery === ct || ct.startsWith(normQuery) || ct.includes(normQuery))) {
+    return 4;
+  }
+
+  const govTerms = (entry.governance_terms || []).map(normalizeTerm).filter(Boolean);
+  if (govTerms.some(gt => normQuery === gt || gt.startsWith(normQuery) || gt.includes(normQuery))) {
+    return 5;
+  }
+
+  const tokens = (entry.tokens || []).map(normalizeTerm);
+  const labelNorm = normalizeTerm(entry.label);
+  const kindNorm = normalizeTerm(entry.entity_kind);
+  const layerNorm = normalizeTerm(entry.assembly_layer);
+  if (queryTokens.length && queryTokens.every(qt =>
+    tokens.some(t => t.startsWith(qt) || t.includes(qt)) ||
+    labelNorm.includes(qt) ||
+    kindNorm.includes(qt) ||
+    layerNorm === qt ||
+    provRefs.some(pr => pr.includes(qt))
+  )) {
+    return 6;
+  }
+  return null;
+}
+
+function runCommandSearch(rawQuery) {
+  if (!state.scene || !state.scene.search_index) return { matches: [], total: 0 };
+  const norm = normalizeTerm(rawQuery);
+  if (!norm) return { matches: [], total: 0 };
+  const queryTokens = norm.split(' ').filter(Boolean);
+  const tierNames = state.scene.search_index.ranking_tiers || [];
+  const scored = [];
+
+  for (const entry of state.scene.search_index.entries) {
+    const tier = matchSearchTier(entry, norm, queryTokens);
+    if (tier !== null) {
+      scored.push({ tier, id: entry.selection_id, entry, tierName: tierNames[tier - 1] || `TIER_${tier}` });
+    }
+  }
+  scored.sort((a, b) => (a.tier - b.tier) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const limit = Math.min(MAX_VISIBLE_RESULTS, state.scene.search_index.max_visible_results || MAX_VISIBLE_RESULTS);
+  return { matches: scored.slice(0, limit), total: scored.length };
+}
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  if (cls) node.className = cls;
+  return node;
+}
+
+function renderSearchDropdown() {
+  const query = searchInput.value.trim();
+  searchClear.classList.toggle('visible', query.length > 0);
+  searchResultsEl.replaceChildren();
+
+  if (!query) {
+    state.searchMatches = [];
+    state.searchCursor = -1;
+    state.searchOpen = false;
+    searchResultsEl.classList.remove('open');
+    return;
+  }
+
+  const { matches, total } = runCommandSearch(query);
+  state.searchMatches = matches;
+  state.searchCursor = matches.length ? 0 : -1;
+  state.searchOpen = true;
+  searchResultsEl.classList.add('open');
+
+  if (!matches.length) {
+    const empty = el('div', null, 'sr-empty');
+    empty.append(el('div', SEARCH_EMPTY_STATE));
+    empty.append(el('div', 'No live entity, provenance cell, filament, or adapter contract matched.', 'sr-empty-sub'));
+    searchResultsEl.append(empty);
+    return;
+  }
+
+  const head = el('div', null, 'sr-head');
+  head.append(el('span', `SHOWING ${matches.length} OF ${total}`));
+  head.append(el('span', 'ENTER TO FOCUS · ESC TO CLOSE'));
+  searchResultsEl.append(head);
+
+  matches.forEach((m, idx) => {
+    const btn = el('button', null, 'sr-item' + (idx === state.searchCursor ? ' focused' : ''));
+    btn.type = 'button';
+    btn.setAttribute('role', 'option');
+    btn.dataset.index = String(idx);
+
+    const top = el('div', null, 'sr-top');
+    top.append(el('span', m.entry.label, 'sr-label'));
+    const stateClass = m.entry.hold_state === 'STALE_UNQUALIFIED'
+      ? 'sr-pill stale'
+      : m.entry.hold_state === 'NOT_CONNECTED'
+        ? 'sr-pill unconn'
+        : 'sr-pill hold';
+    top.append(el('span', m.entry.hold_state || 'HOLD', stateClass));
+    btn.append(top);
+
+    const meta = el('div', null, 'sr-meta');
+    meta.append(el('span', m.entry.assembly_layer, 'sr-pill'));
+    meta.append(el('span', m.entry.subject_id));
+    meta.append(el('span', `T${m.tier}:${m.tierName}`));
+    if (m.entry.related_selection_ids && m.entry.related_selection_ids.length) {
+      meta.append(el('span', `links:${m.entry.related_selection_ids.length}`));
+    }
+    btn.append(meta);
+
+    btn.addEventListener('click', () => {
+      selectById(m.entry.selection_id, true);
+      closeSearch(false);
+    });
+    searchResultsEl.append(btn);
+  });
+}
+
+function updateSearchCursorHighlight() {
+  const rows = searchResultsEl.querySelectorAll('.sr-item');
+  rows.forEach((row, idx) => {
+    row.classList.toggle('focused', idx === state.searchCursor);
+    if (idx === state.searchCursor) row.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function closeSearch(clearText) {
+  if (clearText) {
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+  }
+  state.searchOpen = false;
+  state.searchCursor = -1;
+  searchResultsEl.classList.remove('open');
+  searchInput.blur();
+}
+
+function selectById(selectionId, focusCamera) {
+  if (!state.scene || !selectionId) {
+    state.selectedId = null;
+    state.chainIds = new Set();
+    openInspector(null);
+    state.dirty = true;
+    scheduleRender();
+    return;
+  }
+  const obj = state.entityById.get(selectionId) || state.filamentById.get(selectionId);
+  if (!obj) return;
+
+  // Ensure all layers are active if selected object is in a hidden replay layer
+  if (!state.activeLayers.has(obj.layer)) {
+    state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
+    state.stageIndex = 3;
+    document.getElementById('replay-range').value = '3';
+    for (const btn of document.querySelectorAll('#stage-btns button')) {
+      btn.classList.toggle('active', Number(btn.dataset.step) === 3);
+    }
+  }
+
+  state.selectedId = obj.id;
+  const sEntry = state.searchEntryById.get(obj.id);
+  const chain = new Set([obj.id]);
+  if (sEntry && Array.isArray(sEntry.related_selection_ids)) {
+    for (const rid of sEntry.related_selection_ids) chain.add(rid);
+  }
+  state.chainIds = chain;
+  openInspector(obj, sEntry);
+  updateBreadcrumbs();
+  saveCurrentWorkspaceMemory();
+  if (typeof xaeliSyncContextChip === 'function') xaeliSyncContextChip();
+
+  if (focusCamera) {
+    let focusPos = sEntry ? sEntry.focus_target : null;
+    if (state.entityById.has(obj.id)) {
+      focusPos = entityWorldPos(state.entityById.get(obj.id));
+    }
+    if (focusPos) {
+      animateTo({
+        target: focusPos,
+        zoom: Math.max(state.zoom, 1.38),
+        panX: 0,
+        panY: 0
+      }, 240);
+      return;
+    }
+  }
+  state.dirty = true;
+  scheduleRender();
+}
+
+function addKV(dl, key, val) {
+  dl.append(el('dt', key));
+  const dd = el('dd', val === null || val === undefined ? 'null' : String(val));
+  if (typeof val === 'string' && /^[0-9a-f]{64}$/.test(val)) dd.className = 'hash';
+  dl.append(dd);
+}
+
+function renderAiHandoffSection(parent, handoff) {
+  if (!handoff || typeof handoff !== 'object') return;
+  const sec = el('div', null, 'sec');
+  sec.append(el('h3', 'AI-to-AI Handoff & REA Bundle Provenance (READ-ONLY)'));
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'handoff_schema', handoff.schema);
+  addKV(dl, 'handoff_mode', handoff.handoff_mode);
+  addKV(dl, 'handoff_sha256', handoff.handoff_sha256);
+  const cds = handoff.compare_delta_summary || {};
+  addKV(
+    dl,
+    'compare_deltas',
+    `total=${cds.delta_count ?? 0} (+${cds.added_count ?? 0}/-${cds.removed_count ?? 0}/~${cds.changed_count ?? 0}) [${cds.hold_state || 'HOLD'}]`
+  );
+  const locks = handoff.lock_state || {};
+  addKV(
+    dl,
+    'lock_state',
+    `PROD=${locks.PRODUCTION || 'HOLD'} · FIN=${locks.FINANCIAL_AUTHORITY || 'NONE'} · EFF=${locks.PERMITTED_EFFECT || 'NONE'}`
+  );
+  addKV(dl, 'binary_exec', handoff.binary_execution_performed);
+  addKV(dl, 'mutates_dispater', handoff.mutates_dispater_totals);
+  sec.append(dl);
+
+  const bundles = Array.isArray(handoff.source_bundles) ? handoff.source_bundles : [];
+  if (bundles.length) {
+    for (const b of bundles.slice(0, 12)) {
+      const row = el('div', null, 'prov-row');
+      row.append(el('div', `${b.bundle_id} · ${b.adapter_kind}`));
+      row.append(el('code', `${b.filename} · obs=${b.observed_count} · cand=${b.candidate_count} · delta=${b.delta_count}`));
+      row.append(el('div', `sha256:${b.bundle_sha256}`, 'hash'));
+      sec.append(row);
+    }
+  } else {
+    sec.append(el('div', 'No static REA evidence or compare manifests attached.', 'prov-row'));
+  }
+  parent.append(sec);
+}
+
+function openInspector(obj, searchEntry) {
+  const drawer = document.getElementById('inspector');
+  const title = document.getElementById('insp-title');
+  const body = document.getElementById('insp-body');
+  body.replaceChildren();
+  if (!obj) {
+    drawer.classList.remove('open');
+    return;
+  }
+  drawer.classList.add('open');
+  title.textContent = obj.label || obj.id;
+
+  const info = obj.inspector || {};
+  const holdState = String(obj.hold_state || 'HOLD');
+  const isStale = holdState === 'STALE_UNQUALIFIED';
+  const isUnconn = info.coupling_state === 'NOT_CONNECTED' || holdState === 'NOT_CONNECTED';
+  const isNonQual = NON_QUALIFIABLE_STATES.has(holdState) || isUnconn;
+
+  const bannerCls = isStale
+    ? 'status-banner stale'
+    : isUnconn
+      ? 'status-banner unconn'
+      : isNonQual
+        ? 'status-banner non-qual'
+        : 'status-banner';
+  const banner = el('div', null, bannerCls);
+  banner.append(el('span', isUnconn
+    ? 'UNCONNECTED_CONTRACT_ONLY · NOT QUALIFIED'
+    : isNonQual
+      ? `STATE: ${holdState} · NOT QUALIFIED`
+      : `STATE: ${holdState}`));
+  banner.append(el('span', obj.telemetry_class));
+  body.append(banner);
+
+  const inspLensSig = el('div', formatLensSignatureText(), 'insp-lens-sig');
+  inspLensSig.id = 'insp-lens-sig';
+  body.append(inspLensSig);
+
+  body.append(el(
+    'div',
+    'FOCUS RETICLE: PRESENTATION_INTERPOLATION ONLY — visually and semantically separate from an EMET qualification seal.',
+    'reticle-note'
+  ));
+
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'Selection ID', obj.selection_id);
+  addKV(dl, 'Layer', obj.layer);
+  addKV(dl, 'Primitive', obj.primitive);
+  addKV(dl, 'telemetry_class', obj.telemetry_class);
+  addKV(dl, 'hold_state', obj.hold_state);
+  if (obj.projection_hint && typeof obj.projection_hint === 'object') {
+    addKV(dl, 'projection_plane', obj.projection_hint.plane);
+    addKV(dl, 'cutaway_axis', obj.projection_hint.cutaway_axis);
+    addKV(dl, 'lod_tier', obj.projection_hint.lod_tier);
+  }
+
+  const priorityKeys = [
+    'kind', 'observation_class', 'adapter_kind', 'lens', 'product', 'rel_path',
+    'parse_status', 'binary_execution_performed', 'famix_type', 'symbol_name',
+    'bundle_id', 'compare_id', 'evidence_id', 'item_kind', 'source_ref', 'evidence_sha256',
+    'diff_id', 'delta_kind', 'comparison_recommendation', 'subject_ref', 'baseline_ref', 'candidate_ref',
+    'baseline_sha256', 'candidate_sha256', 'bundle_sha256', 'handoff_sha256',
+    'address', 'from_ref', 'to_ref', 'xref_type', 'requires_human_review',
+    'manifest_filename', 'coupling_state', 'integration_mode', 'live_connector_active', 'declaration_kind',
+    'authority_state', 'verification_status', 'live_records_count', 'monetary_value',
+    'standoff_gap_units', 'cross_verify_mode', 'connector_activity_state',
+    'employee_id', 'display_name', 'asset_id', 'asset_class', 'unit_name',
+    'serial_number', 'usdot_number', 'compliance_status', 'profile_authority',
+    'compliance_authority', 'total_regular_hours', 'total_overtime_hours',
+    'total_paid_hours', 'total_paid_labor_usd', 'discrepancy_id', 'paid_hours',
+    'billed_ticket_hours', 'hours_variance', 'work_order_id', 'downtime_start', 'downtime_end',
+    'finding_id', 'code', 'subject', 'subject_id', 'invoice_id', 'exposure_usd', 'exposure_cents',
+    'outstanding_usd', 'outstanding_cents', 'aging_state', 'classification',
+    'identified_exposure_usd', 'outstanding_receivables_usd', 'confirmed_recovery_usd',
+    'qualification', 'base_qualification_map_value', 'receivable_separated_map_value',
+    'emet_claim_state', 'emet_evidence_state', 'independent_verification',
+    'independent_source_verification', 'detached_from_discrepancy_core', 'status',
+    'workbook_sha256_match', 'algorithm_freshness_verified', 'stored_identified_exposure_usd',
+    'live_identified_exposure_usd', 'conflict_count', 'invariant', 'observed_value',
+    'source_filename', 'file_sha256', 'quarantined_row_count', 'pii_fields_blocked',
+    'sheet', 'row', 'record_id',
+    'workbook_sha256', 'dataset_sha256', 'receipt_sha256', 'assessment_sha256', 'finding_sha256', 'record_sha256'
+  ];
+  for (const key of priorityKeys) {
+    if (key in info && info[key] !== undefined) {
+      addKV(dl, key, info[key]);
+    }
+  }
+  body.append(dl);
+
+  // Three.js Dell-ready procedural model hint (presentation metadata only; never rendered in Canvas2D)
+  if (info.threejs_model_hint && typeof info.threejs_model_hint === 'object') {
+    const hint = info.threejs_model_hint;
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Three.js Dell-Ready Model Hint (PRESENTATION_INTERPOLATION)'));
+    const hdl = el('dl', null, 'kv');
+    addKV(hdl, 'model_key', hint.model_key);
+    addKV(hdl, 'matched_in_mjs', hint.matched_in_equipment_models_mjs);
+    addKV(hdl, 'source_module', hint.source_module);
+    addKV(hdl, 'rendered_here', hint.rendered_in_active_viewport);
+    addKV(hdl, 'active_renderer', hint.active_renderer);
+    sec.append(hdl);
+    body.append(sec);
+  }
+
+  // Persisted EMET Ledger Projection (read-only)
+  if (info.ledger_projection && typeof info.ledger_projection === 'object') {
+    const lp = info.ledger_projection;
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'EMET Ledger Projection (Read-Only)'));
+    const ldl = el('dl', null, 'kv');
+    addKV(ldl, 'status', lp.status);
+    addKV(ldl, 'projection_mode', lp.projection_mode);
+    addKV(ldl, 'consumer_contract', lp.consumer_contract);
+    addKV(ldl, 'event_count', lp.event_count ?? 0);
+    sec.append(ldl);
+    if (Array.isArray(lp.events) && lp.events.length) {
+      for (const ev of lp.events.slice(0, 12)) {
+        const box = el('div', null, 'prov-row');
+        box.append(el('div', `${ev.occurred_at || ''} · ${ev.event_type} [${ev.replay_class || 'HISTORICAL_REPLAY'}]`));
+        box.append(el('code', `event=${ev.event_id} · q=${ev.qualification_id}`));
+        if (ev.workflow && ev.workflow.now) {
+          box.append(el('div', `NOW: ${ev.workflow.now}`));
+          box.append(el('div', `NEXT: ${ev.workflow.next || ''}`));
+        }
+        sec.append(box);
+      }
+    }
+    body.append(sec);
+  }
+
+  // Adapter contract notice & conditional cross-verification findings
+  if (info.connector_notice) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Adapter Contract Integrity Notice'));
+    sec.append(el('div', info.connector_notice, 'prov-row'));
+    if (Array.isArray(info.conditional_candidate_findings) && info.conditional_candidate_findings.length) {
+      for (const cf of info.conditional_candidate_findings) {
+        const box = el('div', null, 'prov-row');
+        box.append(el('div', cf.finding_class));
+        box.append(el('span', cf.mode || 'CONDITIONAL_CROSS_VERIFY_ONLY', 'cond-tag'));
+        box.append(el('span', cf.connector_status || 'LIVE_CONNECTOR_NOT_ACTIVE', 'cond-tag'));
+        sec.append(box);
+      }
+    }
+    body.append(sec);
+  }
+
+  // Cross-CSV Discrepancy summary
+  if (info.summary) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Cross-CSV Discrepancy Summary'));
+    sec.append(el('div', info.summary, 'prov-row'));
+    body.append(sec);
+  }
+
+  // Compliance Requirements (Employee / Equipment / DOT / Pressure Iron)
+  if (Array.isArray(info.compliance_requirements) && info.compliance_requirements.length) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', `Compliance Requirements (${info.compliance_requirements.length}) · DECLARED_DEMO_PROFILE_UNVERIFIED`));
+    for (const req of info.compliance_requirements) {
+      const box = el('div', null, 'prov-row');
+      box.append(el('div', `${req.profile_id} · ${req.requirement_code} (${req.requirement_name})`));
+      const tagCls = req.status === 'VALID_WITHIN_DECLARED_WINDOW'
+        ? 'cond-tag ok'
+        : req.status === 'EXPIRING_SOON_ADVISORY'
+          ? 'cond-tag'
+          : 'cond-tag err';
+      box.append(el('span', req.status, tagCls));
+      box.append(el('span', `COMPLIANCE_AUTHORITY:${req.compliance_authority}`, 'cond-tag'));
+      box.append(el('div', `issued=${req.issued_date || 'MISSING'} · exp=${req.expiration_date || 'MISSING'} · as_of=${req.as_of_date}`));
+      box.append(el('code', `${req.filename}:${req.provenance_ref}`));
+      box.append(el('div', `sha256:${req.file_sha256}`, 'hash'));
+      sec.append(box);
+    }
+    body.append(sec);
+  }
+
+  // Chronological Audit-Ready Timeline
+  if (Array.isArray(info.timeline) && info.timeline.length) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', `Chronological Audit Timeline (${info.timeline.length})`));
+    for (const ev of info.timeline) {
+      const cls = ev.status === 'VALID_WITHIN_DECLARED_WINDOW'
+        ? 'timeline-item ok'
+        : ev.status === 'EXPIRING_SOON_ADVISORY'
+          ? 'timeline-item adv'
+          : 'timeline-item hold';
+      const box = el('div', null, cls);
+      box.append(el('div', `${ev.event_date || 'MISSING_DATE'} · ${ev.event_kind}`, 'tl-date'));
+      box.append(el('div', ev.title));
+      box.append(el('code', `${ev.filename}:${ev.provenance_ref}`));
+      box.append(el('div', `sha256:${ev.file_sha256}`, 'hash'));
+      sec.append(box);
+    }
+    body.append(sec);
+  }
+
+  // CSV provenance (when present)
+  if (Array.isArray(info.csv_provenance) && info.csv_provenance.length) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'CSV Snapshot Provenance'));
+    for (const cp of info.csv_provenance) {
+      const box = el('div', null, 'prov-row');
+      box.append(el('code', `${cp.filename}:${cp.provenance_ref}`));
+      box.append(el('div', `sha256:${cp.file_sha256}`, 'hash'));
+      sec.append(box);
+    }
+    body.append(sec);
+  }
+
+  // Supported relationship chain (strictly live scene links)
+  const relIds = (searchEntry && Array.isArray(searchEntry.related_selection_ids))
+    ? searchEntry.related_selection_ids
+    : [];
+  const chainSec = el('div', null, 'sec');
+  chainSec.append(el('h3', `Supported Relationship Chain (${relIds.length})`));
+  if (!relIds.length) {
+    chainSec.append(el(
+      'div',
+      isUnconn
+        ? 'No active links in observed scene (UNCONNECTED_CONTRACT_ONLY; physically detached stand-off bay).'
+        : 'No directly coupled downstream or upstream filaments for this standalone guard.',
+      'prov-row'
+    ));
+  } else {
+    const list = el('div', null, 'chain-list');
+    for (const rid of relIds.slice(0, 20)) {
+      const targetObj = state.entityById.get(rid) || state.filamentById.get(rid);
+      if (!targetObj) continue;
+      const btn = el('button', null, 'chain-btn');
+      btn.type = 'button';
+      btn.append(el('span', targetObj.label));
+      btn.append(el('span', targetObj.layer.toUpperCase(), 'sr-pill'));
+      btn.addEventListener('click', () => selectById(rid, true));
+      list.append(btn);
+    }
+    chainSec.append(list);
+  }
+  body.append(chainSec);
+
+  // Cell provenance section
+  if (Array.isArray(info.source_rows) && info.source_rows.length) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Cell-Level XLSX Provenance'));
+    for (const r of info.source_rows) {
+      const box = el('div', null, 'prov-row');
+      const cells = Object.entries(r.cells || {}).map(([k, v]) => `${k}:${r.sheet}!${v}`).join(', ');
+      box.append(el('div', `${r.sheet} row ${r.row} · record=${r.record_id}`));
+      box.append(el('code', cells));
+      box.append(el('div', `sha256:${r.record_sha256}`, 'hash'));
+      sec.append(box);
+    }
+    body.append(sec);
+  } else if (Array.isArray(info.cell_refs) && info.cell_refs.length) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Cell Coordinates'));
+    sec.append(el('code', info.cell_refs.join(', ')));
+    body.append(sec);
+  }
+
+  // 5-step evidence spine (NOW / CHANGED / NEXT / WHY / PROOF) — never fabricates unverified values
+  {
+    const sec = el('div', null, 'sec');
+    const enc = evidenceEncodingFor(obj);
+    sec.append(el('h3', `Evidence Spine (NOW / CHANGED / NEXT / WHY / PROOF) · [${enc.code}]`));
+    const edl = el('dl', null, 'kv');
+    if (info.explanation && info.explanation.now) {
+      for (const k of ['now', 'changed', 'next', 'why', 'proof']) {
+        addKV(edl, k.toUpperCase(), info.explanation[k] || 'UNAVAILABLE');
+      }
+    } else {
+      const nowVal = `${enc.label} · state=${holdState} · layer=${obj.layer}`;
+      const changedVal = info.delta_kind
+        ? `delta=${info.delta_kind} (${info.comparison_recommendation || 'REVIEW_REQUIRED'})`
+        : (info.coupling_state ? `coupling=${info.coupling_state}` : 'NOT_VERIFIED_IN_STATIC_SNAPSHOT');
+      const nextVal = enc.key === 'QUARANTINE' || enc.key === 'MISSING_EVIDENCE'
+        ? 'Human review required; supply missing/independent proof before any qualification.'
+        : (enc.key === 'CANDIDATE_HYPOTHESIS'
+          ? 'Verify hypothesis against primary evidence; remains HOLD.'
+          : 'Inspect linked provenance chain; PRODUCTION=HOLD.');
+      const whyVal = info.rationale || info.summary || info.connector_notice || `Classified as ${enc.label} (${obj.telemetry_class}).`;
+      const proofVal = info.evidence_sha256 || info.file_sha256 || info.finding_sha256 || info.record_sha256 || info.workbook_sha256 || (state.scene && state.scene.scene_sha256) || 'UNAVAILABLE';
+      addKV(edl, 'NOW', nowVal);
+      addKV(edl, 'CHANGED', changedVal);
+      addKV(edl, 'NEXT', nextVal);
+      addKV(edl, 'WHY', whyVal);
+      addKV(edl, 'PROOF', proofVal);
+    }
+    sec.append(edl);
+    body.append(sec);
+  }
+
+  // Stale conflicts
+  if (Array.isArray(info.conflicts) && info.conflicts.length) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Stale Artifact Conflicts (Live vs Stored JSON)'));
+    for (const c of info.conflicts.slice(0, 12)) {
+      const box = el('div', null, 'prov-row');
+      box.append(el('div', c.field));
+      box.append(el('code', `stored=${JSON.stringify(c.stored)} | live=${JSON.stringify(c.live)}`));
+      sec.append(box);
+    }
+    body.append(sec);
+  }
+
+  // AI-to-AI handoff provenance when viewing a SAX.OS REA scene
+  if (state.scene && state.scene.ai_handoff) {
+    renderAiHandoffSection(body, state.scene.ai_handoff);
+  }
+
+  // Observed contract flags
+  if (state.scene && state.scene.contract_flags) {
+    const sec = el('div', null, 'sec');
+    sec.append(el('h3', 'Observed Contract Flags'));
+    const cdl = el('dl', null, 'kv');
+    const cf = state.scene.contract_flags;
+    addKV(cdl, 'event_separation', cf.event_separation);
+    addKV(cdl, 'receivable_separation', cf.receivable_separation);
+    const pp = cf.partial_payment_qualification_contract;
+    addKV(cdl, 'PARTIAL_PAYMENT live', pp.observed_live_qualifications.join(', '));
+    addKV(cdl, 'QUALIFICATION map', pp.base_qualification_map_value);
+    addKV(cdl, 'source_identity', cf.source_identity);
+    addKV(cdl, 'veritas', cf.veritas);
+    addKV(cdl, 'model_execution', cf.model_execution);
+    sec.append(cdl);
+    body.append(sec);
+  }
+}
+
+function renderScenarioPackSection(parent, pack) {
+  if (!pack || typeof pack !== 'object') return;
+  const sec = el('div', null, 'sec');
+  sec.append(el('h3', `Showcase Scenario Pack (${pack.scenario_id}) · HOLD`));
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'scenario_id', pack.scenario_id);
+  addKV(dl, 'title', pack.title);
+  addKV(dl, 'product / lens', `${pack.product || ''} / ${pack.lens || ''}`);
+  addKV(dl, 'hull_signature', pack.hull_signature);
+  addKV(dl, 'stage / plane', `${pack.recommended_stage || ''} / ${pack.recommended_plane || ''}`);
+  if (pack.license_review_verdict) addKV(dl, 'license_review', pack.license_review_verdict);
+  if (pack.self_certified_license_rejected !== undefined) {
+    addKV(dl, 'self_cert_rejected', pack.self_certified_license_rejected);
+  }
+  if (pack.behavior_verification_verdict) addKV(dl, 'behavior_hold', pack.behavior_verification_verdict);
+  if (pack.binary_execution_forbidden !== undefined) {
+    addKV(dl, 'binary_exec_forbid', pack.binary_execution_forbidden);
+  }
+  if (pack.formula_neutralized_count !== undefined) {
+    addKV(dl, 'formula_neutralized', pack.formula_neutralized_count);
+  }
+  if (pack.pii_fields_blocked !== undefined) addKV(dl, 'PII_FIELD_BLOCKED', pack.pii_fields_blocked);
+  addKV(dl, 'manifest_sha256', pack.manifest_sha256);
+  sec.append(dl);
+
+  const cues = Array.isArray(pack.observed_cues) ? pack.observed_cues : [];
+  if (cues.length) {
+    const cueBox = el('div', null, 'prov-row');
+    for (const c of cues) cueBox.append(el('span', c, 'cond-tag'));
+    sec.append(cueBox);
+  }
+
+  const recs = Array.isArray(pack.comparison_recommendations) ? pack.comparison_recommendations : [];
+  if (recs.length) {
+    sec.append(el('h3', `Comparison Recommendations (${recs.length})`));
+    for (const r of recs) {
+      const box = el('div', null, 'prov-row');
+      box.append(el('div', `${r.diff_id} · ${r.subject_ref}`));
+      box.append(el('span', r.comparison_recommendation, 'cond-tag'));
+      box.append(el('span', r.hold_state || 'HOLD', 'cond-tag err'));
+      sec.append(box);
+    }
+  }
+
+  if (pack.mnemosyne_record && typeof pack.mnemosyne_record === 'object') {
+    const mr = pack.mnemosyne_record;
+    sec.append(el('h3', 'Mnemosyne Record (Read-Only · HOLD)'));
+    const mdl = el('dl', null, 'kv');
+    addKV(mdl, 'record_id', mr.record_id);
+    addKV(mdl, 'memory_class', mr.memory_class);
+    addKV(mdl, 'hold_state', mr.hold_state);
+    addKV(mdl, 'license_verdict', mr.license_review_verdict);
+    addKV(mdl, 'behavior_verdict', mr.behavior_verification_verdict);
+    addKV(mdl, 'record_sha256', mr.record_sha256);
+    sec.append(mdl);
+    if (mr.summary) sec.append(el('div', mr.summary, 'prov-row'));
+  }
+
+  parent.append(sec);
+}
+
+function openOwnerFlowInspector() {
+  if (!state.scene) return;
+  const drawer = document.getElementById('inspector');
+  const title = document.getElementById('insp-title');
+  const body = document.getElementById('insp-body');
+  body.replaceChildren();
+  drawer.classList.add('open');
+  if (state.scene.schema === 'sax.os.rea_visual_scene.v1') {
+    title.textContent = `SAX.OS REA SUMMARY (${String(state.scene.lens || 'generic').toUpperCase()})`;
+    const banner = el('div', null, 'status-banner non-qual');
+    banner.append(el('span', 'ADVISORY_ONLY · HOLD · ZERO BINARY EXECUTION'));
+    banner.append(el('span', state.scene.product || 'VALEXII'));
+    body.append(banner);
+    const reaSig = el('div', formatLensSignatureText(), 'insp-lens-sig');
+    reaSig.id = 'insp-lens-sig';
+    body.append(reaSig);
+    const sep = state.scene.observation_separation || {};
+    const dl = el('dl', null, 'kv');
+    addKV(dl, 'schema', state.scene.schema);
+    addKV(dl, 'lens', state.scene.lens);
+    addKV(dl, 'product', state.scene.product);
+    addKV(dl, 'OBSERVED_ARTIFACT', sep.observed_artifact_count ?? 0);
+    addKV(dl, 'CANDIDATE_HYPOTHESIS', sep.candidate_hypothesis_count ?? 0);
+    addKV(dl, 'binary_execution', state.scene.binary_execution_performed);
+    addKV(dl, 'inhibitors', (state.scene.inhibitors || []).join(', '));
+    addKV(dl, 'scene_sha256', state.scene.scene_sha256);
+    body.append(dl);
+    if (state.scene.scenario_pack) {
+      renderScenarioPackSection(body, state.scene.scenario_pack);
+    }
+    renderAiHandoffSection(body, state.scene.ai_handoff);
+    return;
+  }
+
+  title.textContent = 'OWNER FINANCIAL FLOW & COMPLIANCE/DOT';
+
+  const flow = state.scene.owner_financial_flow || {};
+  const recon = state.scene.intake_reconstruction || {};
+  const conservation = state.scene.exposure_conservation || recon.exposure_conservation || {};
+  const lp = state.scene.ledger_projection || { status: 'NO_LEDGER_MOUNTED', event_count: 0 };
+  const reaGraph = state.scene.rea_pathway_graph || {};
+  const reaSummary = reaGraph.summary || {
+    pool_count: Array.isArray(reaGraph.pools) ? reaGraph.pools.length : 0,
+    reaction_count: Array.isArray(reaGraph.reactions) ? reaGraph.reactions.length : 0,
+    inhibitor_count: 0
+  };
+
+  const banner = el('div', null, 'status-banner non-qual');
+  banner.append(el('span', 'FINANCIAL_AUTHORITY=NONE · COMPLIANCE_AUTHORITY=NONE'));
+  banner.append(el('span', `INDEPENDENT: ${recon.independent_source_verification || 'UNVERIFIED'}`));
+  body.append(banner);
+  const flowSig = el('div', formatLensSignatureText(), 'insp-lens-sig');
+  flowSig.id = 'insp-lens-sig';
+  body.append(flowSig);
+
+  if (state.scene.scenario_pack) {
+    renderScenarioPackSection(body, state.scene.scenario_pack);
+  }
+
+  const exportSec = el('div', null, 'sec');
+  exportSec.append(el('h3', 'SHA-256 Sealed Owner Audit Packet'));
+  const exportBtns = el('div', null, 'btn-row');
+  const btnJson = el('button', 'Export Audit Packet (JSON)');
+  btnJson.type = 'button';
+  btnJson.id = 'btn-export-packet-json';
+  const btnMd = el('button', 'Export Audit Packet (MD)');
+  btnMd.type = 'button';
+  btnMd.id = 'btn-export-packet-md';
+  const exportStatus = el('div', `Ledger: ${lp.status} · Conservation: ${conservation.status || 'VERIFIED_CONSERVED'}`, 'prov-row');
+  exportStatus.id = 'audit-packet-status';
+  btnJson.addEventListener('click', () => exportAuditPacket('json', exportStatus));
+  btnMd.addEventListener('click', () => exportAuditPacket('markdown', exportStatus));
+  exportBtns.append(btnJson, btnMd);
+  exportSec.append(exportBtns, exportStatus);
+  body.append(exportSec);
+
+  const flowSec = el('div', null, 'sec');
+  flowSec.append(el('h3', 'Owner Financial Flow (Exact Decimal USD)'));
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'Billed / Invoiced', `$${flow.billed_invoiced_usd || '0.00'}`);
+  addKV(dl, 'Net Expected', `$${flow.net_expected_after_adjustments_usd || '0.00'}`);
+  addKV(dl, 'Collected', `$${flow.collected_usd || '0.00'}`);
+  addKV(dl, 'Outstanding Recv (SEP)', `$${flow.outstanding_receivables_usd || '0.00'} (${flow.receivable_separation || 'SEPARATED'})`);
+  addKV(dl, 'Identified Exposure', `$${flow.identified_exposure_usd || '0.00'}`);
+  addKV(dl, 'Potential Underbilling', `$${flow.potential_underbilling_usd || '0.00'}`);
+  addKV(dl, 'Potential Overbilling', `$${flow.potential_overbilling_usd || '0.00'}`);
+  addKV(dl, 'Potential Dup Expense', `$${flow.potential_duplicate_expense_usd || '0.00'}`);
+  addKV(dl, 'Unverified / Withheld', `$${flow.unverified_withheld_usd || '0.00'}`);
+  addKV(dl, 'Confirmed Recovery', `$${flow.confirmed_recovery_usd || '0.00'}`);
+  addKV(dl, 'Snapshot Paid Payroll', `$${flow.snapshot_paid_payroll_usd || '0.00'}`);
+  flowSec.append(dl);
+  body.append(flowSec);
+
+  const evSec = el('div', null, 'sec');
+  evSec.append(el('h3', 'Evidence Independence & Privacy Wall'));
+  const edl = el('dl', null, 'kv');
+  addKV(edl, 'distinct_file_digests', recon.distinct_source_file_digests ?? 1);
+  addKV(edl, 'independent_verif', recon.independent_source_verification || 'UNVERIFIED');
+  addKV(edl, 'as_of_date', recon.as_of_date || 'UNSET');
+  addKV(edl, 'data_scope', recon.data_scope || 'SYNTHETIC_OR_AUTHORIZED_TEST_DATA_ONLY');
+  addKV(edl, 'pii_guard_mode', recon.pii_guard_mode || 'HEURISTIC_ALLOWLIST_NOT_EXHAUSTIVE');
+  addKV(edl, 'PII_FIELD_BLOCKED', recon.pii_fields_blocked ?? 0);
+  addKV(edl, 'quarantined_rows', (recon.quarantined_rows || []).length);
+  addKV(edl, 'ambiguous_identities', (recon.ambiguous_identities || []).length);
+  addKV(
+    edl,
+    'REA Pathways',
+    `Pools ${reaSummary.pool_count ?? 0} · Reactions ${reaSummary.reaction_count ?? 0} · Inhibitors ${reaSummary.inhibitor_count ?? 0}`
+  );
+  evSec.append(edl);
+  if (recon.independence_notice) {
+    evSec.append(el('div', recon.independence_notice, 'prov-row'));
+  }
+  body.append(evSec);
+
+  const discList = recon.cross_csv_discrepancies || [];
+  const dSec = el('div', null, 'sec');
+  dSec.append(el('h3', `Cross-CSV Discrepancies (${discList.length})`));
+  if (!discList.length) {
+    dSec.append(el('div', 'No CSV snapshots loaded yet. Open CSV Intake to import snapshots or load the synthetic pack.', 'prov-row'));
+  } else {
+    const list = el('div', null, 'chain-list');
+    for (const d of discList) {
+      const btn = el('button', null, 'chain-btn');
+      btn.type = 'button';
+      btn.append(el('span', `${d.subject_id} · ${d.code}`));
+      btn.append(el('span', 'HOLD', 'sr-pill hold'));
+      btn.addEventListener('click', () => selectById(`audit:xcsv:${d.discrepancy_id}`, true));
+      list.append(btn);
+    }
+    dSec.append(list);
+  }
+  body.append(dSec);
+
+  const emps = recon.employees || [];
+  const empSec = el('div', null, 'sec');
+  empSec.append(el('h3', `Employee Safety & Payroll Hubs (${emps.length})`));
+  if (!emps.length) {
+    empSec.append(el('div', 'No employee CSV snapshots loaded.', 'prov-row'));
+  } else {
+    const list = el('div', null, 'chain-list');
+    for (const emp of emps) {
+      const btn = el('button', null, 'chain-btn');
+      btn.type = 'button';
+      btn.append(el('span', `${emp.employee_id} · ${emp.display_name} (${emp.total_paid_hours}h)`));
+      btn.append(el('span', emp.compliance_status, 'sr-pill hold'));
+      btn.addEventListener('click', () => selectById(`intake:employee:${emp.employee_id}`, true));
+      list.append(btn);
+    }
+    empSec.append(list);
+  }
+  body.append(empSec);
+
+  const equips = recon.equipment || [];
+  const eqSec = el('div', null, 'sec');
+  eqSec.append(el('h3', `Equipment, DOT & Pressure Iron (${equips.length})`));
+  if (!equips.length) {
+    eqSec.append(el('div', 'No equipment/DOT/iron CSV snapshots loaded.', 'prov-row'));
+  } else {
+    const list = el('div', null, 'chain-list');
+    for (const eq of equips) {
+      const btn = el('button', null, 'chain-btn');
+      btn.type = 'button';
+      btn.append(el('span', `${eq.asset_id} · ${eq.asset_class}`));
+      btn.append(el('span', eq.compliance_status, 'sr-pill hold'));
+      btn.addEventListener('click', () => selectById(`intake:equipment:${eq.asset_id}`, true));
+      list.append(btn);
+    }
+    eqSec.append(list);
+  }
+  body.append(eqSec);
+}
+
+async function exportAuditPacket(format, statusEl) {
+  const ds = state.dataset || 'mesa_october';
+  if (statusEl) statusEl.textContent = `Building sealed ${format.toUpperCase()} audit packet...`;
+  try {
+    const res = await fetch(
+      `/api/report/reconstruction-packet?dataset=${encodeURIComponent(ds)}&format=${encodeURIComponent(format)}`
+    );
+    if (!res.ok) {
+      let msg = String(res.status);
+      try {
+        const err = await res.json();
+        if (err && err.error) msg = err.error;
+      } catch (_) {}
+      if (statusEl) statusEl.textContent = 'HOLD / ERROR: ' + msg;
+      return;
+    }
+    let blob;
+    let ext;
+    let seal = res.headers.get('X-Packet-SHA256') || '';
+    if (format === 'markdown') {
+      const mdText = await res.text();
+      blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+      ext = 'md';
+    } else {
+      const jsonObj = await res.json();
+      seal = jsonObj.packet_sha256 || seal;
+      blob = new Blob([JSON.stringify(jsonObj, null, 2)], { type: 'application/json;charset=utf-8' });
+      ext = 'json';
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dispater_${ds}_audit_packet.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (statusEl) {
+      statusEl.textContent = `Exported dispater_${ds}_audit_packet.${ext} · packet_sha256: ${seal}`;
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = 'HOLD / ERROR: ' + (err && err.message ? err.message : 'export failed');
+  }
+}
+
+function renderReaDraftOutput(draft) {
+  const box = document.getElementById('rea-draft-output');
+  if (!box) return;
+  box.replaceChildren();
+  box.style.display = 'block';
+  box.append(el('h3', 'REA Schema-Sniffer Draft (Read-Only · Never Activated)'));
+
+  const banner = el('div', null, 'status-banner non-qual');
+  banner.append(el('span', 'DRAFT_REQUIRES_HUMAN_APPROVAL · NOT_ACTIVATED'));
+  banner.append(el('span', `LIVE_API:${String(draft.live_connector_active)}`));
+  box.append(banner);
+
+  const sp = draft.shadow_preview || {};
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'File', draft.source_filename);
+  addKV(dl, 'Target Draft', draft.proposed_target_contract);
+  addKV(dl, 'auto_activated', draft.auto_activated);
+  addKV(dl, 'authority_state', draft.authority_state);
+  addKV(dl, 'pii_guard_mode', draft.pii_guard_mode);
+  addKV(dl, 'Rows Tested', sp.sample_rows_tested ?? 0);
+  addKV(dl, 'Would Parse', sp.would_parse_count ?? 0);
+  addKV(dl, 'Would Quarantine', sp.would_quarantine_count ?? 0);
+  addKV(dl, 'Blocked PII Fields', sp.blocked_pii_fields_count ?? 0);
+  addKV(dl, 'Leading-Zero IDs', (sp.leading_zero_ids_preserved || []).join(', ') || 'None');
+  addKV(dl, 'draft_contract_sha256', draft.draft_contract_sha256);
+  box.append(dl);
+
+  const qList = sp.quarantine_reasons || [];
+  if (qList.length) {
+    for (const qr of qList.slice(0, 6)) {
+      const row = el('div', null, 'prov-row');
+      row.append(el('div', `Shadow Quarantine r${qr.row_number} (${qr.field}): ${qr.reason}`));
+      row.append(el('code', qr.provenance_ref || ''));
+      box.append(row);
+    }
+  }
+}
+
+function renderIntakeStatus(message) {
+  const box = document.getElementById('intake-status');
+  if (!box) return;
+  box.replaceChildren();
+  box.append(el('h3', 'Ephemeral Session Snapshots'));
+  if (message) {
+    box.append(el('div', message, 'prov-row'));
+  }
+  const recon = state.scene && state.scene.intake_reconstruction;
+  if (!recon) return;
+  const snaps = recon.snapshots || [];
+  const dl = el('dl', null, 'kv');
+  addKV(dl, 'Loaded CSVs', snaps.length);
+  addKV(dl, 'Distinct Digests', recon.distinct_source_file_digests ?? 1);
+  addKV(dl, 'Independent Verif', recon.independent_source_verification || 'UNVERIFIED');
+  addKV(dl, 'PII_FIELD_BLOCKED', recon.pii_fields_blocked ?? 0);
+  addKV(dl, 'Quarantined Rows', (recon.quarantined_rows || []).length);
+  box.append(dl);
+  for (const s of snaps) {
+    const row = el('div', null, 'prov-row');
+    row.append(el('div', `${s.contract_kind} · ${s.filename}`));
+    row.append(el('span', s.coupling_state, 'cond-tag'));
+    row.append(el('span', 'LIVE_CONNECTOR_NOT_ACTIVE', 'cond-tag'));
+    row.append(el('div', `rows=${s.accepted_row_count} · quarantined=${s.quarantined_row_count} · pii_blocked=${s.pii_fields_blocked}`));
+    row.append(el('div', `sha256:${s.file_sha256}`, 'hash'));
+    box.append(row);
+  }
+}
+
+function updateHud() {
+  const s = state.scene;
+  const metrics = document.getElementById('live-metrics');
+  metrics.replaceChildren();
+
+  if (s.schema === 'sax.os.rea_visual_scene.v1') {
+    const sep = s.observation_separation || {};
+    const handoff = s.ai_handoff || {};
+    const bundleCount = Array.isArray(handoff.source_bundles) ? handoff.source_bundles.length : 0;
+    const deltaCount = (handoff.compare_delta_summary && handoff.compare_delta_summary.delta_count) || 0;
+    const pairs = [
+      ['LENS', String(s.lens || 'generic').toUpperCase()],
+      ['OBS', String(sep.observed_artifact_count ?? 0)],
+      ['HYP', String(sep.candidate_hypothesis_count ?? 0)],
+      ['BUNDLES', String(bundleCount)],
+      ['DELTAS', String(deltaCount)],
+      ['HANDOFF', String(handoff.handoff_sha256 || '').slice(0, 12)],
+      ['SHA', String(s.scene_sha256 || '').slice(0, 12)]
+    ];
+    for (const [k, v] of pairs) {
+      const span = el('span');
+      span.append(document.createTextNode(k + ' '));
+      span.append(el('b', v));
+      metrics.append(span);
+    }
+    if (s.scenario_pack && s.scenario_pack.scenario_id) {
+      metrics.append(el('span', `SCENARIO:${s.scenario_pack.scenario_id}`, 'stale-flag'));
+    }
+    metrics.append(el('span', 'ZERO_EXEC · HOLD', 'stale-flag'));
+  } else {
+    const f = s.financial_summary;
+    const pairs = [
+      ['EXP', `$${f.identified_exposure_usd}`],
+      ['RECV', `$${f.outstanding_receivables_usd}`],
+      ['REC', `$${f.confirmed_recovery_usd}`],
+      ['CHECK', s.resum_verification.status]
+    ];
+    for (const [k, v] of pairs) {
+      const span = el('span');
+      span.append(document.createTextNode(k + ' '));
+      span.append(el('b', v));
+      metrics.append(span);
+    }
+    if (s.scenario_pack && s.scenario_pack.scenario_id) {
+      metrics.append(el('span', `SCENARIO:${s.scenario_pack.scenario_id}`, 'stale-flag'));
+    }
+    const guardStatus = s.stale_data_guard.status;
+    metrics.append(el('span', `STORED:${guardStatus}`, 'stale-flag'));
+  }
+
+  const govBadge = document.getElementById('gov-badge');
+  govBadge.textContent = `${s.governance.STATUS} · ${s.governance.PRODUCTION}`;
+
+  const presetBar = document.getElementById('preset-bar');
+  presetBar.replaceChildren();
+  for (const preset of Object.values(s.camera.presets)) {
+    const b = el('button', preset.label);
+    b.type = 'button';
+    b.dataset.preset = preset.id;
+    if (preset.id === state.activePreset) b.classList.add('active');
+    b.addEventListener('click', () => applyPreset(preset.id));
+    presetBar.append(b);
+  }
+
+  const stageBtns = document.getElementById('stage-btns');
+  stageBtns.replaceChildren();
+  const steps = s.transitions.replay_scrubber.steps || [];
+  const rangeEl = document.getElementById('replay-range');
+  rangeEl.max = String(Math.max(0, steps.length - 1));
+  if (state.stageIndex >= steps.length) state.stageIndex = Math.max(0, steps.length - 1);
+  rangeEl.value = String(state.stageIndex);
+  for (const step of steps) {
+    const labelText = step.replay_tag === 'HISTORICAL_REPLAY'
+      ? `E${step.index - 3}.emet`
+      : `${step.index + 1}.${step.layer}`;
+    const b = el('button', labelText);
+    b.type = 'button';
+    b.dataset.step = String(step.index);
+    if (step.index === state.stageIndex) b.classList.add('active');
+    b.addEventListener('click', () => setReplayStage(step.index));
+    stageBtns.append(b);
+  }
+  const lp = s.ledger_projection || { status: 'NO_LEDGER_MOUNTED', event_count: 0 };
+  document.getElementById('replay-badge').textContent = lp.status === 'EMET_LEDGER_REPLAY'
+    ? `EMET_LEDGER_REPLAY (${lp.event_count}) · HISTORICAL_REPLAY`
+    : 'NO_LEDGER_MOUNTED · DERIVED_REPLAY';
+}
+
+function applyScenePayload(payload, opts) {
+  const options = opts || {};
+  state.scene = payload;
+  state.entityById = new Map((payload.entities || []).map(e => [e.id, e]));
+  state.filamentById = new Map((payload.filaments || []).map(f => [f.id, f]));
+  const entries = (payload.search_index && Array.isArray(payload.search_index.entries))
+    ? payload.search_index.entries
+    : [];
+  state.searchEntryById = new Map(entries.map(e => [e.selection_id, e]));
+  const hasEntities = state.entityById.size > 0;
+  if (!hasEntities) {
+    setSceneStatus('empty', 'EMPTY: 0 entities returned');
+  } else {
+    const label = options.statusLabel || `READY · ${state.entityById.size} entities`;
+    setSceneStatus('ready', label);
+  }
+  if (options.restoreSelectedId && state.entityById.has(options.restoreSelectedId)) {
+    state.selectedId = options.restoreSelectedId;
+    const sEntry = state.searchEntryById.get(options.restoreSelectedId);
+    const chain = new Set([options.restoreSelectedId]);
+    if (sEntry && Array.isArray(sEntry.related_selection_ids)) {
+      for (const rid of sEntry.related_selection_ids) chain.add(rid);
+    }
+    state.chainIds = chain;
+    openInspector(state.entityById.get(options.restoreSelectedId), sEntry);
+  } else {
+    state.selectedId = null;
+    state.chainIds = new Set();
+    if (options.openFlow) openOwnerFlowInspector();
+    else openInspector(null);
+  }
+  closeSearch(true);
+  updateHud();
+  updateLensSignatureHud();
+  updateBreadcrumbs();
+  renderContextNav();
+  if (state.workspace === 'dispater') renderIntakeStatus('');
+  applyWorkspaceTokens(state.workspace);
+  saveCurrentWorkspaceMemory();
+  if (options.restoreCamera) {
+    const c = options.restoreCamera;
+    animateTo({ yaw: c.yaw, pitch: c.pitch, zoom: c.zoom, panX: c.panX, panY: c.panY, target: [...c.target] }, 180);
+  } else {
+    applyPreset(options.preset || state.activePreset || 'overview');
+  }
+}
+
+async function loadDataset(dataset, opts) {
+  const options = opts || {};
+  const { seq, signal } = beginSceneFetch();
+  state.workspace = 'dispater';
+  state.lens = 'dispater';
+  state.scenario = null;
+  state.dataset = dataset;
+  const lensSel = document.getElementById('lens-sel');
+  if (lensSel) lensSel.value = 'dispater';
+  const dsSel = document.getElementById('dataset-sel');
+  if (dsSel) dsSel.value = dataset;
+  applyWorkspaceTokens('dispater');
+  applyLensGrammar('dispater', false);
+  setSceneStatus('loading', `LOADING ${dataset}...`);
+  try {
+    const res = await fetch(`/api/scene?dataset=${encodeURIComponent(dataset)}`, { signal });
+    const payload = await res.json();
+    if (isStaleFetch(seq)) return;
+    if (!res.ok) {
+      setSceneStatus('error', 'ERROR: ' + (payload.error || res.status));
+      document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + (payload.error || res.status);
+      return;
+    }
+    applyScenePayload(payload, {
+      statusLabel: `READY · ${dataset}`,
+      restoreSelectedId: options.restoreSelectedId || null,
+      restoreCamera: options.restoreCamera || null,
+      preset: state.activePreset || 'overview'
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    if (isStaleFetch(seq)) return;
+    setSceneStatus('error', 'ERROR: ' + (err && err.message ? err.message : 'fetch failed'));
+  }
+}
+
+async function loadReaSelf(opts) {
+  const options = opts || {};
+  const { seq, signal } = beginSceneFetch();
+  state.workspace = 'rea';
+  state.lens = 'generic';
+  state.reaSource = 'rea:self_rea';
+  state.scenario = null;
+  const lensSel = document.getElementById('lens-sel');
+  if (lensSel) lensSel.value = 'generic';
+  const dsSel = document.getElementById('dataset-sel');
+  if (dsSel) dsSel.value = 'rea:self_rea';
+  applyWorkspaceTokens('rea');
+  applyLensGrammar('generic', false);
+  setSceneStatus('loading', 'LOADING Self-REA (FAMIX/MSE)...');
+  try {
+    const res = await fetch('/api/sax-os/self-rea', { signal });
+    const payload = await res.json();
+    if (isStaleFetch(seq)) return;
+    if (!res.ok) {
+      setSceneStatus('error', 'ERROR: ' + (payload.error || res.status));
+      document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + (payload.error || res.status);
+      return;
+    }
+    applyScenePayload(payload, {
+      statusLabel: 'READY · Self-REA (FAMIX/MSE)',
+      restoreSelectedId: options.restoreSelectedId || null,
+      restoreCamera: options.restoreCamera || null,
+      preset: 'overview'
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    if (isStaleFetch(seq)) return;
+    setSceneStatus('error', 'ERROR: ' + (err && err.message ? err.message : 'fetch failed'));
+  }
+}
+
+async function loadScenario(scenarioId, opts) {
+  const options = opts || {};
+  const cfg = SCENARIO_PRESETS[scenarioId];
+  if (!cfg) {
+    setSceneStatus('error', 'ERROR: Unknown scenario');
+    document.getElementById('live-metrics').textContent = 'HOLD / ERROR: Unknown scenario';
+    return;
+  }
+  const { seq, signal } = beginSceneFetch();
+  const targetWs = cfg.lens === 'dispater' ? 'dispater' : 'rea';
+  state.workspace = targetWs;
+  state.scenario = cfg.id;
+  state.lens = cfg.lens;
+  if (targetWs === 'rea') state.reaSource = `scenario:${cfg.id}`;
+  state.userScrubOverride = false;
+  const lensSel = document.getElementById('lens-sel');
+  if (lensSel) lensSel.value = cfg.lens;
+  const dsSel = document.getElementById('dataset-sel');
+  if (dsSel) dsSel.value = `scenario:${cfg.id}`;
+  applyWorkspaceTokens(targetWs);
+  applyLensGrammar(cfg.lens, false);
+
+  const stagePreset = ASSEMBLY_STAGE_PRESETS[cfg.stage] || ASSEMBLY_STAGE_PRESETS.ASSEMBLED;
+  state.teardownStage = stagePreset.id;
+  state.explodedTarget = stagePreset.factor;
+  state.exploded = stagePreset.factor;
+  state.slicePlane = cfg.plane || stagePreset.plane;
+  syncTeardownControls();
+  setSceneStatus('loading', `LOADING ${cfg.id}...`);
+
+  try {
+    const res = await fetch(cfg.endpoint, { signal });
+    const payload = await res.json();
+    if (isStaleFetch(seq)) return;
+    if (!res.ok) {
+      setSceneStatus('error', 'ERROR: ' + (payload.error || res.status));
+      document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + (payload.error || res.status);
+      return;
+    }
+    state.activePreset = 'overview';
+    state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
+    state.stageIndex = 3;
+    applyScenePayload(payload, {
+      statusLabel: `READY · ${cfg.id}`,
+      openFlow: !options.restoreSelectedId,
+      restoreSelectedId: options.restoreSelectedId || null,
+      restoreCamera: options.restoreCamera || null,
+      preset: 'overview'
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    if (isStaleFetch(seq)) return;
+    setSceneStatus('error', 'ERROR: ' + (err && err.message ? err.message : 'fetch failed'));
+  }
+}
+
+function hitTest(x, y) {
+  for (let i = state.hitTargets.length - 1; i >= 0; i--) {
+    const h = state.hitTargets[i];
+    if (pointInPoly(x, y, h.pts)) return h.obj;
+  }
+  for (const fh of state.filamentHits) {
+    const d1 = distToSegment(x, y, fh.pA, fh.pM);
+    const d2 = distToSegment(x, y, fh.pM, fh.pB);
+    if (Math.min(d1, d2) < 6) return fh.fil;
+  }
+  return null;
+}
+
+// Pointer controls (orbit, pan, zoom, click-to-select)
+let dragMode = null;
+let dragStart = null;
+let moved = false;
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  dragStart = { x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch, panX: state.panX, panY: state.panY };
+  moved = false;
+  canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove', e => {
+  if (dragMode && dragStart) {
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    if (Math.hypot(dx, dy) > 3) moved = true;
+    if (dragMode === 'orbit') {
+      state.yaw = dragStart.yaw + dx * 0.008;
+      state.pitch = Math.max(-1.35, Math.min(1.35, dragStart.pitch + dy * 0.008));
+    } else {
+      state.panX = dragStart.panX + dx;
+      state.panY = dragStart.panY + dy;
+    }
+    state.dirty = true;
+    scheduleRender();
+    tooltip.style.display = 'none';
+    return;
+  }
+  const hit = hitTest(e.clientX, e.clientY);
+  const nextHover = hit ? hit.id : null;
+  if (nextHover !== state.hoverId) {
+    state.hoverId = nextHover;
+    state.dirty = true;
+    scheduleRender();
+  }
+  if (hit) {
+    tooltip.textContent = `${hit.label} [${hit.telemetry_class}]`;
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY + 12) + 'px';
+    tooltip.style.display = 'block';
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+canvas.addEventListener('pointerup', e => {
+  canvas.classList.remove('dragging');
+  if (!moved) {
+    const hit = hitTest(e.clientX, e.clientY);
+    selectById(hit ? hit.id : null, false);
+  }
+  dragMode = null;
+  dragStart = null;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.11;
+  state.zoom = Math.max(0.45, Math.min(3.5, state.zoom * factor));
+  state.dirty = true;
+  scheduleRender();
+}, { passive: false });
+
+// Command Search keyboard & input handlers
+searchInput.addEventListener('input', renderSearchDropdown);
+searchInput.addEventListener('focus', () => {
+  if (searchInput.value.trim()) renderSearchDropdown();
+});
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeSearch(true);
+    return;
+  }
+  if (!state.searchOpen || !state.searchMatches.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    state.searchCursor = (state.searchCursor + 1) % state.searchMatches.length;
+    updateSearchCursorHighlight();
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    state.searchCursor = (state.searchCursor - 1 + state.searchMatches.length) % state.searchMatches.length;
+    updateSearchCursorHighlight();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const chosen = state.searchMatches[Math.max(0, state.searchCursor)];
+    if (chosen) {
+      selectById(chosen.entry.selection_id, true);
+      closeSearch(false);
+    }
+  }
+});
+searchClear.addEventListener('click', () => closeSearch(true));
+
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+  if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+    e.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  } else if (e.key === 'Escape') {
+    if (state.searchOpen) {
+      e.preventDefault();
+      closeSearch(true);
+    } else if (state.ctxNavOpen) {
+      e.preventDefault();
+      setContextNavOpen(false);
+    } else if (document.getElementById('intake-drawer').classList.contains('open')) {
+      e.preventDefault();
+      document.getElementById('intake-drawer').classList.remove('open');
+      document.getElementById('btn-intake').classList.remove('active');
+    } else if (document.getElementById('inspector').classList.contains('open')) {
+      e.preventDefault();
+      selectById(null, false);
+    }
+  }
+});
+document.addEventListener('click', e => {
+  if (!document.getElementById('search-wrap').contains(e.target)) {
+    state.searchOpen = false;
+    searchResultsEl.classList.remove('open');
+  }
+});
+
+// Pause animations on hidden tab and resume cleanly when visible
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (state.anim) {
+      cancelAnimationFrame(state.anim);
+      state.anim = null;
+    }
+  } else {
+    state.dirty = true;
+    scheduleRender();
+  }
+});
+
+function setContextNavOpen(open) {
+  state.ctxNavOpen = Boolean(open);
+  const nav = document.getElementById('context-nav');
+  const btn = document.getElementById('btn-ctx-nav');
+  if (nav) nav.classList.toggle('open', state.ctxNavOpen);
+  if (btn) {
+    btn.classList.toggle('active', state.ctxNavOpen);
+    btn.setAttribute('aria-expanded', state.ctxNavOpen ? 'true' : 'false');
+  }
+  if (state.ctxNavOpen) renderContextNav();
+}
+
+async function switchWorkspace(targetWs) {
+  const nextWs = targetWs === 'rea' ? 'rea' : 'dispater';
+  if (nextWs === state.workspace && state.scene) return;
+  saveCurrentWorkspaceMemory();
+  const mem = state.workspaceMemory[nextWs] || {};
+  state.userScrubOverride = false;
+  state.ctxNavTab = mem.ctxNavTab || CONTEXT_NAV_TABS[nextWs][0].id;
+  if (mem.teardownStage) state.teardownStage = mem.teardownStage;
+  if (mem.slicePlane) state.slicePlane = mem.slicePlane;
+  const stagePreset = ASSEMBLY_STAGE_PRESETS[state.teardownStage] || ASSEMBLY_STAGE_PRESETS.ASSEMBLED;
+  state.explodedTarget = stagePreset.factor;
+  state.exploded = stagePreset.factor;
+  syncTeardownControls();
+
+  const restoreOpts = {
+    restoreSelectedId: mem.selectedId || null,
+    restoreCamera: mem.camera || null
+  };
+  if (nextWs === 'dispater') {
+    if (mem.scenario && SCENARIO_PRESETS[mem.scenario]) {
+      await loadScenario(mem.scenario, restoreOpts);
+    } else {
+      await loadDataset(mem.dataset || 'mesa_october', restoreOpts);
+    }
+    return;
+  }
+  if (mem.scenario && SCENARIO_PRESETS[mem.scenario]) {
+    await loadScenario(mem.scenario, restoreOpts);
+  } else if (mem.reaSource === 'rea:self_rea') {
+    await loadReaSelf(restoreOpts);
+  } else {
+    await loadLens(mem.lens || 'generic', restoreOpts);
+  }
+}
+
+async function loadLens(lens, opts) {
+  const options = opts || {};
+  const nextLens = lens || 'dispater';
+  const nextWs = nextLens === 'dispater' ? 'dispater' : 'rea';
+  state.scenario = null;
+  state.lens = nextLens;
+  if (nextWs === 'rea') state.reaSource = 'rea:generic';
+  const lensSel = document.getElementById('lens-sel');
+  if (lensSel) lensSel.value = nextLens;
+  applyWorkspaceTokens(nextWs);
+  applyLensGrammar(nextLens, true);
+  if (nextLens === 'dispater') {
+    const dsSel = document.getElementById('dataset-sel');
+    if (dsSel) dsSel.value = state.dataset || 'mesa_october';
+    await loadDataset(state.dataset, options);
+    return;
+  }
+  const { seq, signal } = beginSceneFetch();
+  const dsSel = document.getElementById('dataset-sel');
+  if (dsSel) dsSel.value = nextLens === 'medaurus' ? 'scenario:medaurus_containment' : 'rea:generic';
+  setSceneStatus('loading', `LOADING REA (${nextLens.toUpperCase()})...`);
+  try {
+    const res = await fetch(`/api/sax-os/rea-scene?lens=${encodeURIComponent(nextLens)}`, { signal });
+    const payload = await res.json();
+    if (isStaleFetch(seq)) return;
+    if (!res.ok) {
+      setSceneStatus('error', 'ERROR: ' + (payload.error || res.status));
+      document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + (payload.error || res.status);
+      return;
+    }
+    state.activePreset = 'overview';
+    state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
+    state.stageIndex = 3;
+    applyScenePayload(payload, {
+      statusLabel: `READY · REA (${nextLens.toUpperCase()})`,
+      restoreSelectedId: options.restoreSelectedId || null,
+      restoreCamera: options.restoreCamera || null,
+      preset: 'overview'
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    if (isStaleFetch(seq)) return;
+    setSceneStatus('error', 'ERROR: ' + (err && err.message ? err.message : 'fetch failed'));
+  }
+}
+
+function syncTeardownControls() {
+  const stageSel = document.getElementById('teardown-stage');
+  const rangeEl = document.getElementById('teardown-range');
+  const expBtn = document.getElementById('btn-explode');
+  if (stageSel) stageSel.value = state.teardownStage;
+  if (rangeEl) rangeEl.value = String(Math.round(state.explodedTarget * 100));
+  if (expBtn) {
+    expBtn.textContent = state.explodedTarget > 0.01 ? 'Exploded' : 'Assembled';
+    expBtn.classList.toggle('active', state.explodedTarget > 0.01);
+  }
+  updateLensSignatureHud();
+}
+
+function applyTeardownStage(stageId, isManualOverride = false) {
+  const preset = ASSEMBLY_STAGE_PRESETS[stageId] || ASSEMBLY_STAGE_PRESETS.ASSEMBLED;
+  if (isManualOverride) state.userScrubOverride = true;
+  state.teardownStage = preset.id;
+  state.explodedTarget = preset.factor;
+  state.slicePlane = preset.plane;
+  syncTeardownControls();
+  animateTo({ exploded: preset.factor });
+}
+
+document.getElementById('ws-btn-dispater').addEventListener('click', () => { switchWorkspace('dispater'); if (typeof xaeliSyncContextChip === 'function') { xaeliSyncContextChip(); xaeliRenderHistory(); } });
+document.getElementById('ws-btn-rea').addEventListener('click', () => { switchWorkspace('rea'); if (typeof xaeliSyncContextChip === 'function') { xaeliSyncContextChip(); xaeliRenderHistory(); } });
+document.getElementById('btn-ctx-nav').addEventListener('click', () => setContextNavOpen(!state.ctxNavOpen));
+document.getElementById('ctx-nav-close').addEventListener('click', () => setContextNavOpen(false));
+document.getElementById('lens-sel').addEventListener('change', e => loadLens(e.target.value));
+document.getElementById('dataset-sel').addEventListener('change', e => {
+  const val = String(e.target.value || '');
+  if (val.startsWith('scenario:')) {
+    loadScenario(val.slice('scenario:'.length));
+  } else if (val === 'rea:self_rea') {
+    loadReaSelf();
+  } else if (val === 'rea:generic') {
+    loadLens('generic');
+  } else {
+    state.workspace = 'dispater';
+    state.lens = 'dispater';
+    const lensSel = document.getElementById('lens-sel');
+    if (lensSel) lensSel.value = 'dispater';
+    applyWorkspaceTokens('dispater');
+    applyLensGrammar('dispater', true);
+    loadDataset(val);
+  }
+});
+document.getElementById('teardown-stage').addEventListener('change', e => applyTeardownStage(e.target.value, true));
+document.getElementById('teardown-range').addEventListener('input', e => {
+  const factor = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  state.userScrubOverride = true;
+  state.explodedTarget = factor;
+  state.exploded = factor;
+  if (factor === 0) {
+    state.teardownStage = 'ASSEMBLED';
+  } else if (state.teardownStage === 'ASSEMBLED') {
+    state.teardownStage = 'AXIAL_SPLIT';
+  }
+  syncTeardownControls();
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('btn-explode').addEventListener('click', () => {
+  applyTeardownStage(state.explodedTarget > 0.01 ? 'ASSEMBLED' : 'AXIAL_SPLIT', true);
+});
+document.getElementById('btn-slice').addEventListener('click', () => {
+  state.sliceOpen = !state.sliceOpen;
+  document.getElementById('slice-inset').classList.toggle('open', state.sliceOpen);
+  document.getElementById('btn-slice').classList.toggle('active', state.sliceOpen);
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('slice-close').addEventListener('click', () => {
+  state.sliceOpen = false;
+  document.getElementById('slice-inset').classList.remove('open');
+  document.getElementById('btn-slice').classList.remove('active');
+});
+document.getElementById('slice-plane-btn').addEventListener('click', () => {
+  state.userScrubOverride = true;
+  state.slicePlane = state.slicePlane === 'XZ' ? 'XY' : 'XZ';
+  updateLensSignatureHud();
+  state.dirty = true;
+  scheduleRender();
+});
+document.getElementById('btn-zoom-in').addEventListener('click', () => {
+  state.zoom = Math.min(3.5, state.zoom * 1.18);
+  state.dirty = true; scheduleRender();
+});
+document.getElementById('btn-zoom-out').addEventListener('click', () => {
+  state.zoom = Math.max(0.45, state.zoom * 0.84);
+  state.dirty = true; scheduleRender();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  state.userScrubOverride = false;
+  applyLensGrammar(state.lens, true);
+  state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
+  state.stageIndex = 3;
+  document.getElementById('replay-range').value = '3';
+  for (const btn of document.querySelectorAll('#stage-btns button')) {
+    btn.classList.toggle('active', Number(btn.dataset.step) === 3);
+  }
+  selectById(null, false);
+  animateTo({ exploded: state.explodedTarget });
+  applyPreset('overview');
+});
+document.getElementById('gov-badge').addEventListener('click', () => {
+  const targetId = state.entityById.has('gate:stop:advisory_only')
+    ? 'gate:stop:advisory_only'
+    : 'gate:hold_interlock';
+  selectById(targetId, true);
+});
+document.getElementById('btn-intake').addEventListener('click', () => {
+  const drawer = document.getElementById('intake-drawer');
+  const open = drawer.classList.toggle('open');
+  document.getElementById('btn-intake').classList.toggle('active', open);
+  if (open) renderIntakeStatus('');
+});
+document.getElementById('intake-close').addEventListener('click', () => {
+  document.getElementById('intake-drawer').classList.remove('open');
+  document.getElementById('btn-intake').classList.remove('active');
+});
+document.getElementById('btn-flow').addEventListener('click', () => {
+  openOwnerFlowInspector();
+});
+document.getElementById('btn-intake-upload').addEventListener('click', async () => {
+  const authChk = document.getElementById('intake-auth-chk');
+  const fileInput = document.getElementById('intake-file');
+  const kindSel = document.getElementById('intake-kind');
+  if (!authChk.checked) {
+    renderIntakeStatus('HOLD: Check the read-only authorization box before importing a CSV snapshot.');
+    return;
+  }
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) {
+    renderIntakeStatus('HOLD: Choose a local UTF-8 .csv file first.');
+    return;
+  }
+  if (file.size > 1048576) {
+    renderIntakeStatus('HOLD: File exceeds 1 MiB snapshot limit.');
+    return;
+  }
+  const csvText = await file.text();
+  const res = await fetch('/api/intake/csv', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contract_kind: kindSel.value,
+      filename: file.name,
+      csv_text: csvText,
+      authorize_read_only: true
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    renderIntakeStatus('HOLD / ERROR: ' + (data.error || res.status));
+    return;
+  }
+  await loadDataset(state.dataset);
+  renderIntakeStatus(`Imported ${file.name} [${data.coupling_state} · LIVE_CONNECTOR_NOT_ACTIVE].`);
+});
+document.getElementById('btn-intake-rea-sniff').addEventListener('click', async () => {
+  const authChk = document.getElementById('intake-auth-chk');
+  const fileInput = document.getElementById('intake-file');
+  if (!authChk.checked) {
+    renderIntakeStatus('HOLD: Check the read-only authorization box before sniffing an unknown CSV.');
+    return;
+  }
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) {
+    renderIntakeStatus('HOLD: Choose a local UTF-8 .csv file to sniff first.');
+    return;
+  }
+  if (file.size > 1048576) {
+    renderIntakeStatus('HOLD: File exceeds 1 MiB snapshot limit.');
+    return;
+  }
+  try {
+    const csvText = await file.text();
+    const res = await fetch('/api/intake/rea-sniff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: file.name,
+        csv_text: csvText,
+        authorize_read_only: true,
+        max_sample_rows: 50
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      renderIntakeStatus('HOLD / ERROR: ' + (data.error || res.status));
+      return;
+    }
+    renderReaDraftOutput(data);
+    renderIntakeStatus(
+      `REA Draft generated for ${file.name} [DRAFT_REQUIRES_HUMAN_APPROVAL · NOT_ACTIVATED · session state unchanged].`
+    );
+  } catch (err) {
+    renderIntakeStatus('HOLD / ERROR: ' + (err && err.message ? err.message : 'REA sniff failed'));
+  }
+});
+document.getElementById('btn-intake-synth').addEventListener('click', async () => {
+  const res = await fetch('/api/intake/load-synthetic-pack', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ authorize_read_only: true })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    renderIntakeStatus('HOLD / ERROR: ' + (data.error || res.status));
+    return;
+  }
+  await loadDataset(state.dataset);
+  renderIntakeStatus('Loaded SYNTHETIC_DEMO CSV pack into ephemeral session memory.');
+  openOwnerFlowInspector();
+});
+document.getElementById('btn-intake-reset').addEventListener('click', async () => {
+  const res = await fetch('/api/intake/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
+  });
+  if (!res.ok) {
+    renderIntakeStatus('HOLD / ERROR: reset failed.');
+    return;
+  }
+  await loadDataset(state.dataset);
+  renderIntakeStatus('Reset to .xlsx-only baseline (0 ephemeral CSV snapshots).');
+});
+document.getElementById('replay-range').addEventListener('input', e => setReplayStage(Number(e.target.value)));
+document.getElementById('insp-close').addEventListener('click', () => selectById(null, false));
+
+window.addEventListener('resize', resize);
+resize();
+applyWorkspaceTokens('dispater');
+applyLensGrammar('dispater', false);
+loadDataset('mesa_october');
+
+// ---------------------------------------------------------------------------
+// XAELI Advisory Conversation, Model Connection & Governed REA Panel (Safe DOM)
+// ---------------------------------------------------------------------------
+const XAELI_ALLOWED_ACTIONS = new Set([
+  'HIGHLIGHT_ENTITY',
+  'FOCUS_ENTITY',
+  'OPEN_EVIDENCE',
+  'EXPAND_ASSEMBLY',
+  'SET_VISUAL_LAYER',
+  'SHOW_RELATIONSHIPS',
+  'CLEAR_HIGHLIGHT'
+]);
+const xaeliState = {
+  open: false,
+  csrfToken: '',
+  status: null,
+  reqSeq: 0,
+  activeReqId: null,
+  controller: null,
+  historyByWorkspace: { dispater: [], rea: [] }
+};
+
+function xaeliActiveRev() {
+  const h = state.scene && state.scene.scene_sha256 ? String(state.scene.scene_sha256) : '';
+  return h ? h.slice(0, 16) : '';
+}
+
+function xaeliSetTab(tabName) {
+  const isChat = tabName === 'chat';
+  document.getElementById('xaeli-tab-chat').classList.toggle('active', isChat);
+  document.getElementById('xaeli-tab-models').classList.toggle('active', !isChat);
+  document.getElementById('xaeli-tab-chat').setAttribute('aria-selected', String(isChat));
+  document.getElementById('xaeli-tab-models').setAttribute('aria-selected', String(!isChat));
+  document.getElementById('xaeli-pane-chat').classList.toggle('active', isChat);
+  document.getElementById('xaeli-pane-models').classList.toggle('active', !isChat);
+}
+
+function xaeliSyncContextChip() {
+  const chip = document.getElementById('xaeli-context-chip');
+  const wsBadge = document.getElementById('xaeli-ws-badge');
+  const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
+  if (wsBadge) wsBadge.textContent = 'WS: ' + ws.toUpperCase();
+  if (!chip) return;
+  const sel = state.selectedId || 'scene overview';
+  const rev = xaeliActiveRev() || 'UNKNOWN';
+  chip.textContent = 'Context: ' + ws.toUpperCase() + ' · target=' + sel + ' · rev=' + rev;
+}
+
+function xaeliApplyValidatedAction(act) {
+  if (!act || typeof act !== 'object') return;
+  const type = String(act.type || '').toUpperCase();
+  const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
+  if (!XAELI_ALLOWED_ACTIONS.has(type)) return;
+  if (act.workspace && String(act.workspace).toLowerCase() !== ws) return;
+  if (act.scene_revision && xaeliActiveRev() && String(act.scene_revision) !== xaeliActiveRev()) return;
+  if (type === 'CLEAR_HIGHLIGHT') {
+    selectById(null, false);
+    return;
+  }
+  if (type === 'SET_VISUAL_LAYER') {
+    const layer = String(act.target_id || '').toLowerCase();
+    if (['intake', 'audit', 'gate', 'surface'].includes(layer)) {
+      state.activeLayers = new Set([layer]);
+      state.dirty = true;
+      scheduleRender();
+    }
+    return;
+  }
+  if (type === 'EXPAND_ASSEMBLY') {
+    const stage = String(act.target_id || 'AXIAL_SPLIT').toUpperCase();
+    applyTeardownStage(stage, true);
+    return;
+  }
+  const targetId = String(act.target_id || '');
+  if (!targetId) return;
+  if (!state.entityById.has(targetId) && !state.filamentById.has(targetId)) return;
+  if (type === 'FOCUS_ENTITY') {
+    selectById(targetId, true);
+  } else if (type === 'OPEN_EVIDENCE' || type === 'SHOW_RELATIONSHIPS' || type === 'HIGHLIGHT_ENTITY') {
+    selectById(targetId, false);
+  }
+}
+
+function xaeliRenderHistory() {
+  const box = document.getElementById('xaeli-history');
+  if (!box) return;
+  while (box.firstChild) box.removeChild(box.firstChild);
+  const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
+  const items = xaeliState.historyByWorkspace[ws] || [];
+  if (!items.length) {
+    box.appendChild(el('div', 'No conversation yet in ' + ws.toUpperCase() + ' workspace.', 'xaeli-msg-head'));
+    return;
+  }
+  for (const item of items) {
+    const card = document.createElement('div');
+    card.className = 'xaeli-msg ' + (item.role === 'user' ? 'user' : item.isError ? 'err' : 'assistant');
+    const head = el('div', (item.role === 'user' ? 'OWNER' : (item.model || 'XAELI')) + ' · ' + (item.tag || ''), 'xaeli-msg-head');
+    card.appendChild(head);
+    card.appendChild(el('div', String(item.text || '')));
+    if (Array.isArray(item.observations) && item.observations.length) {
+      card.appendChild(el('div', 'Observations: ' + item.observations.join(' | '), 'xaeli-msg-head'));
+    }
+    if (Array.isArray(item.uncertainties) && item.uncertainties.length) {
+      card.appendChild(el('div', 'Uncertainties: ' + item.uncertainties.join(' | '), 'xaeli-msg-head'));
+    }
+    if (Array.isArray(item.refs) && item.refs.length) {
+      const refRow = el('div', '', 'xaeli-chip-row');
+      for (const ref of item.refs) {
+        const btn = el('button', 'ref:' + ref, 'xaeli-chip');
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (state.entityById.has(ref) || state.filamentById.has(ref)) selectById(ref, true);
+        });
+        refRow.appendChild(btn);
+      }
+      card.appendChild(refRow);
+    }
+    if (Array.isArray(item.rejectedRefs) && item.rejectedRefs.length) {
+      const warnRow = el('div', '', 'xaeli-chip-row');
+      warnRow.appendChild(el('span', 'Rejected invented refs: ' + item.rejectedRefs.join(', '), 'xaeli-chip warn'));
+      card.appendChild(warnRow);
+    }
+    if (Array.isArray(item.actions) && item.actions.length) {
+      const actRow = el('div', '', 'xaeli-chip-row');
+      for (const act of item.actions) {
+        const label = act.type + (act.target_id ? ':' + act.target_id : '');
+        const btn = el('button', label, 'xaeli-chip');
+        btn.type = 'button';
+        btn.addEventListener('click', () => xaeliApplyValidatedAction(act));
+        actRow.appendChild(btn);
+      }
+      card.appendChild(actRow);
+    }
+    box.appendChild(card);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+function xaeliRenderStatus(data) {
+  xaeliState.status = data;
+  if (data && data.csrf_token) xaeliState.csrfToken = String(data.csrf_token);
+  const st = (data && data.state) || 'UNKNOWN';
+  const live = (data && data.live_inference) || 'HOLD';
+  const active = data && data.active_model;
+  document.getElementById('xaeli-status-badge').textContent = 'STATE: ' + st + ' · LIVE=' + live;
+  document.getElementById('xaeli-model-badge').textContent = 'MODEL: ' + (active ? active.model_id : 'NONE');
+  document.getElementById('xaeli-orb-label').textContent = 'XAELI · ' + (live === 'READY' ? 'READY' : st);
+  const dot = document.getElementById('xaeli-orb-dot');
+  dot.className = 'xaeli-dot ' + (live === 'READY' ? 'ready' : st === 'BUSY' ? 'busy' : 'hold');
+
+  const sel = document.getElementById('xaeli-model-sel');
+  while (sel.firstChild) sel.removeChild(sel.firstChild);
+  const models = (data && Array.isArray(data.models)) ? data.models : [];
+  if (!models.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No configured/discovered models';
+    sel.appendChild(opt);
+  } else {
+    for (const m of models) {
+      const opt = document.createElement('option');
+      opt.value = m.model_id;
+      opt.textContent = m.model_id + ' [' + m.state + ']';
+      if (active && active.model_id === m.model_id) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  const detail = document.getElementById('xaeli-model-detail');
+  while (detail.firstChild) detail.removeChild(detail.firstChild);
+  const res = (data && data.resources) || {};
+  const availMb = Math.round(Number(res.ram_available_bytes || 0) / (1024 * 1024));
+  const totalMb = Math.round(Number(res.ram_total_bytes || 0) / (1024 * 1024));
+  detail.appendChild(el('div', 'Host RAM: ' + availMb + ' MiB free / ' + totalMb + ' MiB total · Swap: ' + Math.round(Number(res.swap_total_bytes || 0) / (1024 * 1024)) + ' MiB'));
+  detail.appendChild(el('div', 'PAID_FALLBACK: ' + String((data && data.paid_fallback) || 'OFF') + ' · PROD=' + String((data && data.production) || 'HOLD')));
+  if (models.length) {
+    const m0 = models[0];
+    detail.appendChild(el('div', m0.model_id + ' · arch=' + m0.architecture + ' · req~' + Math.round(Number(m0.required_ram_bytes || 0) / (1024 * 1024)) + ' MiB'));
+    if (m0.hold_reason) detail.appendChild(el('div', 'HOLD: ' + m0.hold_reason));
+  }
+
+  const rtBox = document.getElementById('xaeli-runtime-list');
+  while (rtBox.firstChild) rtBox.removeChild(rtBox.firstChild);
+  rtBox.appendChild(el('div', 'Local Runtimes:'));
+  for (const rt of ((data && data.runtimes) || [])) {
+    rtBox.appendChild(el('div', rt.runtime + ': ' + rt.status));
+  }
+}
+
+async function xaeliFetchStatus() {
+  try {
+    const res = await fetch('/api/xaeli/status');
+    if (!res.ok) return;
+    const data = await res.json();
+    xaeliRenderStatus(data);
+  } catch (_err) {
+    document.getElementById('xaeli-status-badge').textContent = 'STATE: DISCONNECTED';
+  }
+}
+
+async function xaeliModelAction(action) {
+  const modelId = document.getElementById('xaeli-model-sel').value || undefined;
+  const chatSt = document.getElementById('xaeli-chat-status');
+  try {
+    const res = await fetch('/api/xaeli/model/action', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XAELI-CSRF': xaeliState.csrfToken
+      },
+      body: JSON.stringify(modelId ? { action, model_id: modelId } : { action })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      chatSt.textContent = 'HOLD [' + (data.error_code || res.status) + ']: ' + (data.error || 'action blocked');
+      return;
+    }
+    xaeliRenderStatus(data);
+    chatSt.textContent = 'Model action "' + action + '" completed. LIVE_INFERENCE=' + String(data.live_inference || 'HOLD');
+  } catch (_err) {
+    chatSt.textContent = 'HOLD: Model action failed (runtime disconnected).';
+  }
+}
+
+async function xaeliLoadReaRegistry() {
+  const box = document.getElementById('xaeli-rea-summary');
+  try {
+    const res = await fetch('/api/xaeli/rea-registry');
+    const data = await res.json();
+    if (!res.ok) {
+      box.textContent = 'REA registry error: ' + (data.error || res.status);
+      return;
+    }
+    const counts = {};
+    for (const t of (data.tools || [])) {
+      counts[t.classification] = (counts[t.classification] || 0) + 1;
+    }
+    const summary = Object.entries(counts).map(([k, v]) => k + '=' + v).join(' · ');
+    box.textContent = 'REA Registry (' + String((data.tools || []).length) + ' tools) · ' + summary + ' · ' + String(data.video_source_status || 'UNVERIFIED');
+  } catch (_err) {
+    box.textContent = 'REA registry unavailable.';
+  }
+}
+
+async function xaeliInspectActiveRea() {
+  const box = document.getElementById('xaeli-rea-summary');
+  const kind = state.lens === 'medaurus' ? 'medaurus_static_lens' : (state.reaSource === 'self_rea' ? 'self_rea_summary' : 'generic_rea_scene');
+  try {
+    const res = await fetch('/api/xaeli/rea/inspect', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XAELI-CSRF': xaeliState.csrfToken
+      },
+      body: JSON.stringify({ kind })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      box.textContent = 'REA inspect HOLD: ' + (data.error || res.status);
+      return;
+    }
+    const arch = data.architecture || {};
+    box.textContent = 'Inspected ' + String(data.artifact_identity) + ' · entities=' + String(arch.entity_count || 0) + ' · rels=' + String(arch.relationship_count || 0) + ' · ' + String(data.qualification_status);
+  } catch (_err) {
+    box.textContent = 'REA inspect request failed.';
+  }
+}
+
+async function xaeliSubmitQuestion() {
+  const input = document.getElementById('xaeli-question');
+  const q = String(input.value || '').trim();
+  const chatSt = document.getElementById('xaeli-chat-status');
+  if (!q) {
+    chatSt.textContent = 'Enter a question first.';
+    return;
+  }
+  const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
+  const reqSeq = ++xaeliState.reqSeq;
+  const reqId = 'xaeli-' + reqSeq + '-' + Date.now();
+  const rev = xaeliActiveRev();
+  if (xaeliState.controller) xaeliState.controller.abort();
+  const controller = new AbortController();
+  xaeliState.controller = controller;
+  xaeliState.activeReqId = reqId;
+  document.getElementById('xaeli-cancel').disabled = false;
+  chatSt.textContent = 'Querying XAELI (' + reqId + ')...';
+
+  xaeliState.historyByWorkspace[ws].push({ role: 'user', text: q, tag: ws.toUpperCase() + ' rev=' + (rev || 'UNKNOWN') });
+  input.value = '';
+  xaeliRenderHistory();
+
+  const body = {
+    question: q,
+    workspace: ws,
+    request_id: reqId,
+    scene_revision: rev || undefined,
+    selected_entity_id: state.selectedId || undefined,
+    dataset: ws === 'dispater' && !state.scenario ? state.dataset : undefined,
+    scenario: state.scenario || undefined,
+    rea_source: ws === 'rea' && !state.scenario ? (state.reaSource === 'rea:self_rea' ? 'self_rea' : 'generic') : undefined
+  };
+
+  try {
+    const res = await fetch('/api/xaeli/ask', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XAELI-CSRF': xaeliState.csrfToken
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+    const data = await res.json();
+    // Stale-response protection: ignore if superseded or workspace/revision changed
+    if (reqSeq !== xaeliState.reqSeq || state.workspace !== ws || (rev && xaeliActiveRev() && xaeliActiveRev() !== rev)) {
+      chatSt.textContent = 'Ignored stale XAELI response from prior workspace/revision.';
+      return;
+    }
+    if (!res.ok) {
+      xaeliState.historyByWorkspace[ws].push({
+        role: 'assistant',
+        isError: true,
+        model: 'XAELI',
+        tag: String(data.error_code || res.status) + ' · LIVE=HOLD',
+        text: String(data.error || 'Inference unavailable.')
+      });
+      chatSt.textContent = 'HOLD [' + String(data.error_code || res.status) + ']: ' + String(data.error || 'unavailable');
+    } else {
+      xaeliState.historyByWorkspace[ws].push({
+        role: 'assistant',
+        model: data.model_identity,
+        tag: String(data.grounding_status || 'ADVISORY_ONLY') + ' · FIN=NONE',
+        text: data.answer,
+        observations: data.observations,
+        uncertainties: data.uncertainties,
+        refs: data.evidence_references,
+        rejectedRefs: data.rejected_references,
+        actions: data.proposed_interface_actions
+      });
+      chatSt.textContent = 'Received advisory output (' + String(data.grounding_status) + '). Independent verification: NOT_VERIFIED.';
+    }
+    xaeliRenderHistory();
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      chatSt.textContent = 'XAELI request cancelled.';
+    } else {
+      chatSt.textContent = 'HOLD: XAELI request failed (runtime disconnected).';
+    }
+  } finally {
+    if (xaeliState.activeReqId === reqId) {
+      xaeliState.activeReqId = null;
+      xaeliState.controller = null;
+      document.getElementById('xaeli-cancel').disabled = true;
+    }
+  }
+}
+
+document.getElementById('xaeli-orb-btn').addEventListener('click', () => {
+  xaeliState.open = !xaeliState.open;
+  document.getElementById('xaeli-drawer').classList.toggle('open', xaeliState.open);
+  document.getElementById('xaeli-orb-btn').setAttribute('aria-expanded', String(xaeliState.open));
+  if (xaeliState.open) {
+    xaeliSyncContextChip();
+    xaeliRenderHistory();
+    xaeliFetchStatus();
+  }
+});
+document.getElementById('xaeli-close').addEventListener('click', () => {
+  xaeliState.open = false;
+  document.getElementById('xaeli-drawer').classList.remove('open');
+  document.getElementById('xaeli-orb-btn').setAttribute('aria-expanded', 'false');
+});
+document.getElementById('xaeli-tab-chat').addEventListener('click', () => xaeliSetTab('chat'));
+document.getElementById('xaeli-tab-models').addEventListener('click', () => {
+  xaeliSetTab('models');
+  xaeliFetchStatus();
+});
+document.getElementById('xaeli-submit').addEventListener('click', xaeliSubmitQuestion);
+document.getElementById('xaeli-cancel').addEventListener('click', async () => {
+  const reqId = xaeliState.activeReqId;
+  if (xaeliState.controller) xaeliState.controller.abort();
+  if (reqId && xaeliState.csrfToken) {
+    try {
+      await fetch('/api/xaeli/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XAELI-CSRF': xaeliState.csrfToken },
+        body: JSON.stringify({ request_id: reqId })
+      });
+    } catch (_err) {}
+  }
+});
+document.getElementById('xaeli-clear-hist').addEventListener('click', () => {
+  const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
+  xaeliState.historyByWorkspace[ws] = [];
+  xaeliRenderHistory();
+});
+document.getElementById('xaeli-model-select-btn').addEventListener('click', () => xaeliModelAction('select'));
+document.getElementById('xaeli-model-probe-btn').addEventListener('click', () => xaeliModelAction('probe'));
+document.getElementById('xaeli-model-disc-btn').addEventListener('click', () => xaeliModelAction('disconnect'));
+document.getElementById('xaeli-rea-refresh-btn').addEventListener('click', xaeliLoadReaRegistry);
+document.getElementById('xaeli-rea-inspect-btn').addEventListener('click', xaeliInspectActiveRea);
+xaeliFetchStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{
+  "schema": "rea.evidence_export.v1",
+  "bundle_id": "oss-rea-external-candidate-v1",
+  "tool": "rea-evidence-export",
+  "license_governance": {
+    "declared_license": "MIT",
+    "self_certified_license": true,
+    "license_verified_by_spdx_or_human": false,
+    "verdict": "HOLD_LICENSE_REVIEW",
+    "reason": "Self-certified license claims are rejected until independent SPDX and legal review."
+  },
+  "behavior_verification": {
+    "behavior_verified": false,
+    "verdict": "UNVERIFIED_BEHAVIOR_HOLD",
+    "reason": "Static manifest ingestion only; external OSS runtime behavior is unverified and never executed."
+  },
+  "evidence_items": [
+    {
+      "evidence_id": "oss-ev-01",
+      "label": "Static Parser Core",
+      "kind": "OSS_SOURCE_MODULE",
+      "source_ref": "oss_pkg/parser_core.py",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "evidence_id": "oss-ev-02",
+      "label": "Decimal Quantizer Adapter",
+      "kind": "OSS_SOURCE_MODULE",
+      "source_ref": "oss_pkg/decimal_quantizer.py",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "evidence_id": "oss-ev-03",
+      "label": "Self-Certified LICENSE Claim",
+      "kind": "LICENSE_METADATA",
+      "source_ref": "oss_pkg/LICENSE_CLAIM.txt",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "evidence_id": "oss-ev-04",
+      "label": "Unverified Plugin Hook",
+      "kind": "OSS_EXTENSION_HOOK",
+      "source_ref": "oss_pkg/dynamic_hook.py",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  ],
+  "inferred_links": [
+    {
+      "link_id": "oss-lnk-01",
+      "kind": "CANDIDATE_ADAPTATION_LINK",
+      "from_ref": "oss-ev-01",
+      "to_ref": "oss-ev-02",
+      "rationale": "Candidate static interface overlap requiring human audit before any adaptation."
+    },
+    {
+      "link_id": "oss-lnk-02",
+      "kind": "UNVERIFIED_RUNTIME_HOOK",
+      "from_ref": "oss-ev-04",
+      "to_ref": "oss-ev-01",
+      "rationale": "Dynamic hook behavior unverified; held under UNVERIFIED_BEHAVIOR_HOLD."
+    }
+  ]
+}
