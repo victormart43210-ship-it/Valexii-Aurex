@@ -1,0 +1,81 @@
+{
+  "schema": "valexii.surface.optional_js_manifest.v2",
+  "status": "MANIFEST_TEMPLATE_ABSENT_DEP",
+  "upstream_integrated": false,
+  "actual_upstream_integrations": [],
+  "renderer_default": "CANVAS2D_ORTHOGRAPHIC",
+  "csp_requires": "script-src 'self' (explicitly disabled under default profile)",
+  "cdn_allowed": false,
+  "unsafe_eval_allowed": false,
+  "distinction_note": "Entries below are recovered source or offline evaluation templates only. No upstream JS library is currently installed, mounted, or executing.",
+  "external_asset_pipeline": {
+    "blender": {
+      "status": "HOLD_EXTERNAL_DELL_PIPELINE",
+      "scope": "Separate optional Dell-based original asset-production pipeline",
+      "bundled_on_chromebook": false,
+      "enabled": false
+    }
+  },
+  "entries": [
+    {
+      "id": "equipment-models",
+      "filename": "equipment-models.mjs",
+      "rel_path": "dispater-web/equipment-models.mjs",
+      "spdx_license": "FIRST_PARTY_INTERNAL",
+      "version": "RECOVERED_SNAPSHOT_SOURCE",
+      "sha256": "c378e7460d4bd6fea361498c7e5e6d63cb99826dd37978093c65d46320f0b321",
+      "max_bytes": 262144,
+      "enabled": false,
+      "integration_kind": "RECOVERED_SOURCE_NOT_EXECUTED",
+      "availability": "RECOVERED_SOURCE_THREE_DEP_ABSENT"
+    },
+    {
+      "id": "three",
+      "filename": "three.module.min.js",
+      "rel_path": "vendor/three.module.min.js",
+      "spdx_license": "MIT",
+      "version": "UNPINNED_ABSENT",
+      "sha256": null,
+      "max_bytes": 1048576,
+      "enabled": false,
+      "integration_kind": "OPTIONAL_HOOK_TEMPLATE",
+      "availability": "HOLD_ABSENT_LOCAL_OFFLINE"
+    },
+    {
+      "id": "cytoscape",
+      "filename": "cytoscape.min.js",
+      "rel_path": "vendor/cytoscape.min.js",
+      "spdx_license": "MIT",
+      "version": "UNPINNED_ABSENT",
+      "sha256": null,
+      "max_bytes": 1048576,
+      "enabled": false,
+      "integration_kind": "OPTIONAL_HOOK_TEMPLATE",
+      "availability": "HOLD_ABSENT_LOCAL_OFFLINE"
+    },
+    {
+      "id": "d3",
+      "filename": "d3.min.js",
+      "rel_path": "vendor/d3.min.js",
+      "spdx_license": "ISC",
+      "version": "UNPINNED_ABSENT",
+      "sha256": null,
+      "max_bytes": 1048576,
+      "enabled": false,
+      "integration_kind": "OPTIONAL_HOOK_TEMPLATE",
+      "availability": "HOLD_ABSENT_LOCAL_OFFLINE"
+    },
+    {
+      "id": "elkjs",
+      "filename": "elk.bundled.js",
+      "rel_path": "vendor/elk.bundled.js",
+      "spdx_license": "EPL-2.0",
+      "version": "UNPINNED_ABSENT",
+      "sha256": null,
+      "max_bytes": 2097152,
+      "enabled": false,
+      "integration_kind": "OPTIONAL_HOOK_TEMPLATE",
+      "availability": "HOLD_ABSENT_LOCAL_OFFLINE"
+    }
+  ]
+}

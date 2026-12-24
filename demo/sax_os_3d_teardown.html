@@ -7,20 +7,27 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#050712;
-  --panel:rgba(9,13,28,0.95);
-  --panel-elev:rgba(13,18,38,0.97);
-  --hairline:#242c4d;
-  --hairline-hi:#54679e;
+  --bg:#070B12;
+  --bg-deep:#05080d;
+  --panel:#0D131F;
+  --panel-elev:#162032;
+  --hairline:#1F2D45;
+  --hairline-hi:#334155;
   --text:#e4ecf3;
-  --dim:#8c9cb8;
-  --muted:#5e6f8c;
-  --teal:#5ec8c1;
-  --ice:#7cc8f5;
-  --cobalt:#68a9ea;
-  --gold:#cfa454;
-  --crimson:#dc6d6d;
+  --dim:#94a3b8;
+  --muted:#64748B;
+  --emerald:#22C55E;
+  --teal:#22C55E;
+  --ice:#38BDF8;
+  --ghost-cyan:#38BDF8;
+  --cobalt:#38BDF8;
+  --amber:#F59E0B;
+  --gold:#F59E0B;
+  --crimson:#EF4444;
   --violet:#9b87e0;
+  --ws-accent:#38BDF8;
+  --ws-accent-2:#F59E0B;
+  --radius:2px;
   --font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
@@ -30,22 +37,32 @@ html,body{
   font:11.5px/1.4 var(--font);
   font-variant-numeric:tabular-nums;
 }
-#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+:root{
+  --topbar-h:52px;
+  --crumb-h:28px;
+  --bottombar-h:68px;
+  --z-stage:1;
+  --z-hud:10;
+  --z-side:18;
+  --z-drawer:26;
+  --z-skip:200;
+}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab;z-index:var(--z-stage)}
 #stage.dragging{cursor:grabbing}
-.hud{position:fixed;z-index:10;pointer-events:none}
+.hud{position:fixed;z-index:var(--z-hud);pointer-events:none}
 .hud *{pointer-events:auto}
 .bar{
   background:var(--panel);
   border:1px solid var(--hairline);
-  border-top-color:#3a5269;
+  border-radius:var(--radius);
 }
 
 #top-bar{
-  top:10px;left:10px;right:10px;
+  top:8px;left:8px;right:8px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:5px 9px;min-height:38px;
-  border-top-color:var(--ice);
-  flex-wrap:wrap;
+  padding:5px 10px;min-height:40px;max-height:42vh;overflow-y:auto;
+  border-top:2px solid var(--ice);
+  flex-wrap:wrap;z-index:calc(var(--z-hud) + 2);
 }
 .ws-switch{
   display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:#070a18;
@@ -58,10 +75,10 @@ html,body{
 .ws-btn:hover{color:var(--text);background:#131b36}
 .ws-btn.active{color:#060814;background:var(--ice)}
 #breadcrumb-bar{
-  top:52px;left:10px;right:10px;
+  top:calc(var(--topbar-h) + 12px);left:8px;right:8px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:3px 9px;min-height:24px;font-size:9.5px;color:var(--dim);
-  border-left:2px solid var(--ice);
+  border-left:2px solid var(--ice);flex-wrap:wrap;z-index:calc(var(--z-hud) + 1);
 }
 .crumb-trail{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .crumb-node{color:var(--text);letter-spacing:.05em}
@@ -69,17 +86,18 @@ html,body{
 .crumb-node.meso{color:var(--ice)}
 .crumb-sep{color:var(--hairline-hi)}
 #scene-state-banner{font-size:9.5px;letter-spacing:.06em;padding:1px 6px;border:1px solid transparent;white-space:nowrap}
-#scene-state-banner.loading{border-color:var(--cobalt);color:#a4d0fa;background:#0b1726}
-#scene-state-banner.empty{border-color:var(--gold);color:var(--gold);background:#18130a}
-#scene-state-banner.error{border-color:#9e3c40;color:#f5a4a4;background:#210d10}
+#scene-state-banner.loading{border-color:#38BDF8;color:#7dd3fc;background:#0D131F}
+#scene-state-banner.empty{border-color:#F59E0B;color:#F59E0B;background:#0D131F}
+#scene-state-banner.error{border-color:#EF4444;color:#EF4444;background:#0D131F}
 #scene-state-banner.ready{color:var(--dim)}
 #emet-gov-bar{
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-  font-size:9px;letter-spacing:.05em;color:var(--gold);
-  border-left:2px solid var(--gold);padding-left:7px;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
+  font-size:9.5px;letter-spacing:.05em;color:#F59E0B;
+  border-left:2px solid #F59E0B;padding-left:8px;white-space:nowrap;
+  font-variant-numeric:tabular-nums;flex-shrink:0;
 }
 #emet-gov-bar span{color:var(--dim)}
-#emet-gov-bar b{color:var(--gold);font-weight:600}
+#emet-gov-bar b{color:#F59E0B;font-weight:700}
 .nav-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 6px}
 .nav-tab{padding:3px 5px;font-size:9px;border:1px solid var(--hairline);background:#080c1c;color:var(--dim);text-align:left}
 .nav-tab.active{border-color:var(--ice);color:var(--text);background:#131b38}
@@ -90,33 +108,36 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .brand-cluster{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
 .brand-title{font-size:11.5px;font-weight:700;letter-spacing:.09em;color:var(--text);white-space:nowrap}
 .brand-sep{color:var(--hairline-hi)}
-.metrics-inline{display:flex;align-items:center;gap:9px;font-size:10.5px;color:var(--dim);flex-wrap:wrap}
+.metrics-inline{display:flex;align-items:center;gap:9px;font-size:10.5px;color:var(--dim);flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .metrics-inline b{color:var(--text);font-weight:600}
 .latch-pill{
   padding:2px 6px;border:1px solid var(--hairline-hi);
   font-size:9.5px;letter-spacing:.06em;white-space:nowrap;
+  border-radius:var(--radius);font-variant-numeric:tabular-nums;
 }
-.latch-pill.obs{border-color:#2f7882;color:#78dce0;background:#0c2026}
-.latch-pill.cand{border-color:#8a682e;color:var(--gold);background:#1c150a}
-.latch-pill.hold{border-color:#8c3c40;color:#f2a0a0;background:#210d10}
+.latch-pill.obs{border-color:#22C55E;color:#22C55E;background:#0D131F}
+.latch-pill.cand{border-color:#F59E0B;color:#F59E0B;background:#0D131F}
+.latch-pill.hold{border-color:#EF4444;color:#EF4444;background:#0D131F}
 
 .ctrl-cluster{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 button,select,a.nav-btn{
-  background:#0d141d;border:1px solid var(--hairline);color:var(--text);
-  font:10.5px/1.2 var(--font);padding:4px 7px;cursor:pointer;
-  text-decoration:none;display:inline-flex;align-items:center;gap:4px;
+  background:var(--panel-elev);border:1px solid var(--hairline);color:var(--text);
+  font:10px/1.2 var(--font);padding:3px 7px;min-height:24px;border-radius:var(--radius);
+  cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px;
   font-variant-numeric:tabular-nums;
 }
-button:hover,select:hover,a.nav-btn:hover{border-color:var(--hairline-hi);background:#15202d}
-button.active{border-color:var(--teal);color:var(--teal);background:#102429}
+button:hover,select:hover,a.nav-btn:hover{border-color:var(--hairline-hi);background:#1d2a40}
+button.active{border-color:var(--ice);color:var(--ice);background:#0d1f30}
 .gov-badge{
-  padding:4px 7px;border:1px solid #8a682e;color:var(--gold);
-  background:#19140c;font-size:10px;letter-spacing:.07em;white-space:nowrap;
+  padding:3px 7px;min-height:24px;border:1px solid #F59E0B;color:#F59E0B;
+  background:#0D131F;font-size:9.5px;letter-spacing:.07em;white-space:nowrap;
+  border-radius:var(--radius);display:inline-flex;align-items:center;
 }
 
 /* Left provenance & amelioration rail */
 #left-rail{
-  top:82px;left:10px;bottom:70px;width:308px;max-width:calc(100vw - 20px);
+  top:calc(var(--topbar-h) + var(--crumb-h) + 18px);left:8px;bottom:calc(var(--bottombar-h) + 16px);
+  width:308px;max-width:calc(100vw - 16px);z-index:var(--z-side);
   overflow-y:auto;padding:9px 11px;border-top-color:var(--ice);
 }
 #left-rail h2,#inspector h2{
@@ -128,19 +149,19 @@ button.active{border-color:var(--teal);color:var(--teal);background:#102429}
 .sec h3{margin:0 0 5px;font-size:9.5px;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
 .kv{display:grid;grid-template-columns:112px 1fr;gap:3px 7px;margin:4px 0;font-size:10px;word-break:break-word}
 .kv dt{color:var(--dim)}
-.kv dd{margin:0;color:var(--text)}
+.kv dd{margin:0;color:var(--text);font-variant-numeric:tabular-nums}
 .hash{font-size:9.5px;color:#93cad6;word-break:break-all}
 .bucket-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
 .bucket-chip{
-  border:1px solid var(--hairline);background:#090e15;padding:5px 6px;
+  border:1px solid var(--hairline);background:var(--panel-elev);padding:5px 6px;
   font-size:9.5px;display:flex;flex-direction:column;gap:2px;
 }
-.bucket-chip.keep{border-color:#2e6f73;color:#78dcd8}
-.bucket-chip.ai{border-color:#8a682e;color:#e8be74}
-.bucket-chip.dup{border-color:#8a4548;color:#f09f9f}
-.bucket-chip.hold{border-color:#6b529c;color:#c2b0f0}
-.bucket-chip.active-bucket{background:#14202c;border-width:2px}
-.bucket-count{font-size:12px;font-weight:700;color:var(--text)}
+.bucket-chip.keep{border-color:#22C55E;color:#22C55E}
+.bucket-chip.ai{border-color:#38BDF8;color:#38BDF8}
+.bucket-chip.dup{border-color:#EF4444;color:#EF4444}
+.bucket-chip.hold{border-color:#F59E0B;color:#F59E0B}
+.bucket-chip.active-bucket{background:#0f2236;border-width:2px}
+.bucket-count{font-size:12px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 
 .frame-list{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .frame-btn{
@@ -155,7 +176,8 @@ button.active{border-color:var(--teal);color:var(--teal);background:#102429}
 
 /* Right contextual inspector */
 #inspector{
-  top:82px;right:10px;bottom:70px;width:332px;max-width:calc(100vw - 20px);
+  top:calc(var(--topbar-h) + var(--crumb-h) + 18px);right:8px;bottom:calc(var(--bottombar-h) + 16px);
+  width:332px;max-width:calc(100vw - 16px);z-index:var(--z-side);
   overflow-y:auto;display:none;padding:9px 11px;border-top-color:var(--violet);
 }
 #inspector.open{display:block}
@@ -164,39 +186,114 @@ button.active{border-color:var(--teal);color:var(--teal);background:#102429}
   padding:5px 7px;margin-bottom:7px;font-size:10px;
   display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
 }
-.status-banner.cand{border-color:#8a682e;color:var(--gold);background:#18130a}
-.status-banner.obs{border-color:#2f7882;color:#78dce0;background:#0b1c22}
+.status-banner.cand{border-color:#F59E0B;color:#F59E0B;background:#0D131F}
+.status-banner.obs{border-color:#22C55E;color:#22C55E;background:#0D131F}
 .item-pill{
   display:inline-block;margin:2px 4px 2px 0;padding:1px 5px;
-  border:1px solid var(--hairline);background:#0a1017;font-size:9.5px;color:var(--text);
+  border:1px solid var(--hairline);background:var(--panel-elev);font-size:9.5px;color:var(--text);
 }
 
-/* Bottom tandem disassembly scrubber bar */
+/* V28 Lite: synchronized 2-row CSS Grid bottom dock tuned for 1366x768 Chromebook viewports */
 #bottom-bar{
-  left:10px;right:10px;bottom:10px;
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:6px 10px;flex-wrap:wrap;
+  left:8px;right:8px;bottom:8px;
+  display:grid;grid-template-rows:auto auto;row-gap:5px;
+  padding:5px 10px;border-top:2px solid var(--ws-accent-2);
+  background:var(--panel);
 }
-.scrub-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.scrub-label{font-size:9.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
-input[type=range]{accent-color:var(--teal);cursor:pointer}
+.dock-row-transport{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:thin;
+}
+.dock-row-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-top:1px solid var(--hairline);padding-top:4px;
+  flex-wrap:nowrap;min-width:0;
+}
+.scrub-group{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex-shrink:0}
+.scrub-label{font-size:9.5px;color:var(--dim);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--ice);cursor:pointer}
 #frame-range{width:150px}
 #explode-range{width:95px}
 #clip-range{width:95px}
-.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:9.5px;color:var(--dim)}
-.sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.3)}
+.legend{display:flex;gap:10px;flex-wrap:nowrap;align-items:center;font-size:9.5px;color:var(--dim);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.28)}
 .sw.dashed{border-style:dashed;background:transparent}
 #tooltip{
   position:fixed;z-index:25;pointer-events:none;display:none;
   background:var(--panel-elev);border:1px solid var(--hairline-hi);
   padding:4px 7px;font-size:10px;color:var(--text);max-width:340px;
 }
-@media (max-width:980px){
-  #left-rail{display:none}
+@media (max-width:768px){
+  #left-rail,#inspector,#caplab-drawer{left:8px;right:8px;width:auto;max-width:none}
+  .dock-row-transport,.dock-row-meta{flex-wrap:wrap}
+  #emet-gov-bar{white-space:normal;flex-wrap:wrap;border-left:0;padding-left:0}
 }
+@media (max-width:480px){
+  button,select,a.nav-btn,.ws-btn{min-height:30px}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #top-bar,#breadcrumb-bar,#bottom-bar,#left-rail,#inspector,#caplab-drawer,#imperium-view-panel{
+    transition:none;animation:none;scroll-behavior:auto
+  }
+}
+#caplab-drawer{
+  position:fixed;top:calc(var(--topbar-h) + var(--crumb-h) + 18px);right:8px;
+  bottom:calc(var(--bottombar-h) + 16px);width:390px;max-width:calc(100vw - 16px);
+  display:none;flex-direction:column;gap:8px;
+  padding:10px;overflow-y:auto;z-index:var(--z-drawer);border:1px solid var(--hairline-hi);
+  background:var(--panel);color:var(--text);font-size:10px;
+}
+#imperium-view-panel{
+  position:fixed;top:calc(var(--topbar-h) + var(--crumb-h) + 18px);left:8px;right:8px;
+  bottom:calc(var(--bottombar-h) + 16px);display:none;flex-direction:column;gap:8px;
+  padding:10px;overflow-y:auto;z-index:calc(var(--z-drawer) - 1);
+  border:1px solid var(--hairline-hi);background:var(--panel);color:var(--text);font-size:10px;
+}
+#imperium-view-panel.open{display:flex}
+.imp-table{width:100%;border-collapse:collapse;font-size:10px}
+.imp-table th,.imp-table td{border:1px solid var(--hairline);padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}
+.imp-table th{color:var(--gold);background:#0c121b;position:sticky;top:0}
+.imp-badge{display:inline-block;padding:1px 4px;font-size:9px;font-weight:700;letter-spacing:.04em;border:1px solid var(--hairline);margin-right:4px}
+.imp-badge-verified{border-color:#22C55E;color:#22C55E}
+.imp-badge-defect{border-color:#EF4444;color:#EF4444}
+.imp-badge-approval{border-color:#F59E0B;color:#F59E0B}
+.imp-badge-unknown{border-style:dashed;border-color:#64748B;color:#94a3b8}
+.imp-badge-proposed{border-style:dotted;border-color:#38BDF8;color:#38BDF8}
+.imp-disclosure{border:1px solid var(--hairline);padding:5px 7px;margin-top:4px;background:#0a0f18}
+.imp-disclosure summary{cursor:pointer;font-weight:600;color:var(--gold);font-size:10px}
+.imp-pre{white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:9.5px;border:1px solid var(--hairline);padding:6px;background:#06090f;max-height:240px;overflow:auto;color:#dce6f4}
+@media (max-width:768px){.imp-table{font-size:9px}}
+.skip-link{
+  position:fixed;top:-120px;left:12px;z-index:200;
+  padding:6px 10px;background:#0d1422;color:#f0f6ff;border:2px solid #7ee0b0;
+  font-size:11px;text-decoration:none;
+}
+.skip-link:focus{top:8px;outline:2px solid #7ee0b0;outline-offset:2px}
+@media (prefers-contrast:more){
+  .caplab-card,.caplab-continuity{border-color:#dce6f4}
+  button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffffff;outline-offset:2px}
+}
+@media (forced-colors:active){
+  #caplab-drawer,.caplab-card,.caplab-continuity,.skip-link{
+    forced-color-adjust:auto;border:1px solid CanvasText;background:Canvas;color:CanvasText;
+  }
+  .caplab-card.active-local{border-left:4px solid Highlight}
+  .caplab-card.hold-state{border-left:4px dashed CanvasText}
+}
+.caplab-continuity{padding:6px 7px;border:1px dashed #3c5478;background:rgba(8,12,20,.72);font-size:9.5px;color:#9ab0ce;display:flex;flex-direction:column;gap:2px}
+.caplab-breadcrumb{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#7fb4ff;padding:3px 6px;border:1px solid #26354d;background:rgba(8,12,20,.6)}
+#caplab-drawer.open{display:flex}
+#caplab-drawer h2{display:flex;justify-content:space-between;align-items:center;margin:0;font-size:11px;letter-spacing:.08em}
+.caplab-card{padding:6px 7px;border:1px solid #26354d;background:rgba(8,12,20,.72);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}
+.caplab-card.active-local{border-left:2px solid #5bc995}
+.caplab-card.hold-state{border-left:2px solid #e6b873}
+.caplab-head{display:flex;justify-content:space-between;gap:6px;font-weight:600}
+.caplab-meta{font-size:9.5px;color:#9ab0ce;line-height:1.3;word-break:break-word}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#top-bar">Skip to main controls</a>
 <canvas id="stage" data-renderer="CANVAS3D_PERSPECTIVE_ORTHO_SOLVER"></canvas>
 <div id="tooltip"></div>
 
@@ -225,6 +322,7 @@ input[type=range]{accent-color:var(--teal);cursor:pointer}
       <option value="orthographic">2.75D Orthographic</option>
     </select>
     <button id="btn-download-mse" type="button" title="Download deterministic Moose/FAMIX MSE export">Export MSE</button>
+    <button id="btn-caplab" type="button" aria-expanded="false" aria-controls="caplab-drawer" title="Open read-only ELITE_002 Engineering Capability Lab">Cap Lab</button>
     <button id="btn-reset" type="button">Reset</button>
     <a class="nav-btn" href="/" title="Return to DISPATER Mechanical Surface">DISPATER Surface</a>
     <span class="gov-badge" id="gov-badge">ADVISORY_ONLY · HOLD</span>
@@ -286,48 +384,103 @@ input[type=range]{accent-color:var(--teal);cursor:pointer}
   <div id="insp-body"></div>
 </aside>
 
+<aside id="caplab-drawer" class="hud bar" aria-label="Read-Only Engineering Capability Lab">
+  <h2>
+    <span>CAPABILITY LAB · 10 TOOLS</span>
+    <span style="display:flex;gap:4px">
+      <button id="caplab-refresh" type="button" style="padding:2px 6px;font-size:10px">Refresh</button>
+      <button id="caplab-close" type="button" style="padding:2px 6px;font-size:10px">Close</button>
+    </span>
+  </h2>
+  <div id="caplab-breadcrumb" class="caplab-breadcrumb" aria-label="Evidence Hierarchy">VALEXII &gt; REA LAB &gt; SURFACE &gt; CANVAS2D &gt; EVIDENCE</div>
+  <div id="caplab-scales" class="caplab-continuity" aria-label="Semantic Scale Navigator">
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
+      <button id="scale-btn-macro" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="true">MACRO</button>
+      <button id="scale-btn-meso" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">MESO</button>
+      <button id="scale-btn-micro" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">MICRO</button>
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px" role="group" aria-label="Representation Switcher">
+      <button id="view-btn-canvas2d" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="true">Canvas2D</button>
+      <button id="view-btn-omnivision_elk" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">ELK Map</button>
+      <button id="view-btn-imperium_cytoscape" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Network</button>
+      <button id="view-btn-timeline" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Timeline</button>
+      <button id="view-btn-table" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Table</button>
+    </div>
+    <div id="caplab-scale-detail" class="caplab-meta">Scales: loading...</div>
+  </div>
+  <div id="caplab-amelioration" class="caplab-continuity" aria-label="Amelioration Improvement Chart">Amelioration chart: loading...</div>
+  <div id="caplab-ghidra" class="caplab-continuity" aria-label="Ghidra Assimilation Summary">Ghidra summary: loading...</div>
+  <div id="caplab-continuity" class="caplab-continuity" aria-live="polite">Continuity: loading...</div>
+  <div id="caplab-summary" class="caplab-meta">Loading sealed capability status...</div>
+  <div id="caplab-body"></div>
+</aside>
+
+<section id="imperium-view-panel" class="bar" aria-label="Unified Representation View" role="region">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <strong id="imp-view-title" style="font-size:11px;letter-spacing:.08em">UNIFIED VIEW</strong>
+    <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <button id="imp-mode-immersive" type="button" style="padding:2px 6px;font-size:10px" aria-pressed="true">Immersive</button>
+      <button id="imp-mode-attention" type="button" style="padding:2px 6px;font-size:10px" aria-pressed="false">Focus: Attention</button>
+      <button id="imp-toggle-ghosts" type="button" style="padding:2px 6px;font-size:10px" aria-pressed="true" aria-label="Toggle visibility of proposed ghost pieces">Hide Ghosts</button>
+      <button id="imp-xaeli-retrieve-btn" type="button" style="padding:2px 6px;font-size:10px">Where am I missing money?</button>
+      <button id="imp-mermaid-btn" type="button" style="padding:2px 6px;font-size:10px" aria-pressed="false">Mermaid Text</button>
+      <input id="imp-view-filter" type="text" placeholder="Filter entities or stages..." aria-label="Filter unified view" style="padding:3px 6px;background:#0a0f18;color:#dce6f4;border:1px solid var(--hairline);font-size:10px">
+      <button id="imp-view-close" type="button" style="padding:2px 6px;font-size:10px">Back to Canvas2D</button>
+    </span>
+  </div>
+  <div id="imp-view-meta" class="caplab-continuity" aria-live="polite"></div>
+  <div id="imp-legend" class="caplab-meta" aria-label="Non-color state legend">[VERIFIED] Observed qualified · [DEFECT] Discrepancy · [APPROVAL_REQ] Owner auth required · [UNKNOWN] Missing/unavailable · [PROPOSED] Ghost (0.00 financial impact)</div>
+  <div id="imp-xaeli-out" class="caplab-continuity" style="display:none" aria-live="polite"></div>
+  <pre id="imp-mermaid-out" class="imp-pre" style="display:none" aria-label="Deterministic Mermaid text export"></pre>
+  <div id="imp-view-body"></div>
+</section>
+
 <footer id="bottom-bar" class="hud bar">
-  <div class="scrub-group">
-    <button id="btn-play" type="button" title="Play or pause tandem disassembly playback">Play</button>
-    <button id="btn-prev" type="button" title="Previous tandem disassembly frame">&lt;</button>
-    <input id="frame-range" type="range" min="0" max="4" step="1" value="0" aria-label="Tandem Frame Scrubber">
-    <button id="btn-next" type="button" title="Next tandem disassembly frame">&gt;</button>
-    <span class="scrub-label" id="frame-readout">FRAME 1/5</span>
+  <div class="dock-row-transport" role="group" aria-label="Tandem Disassembly Controls">
+    <div class="scrub-group">
+      <button id="btn-play" type="button" title="Play or pause tandem disassembly playback">Play</button>
+      <button id="btn-prev" type="button" title="Previous tandem disassembly frame">&lt;</button>
+      <input id="frame-range" type="range" min="0" max="4" step="1" value="0" aria-label="Tandem Frame Scrubber">
+      <button id="btn-next" type="button" title="Next tandem disassembly frame">&gt;</button>
+      <span class="scrub-label" id="frame-readout">FRAME 1/5</span>
+    </div>
+
+    <div class="scrub-group">
+      <span class="scrub-label">Explode</span>
+      <input id="explode-range" type="range" min="0" max="100" step="2" value="0" aria-label="Explode Depth">
+      <span class="scrub-label" id="explode-readout">0%</span>
+    </div>
+
+    <div class="scrub-group">
+      <span class="scrub-label">Axis Clip</span>
+      <select id="clip-axis" aria-label="Clip Axis">
+        <option value="NONE">NONE</option>
+        <option value="X">X</option>
+        <option value="Y">Y</option>
+        <option value="Z">Z</option>
+      </select>
+      <input id="clip-range" type="range" min="-14" max="14" step="0.5" value="14" aria-label="Axis Clip Plane">
+      <span class="scrub-label" id="clip-readout">OFF</span>
+    </div>
   </div>
 
-  <div class="scrub-group">
-    <span class="scrub-label">Explode</span>
-    <input id="explode-range" type="range" min="0" max="100" step="2" value="0" aria-label="Explode Depth">
-    <span class="scrub-label" id="explode-readout">0%</span>
-  </div>
+  <div class="dock-row-meta">
+    <div class="legend" id="stage-legend">
+      <span><i class="sw" style="background:#22C55E;border-color:#22C55E"></i>[OBS] Observed</span>
+      <span><i class="sw" style="background:#38BDF8;border-color:#38BDF8"></i>[DRV] Derived</span>
+      <span><i class="sw dashed" style="border-color:#F59E0B"></i>[HYP] Candidate</span>
+      <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#64748B"></i>[MISS] Missing</span>
+      <span><i class="sw" style="background:#0D131F;border-width:2px;border-color:#F59E0B"></i>[QUAR] Quarantine</span>
+    </div>
 
-  <div class="scrub-group">
-    <span class="scrub-label">Axis Clip</span>
-    <select id="clip-axis" aria-label="Clip Axis">
-      <option value="NONE">NONE</option>
-      <option value="X">X</option>
-      <option value="Y">Y</option>
-      <option value="Z">Z</option>
-    </select>
-    <input id="clip-range" type="range" min="-14" max="14" step="0.5" value="14" aria-label="Axis Clip Plane">
-    <span class="scrub-label" id="clip-readout">OFF</span>
-  </div>
-
-  <div id="emet-gov-bar" role="status" aria-label="EMET Governance Locks">
-    <b>EMET</b>
-    <span>PROD=<b>HOLD</b></span>
-    <span>FIN_AUTH=<b>NONE</b></span>
-    <span>COMP_AUTH=<b>NONE</b></span>
-    <span>EFFECT=<b>NONE</b></span>
-    <span>EXEC=<b>ZERO_EXEC</b></span>
-  </div>
-
-  <div class="legend">
-    <span><i class="sw" style="background:#2d5c70"></i>[OBS] OBSERVED_ARTIFACT</span>
-    <span><i class="sw" style="background:#4f81c2;outline:1px solid #8fc2f2;outline-offset:1px"></i>[DRV] DERIVED</span>
-    <span><i class="sw dashed" style="border-color:#e6b873"></i>[HYP] CANDIDATE_HYPOTHESIS</span>
-    <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#f09c9c"></i>[MISS] MISSING_EVIDENCE</span>
-    <span><i class="sw" style="background:#6c499e;border-width:2px;border-color:#bda6ed"></i>[QUAR] QUARANTINE</span>
+    <div id="emet-gov-bar" role="status" aria-label="EMET Governance Locks">
+      <b>EMET</b>
+      <span>PROD=<b>HOLD</b></span>
+      <span>FIN_AUTH=<b>NONE</b></span>
+      <span>COMP_AUTH=<b>NONE</b></span>
+      <span>EFFECT=<b>NONE</b></span>
+      <span>EXEC=<b>ZERO_EXEC</b></span>
+    </div>
   </div>
 </footer>
 
@@ -354,10 +507,10 @@ const ROLE_PALETTE = Object.freeze({
 });
 
 const BUCKET_META = Object.freeze({
-  KEEP_DETERMINISTIC:  { cls: 'keep', label: 'KEEP_DETERMINISTIC',  color: '#6cd1c9' },
-  AI_TRIAGE_DRAFT:     { cls: 'ai',   label: 'AI_TRIAGE_DRAFT',     color: '#dfb25f' },
-  ELIMINATE_DUPLICATE: { cls: 'dup',  label: 'ELIMINATE_DUPLICATE', color: '#dc6d6d' },
-  HOLD_MISSING_PROOF:  { cls: 'hold', label: 'HOLD_MISSING_PROOF',  color: '#a48de0' }
+  KEEP_DETERMINISTIC:  { cls: 'keep', label: 'KEEP_DETERMINISTIC',  color: '#22C55E' },
+  AI_TRIAGE_DRAFT:     { cls: 'ai',   label: 'AI_TRIAGE_DRAFT',     color: '#38BDF8' },
+  ELIMINATE_DUPLICATE: { cls: 'dup',  label: 'ELIMINATE_DUPLICATE', color: '#EF4444' },
+  HOLD_MISSING_PROOF:  { cls: 'hold', label: 'HOLD_MISSING_PROOF',  color: '#F59E0B' }
 });
 
 const BOX_FACES = [
@@ -1330,6 +1483,381 @@ async function loadSelfRea() {
 window.addEventListener('resize', resize);
 resize();
 loadSelfRea();
+
+// --- Read-Only ELITE_002 Capability Lab (textContent/createElement only) ---
+const caplabState = { open: false, seq: 0, controller: null };
+function caplabSetOpen(open) {
+  caplabState.open = Boolean(open);
+  const d = document.getElementById('caplab-drawer');
+  const b = document.getElementById('btn-caplab');
+  if (d) d.classList.toggle('open', caplabState.open);
+  if (b) b.setAttribute('aria-expanded', String(caplabState.open));
+  if (caplabState.open) caplabLoad();
+}
+function caplabGlyph(status) {
+  if (status === 'ACTIVE_LOCAL') return '● ';
+  if (status === 'HOLD') return '▲ ';
+  if (status === 'NOT_RUN') return '○ ';
+  return '◇ ';
+}
+function caplabRenderContinuity(cont) {
+  const box = document.getElementById('caplab-continuity');
+  if (!box) return;
+  box.textContent = '';
+  const quota = String((cont && cont.quota_state) || 'UNKNOWN');
+  const vendor = String((cont && cont.optional_vendor_status) || 'ABSENT_HOOK_ONLY');
+  box.appendChild(el('div', caplabGlyph(quota === 'UNKNOWN' ? 'UNKNOWN' : 'HOLD') + 'AUESKLIS CONTINUITY: ' + String((cont && cont.status) || 'NOT_INSTRUMENTED') + ' | QUOTA: ' + quota + ' | PAID_FALLBACK=' + String((cont && cont.paid_fallback) || 'OFF')));
+  box.appendChild(el('div', 'RENDERER: ' + String((cont && cont.renderer_default) || 'CANVAS2D_ORTHOGRAPHIC') + ' | OPTIONAL VENDOR: ' + vendor + ' | CSP: ' + String((cont && cont.csp_profile) || 'DEFAULT_INLINE_ONLY')));
+}
+async function caplabLoad() {
+  const sum = document.getElementById('caplab-summary');
+  const body = document.getElementById('caplab-body');
+  if (caplabState.controller) caplabState.controller.abort();
+  const controller = new AbortController();
+  caplabState.controller = controller;
+  const seq = ++caplabState.seq;
+  if (sum) sum.textContent = 'LOADING sealed capability status...';
+  try {
+    const [res, contRes, scaleRes, amelRes, ghidraRes, otelRes, sarifRes, assurRes] = await Promise.all([
+      fetch('/api/sax-os/capabilities', { signal: controller.signal }),
+      fetch('/api/imperium/continuity-summary', { signal: controller.signal }),
+      fetch('/api/imperium/visual-scales', { signal: controller.signal }),
+      fetch('/api/audit/amelioration-chart', { signal: controller.signal }),
+      fetch('/api/imperium/ghidra-summary', { signal: controller.signal }),
+      fetch('/api/imperium/otel-summary', { signal: controller.signal }),
+      fetch('/api/imperium/sarif-summary', { signal: controller.signal }),
+      fetch('/api/imperium/assurance-summary', { signal: controller.signal }),
+    ]);
+    const data = await res.json();
+    const contData = contRes.ok ? await contRes.json() : null;
+    const scaleData = scaleRes.ok ? await scaleRes.json() : null;
+    const amelData = amelRes.ok ? await amelRes.json() : null;
+    const ghidraData = ghidraRes.ok ? await ghidraRes.json() : null;
+    const otelData = otelRes.ok ? await otelRes.json() : null;
+    const sarifData = sarifRes.ok ? await sarifRes.json() : null;
+    const assurData = assurRes.ok ? await assurRes.json() : null;
+    if (seq !== caplabState.seq) return;
+    if (contData) caplabRenderContinuity(contData);
+    if (scaleData) {
+      caplabState.scalesData = scaleData;
+      caplabRenderScale(caplabState.activeScale || 'MACRO');
+    }
+    if (amelData) caplabRenderAmelioration(amelData);
+    if (ghidraData) caplabRenderGhidra(ghidraData);
+    if (otelData || sarifData || assurData) {
+      const host = document.getElementById('caplab-continuity');
+      if (host) {
+        const prev = document.getElementById('caplab-wave1-telemetry');
+        if (prev) prev.remove();
+        const box = el('div', null);
+        box.id = 'caplab-wave1-telemetry';
+        box.style.marginTop = '4px';
+        if (otelData) {
+          box.appendChild(el('div', 'OTEL: ' + String(otelData.source_mode || 'UNATTACHED') + ' | SPANS: ' + Number(otelData.span_count || 0) + ' | ERRORS: ' + Number(otelData.error_span_count || 0)));
+        }
+        if (sarifData) {
+          box.appendChild(el('div', 'SARIF 2.1.0: ' + Number(sarifData.result_count || 0) + ' findings (OBS=' + Number(sarifData.observed_count || 0) + ', INF=' + Number(sarifData.inferred_count || 0) + ', CONFIRMED_VULN=0) | SCHEMA=' + (sarifData.schema_validated ? 'VERIFIED' : 'HOLD')));
+        }
+        if (assurData) {
+          box.appendChild(el('div', 'ASSURANCE: ' + Number(assurData.control_count || 0) + ' controls mapped | COMPLIANCE=NOT_CLAIMED | INDEPENDENT_ACCEPTANCE=HOLD'));
+        }
+        host.appendChild(box);
+      }
+    }
+    if (!res.ok) {
+      if (sum) sum.textContent = 'ERROR: ' + String(data.error || res.status);
+      if (body) body.textContent = '';
+      return;
+    }
+    if (sum) sum.textContent = 'ACTIVE_LOCAL: ' + Number(data.active_local_count || 0) + ' / ' + Number(data.total_capabilities || 10) + ' | HOLD: ' + Number(data.hold_count || 0) + ' | AUTH: ' + String(data.authenticity_status || 'UNVERIFIED_UNKEYED_SELF_DIGEST') + ' | PRODUCTION=HOLD | RECOVERY=$0.00';
+    if (!body) return;
+    body.textContent = '';
+    for (const item of (Array.isArray(data.capabilities) ? data.capabilities : [])) {
+      const active = item.status === 'ACTIVE_LOCAL';
+      const st = String(item.status || 'HOLD');
+      const card = el('div', null, 'caplab-card ' + (active ? 'active-local' : 'hold-state'));
+      const head = el('div', null, 'caplab-head');
+      head.appendChild(el('span', String(item.order || '?').padStart(2, '0') + ' ' + String(item.display_name || item.id)));
+      head.appendChild(el('span', caplabGlyph(st) + '[' + st + ']'));
+      card.appendChild(head);
+      card.appendChild(el('div', String(item.group || '') + ' | ' + String(item.upstream_version || 'ABSENT') + ' | ' + String(item.license_spdx || 'UNKNOWN'), 'caplab-meta'));
+      card.appendChild(el('div', String(item.reason || ''), 'caplab-meta'));
+      body.appendChild(card);
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    if (seq !== caplabState.seq) return;
+    if (sum) sum.textContent = 'HOLD / ERROR: ' + String(err && err.message ? err.message : 'failed');
+  }
+}
+function caplabRenderScale(scaleKey) {
+  caplabState.activeScale = scaleKey;
+  const detail = document.getElementById('caplab-scale-detail');
+  const bc = document.getElementById('caplab-breadcrumb');
+  for (const k of ['MACRO', 'MESO', 'MICRO']) {
+    const btn = document.getElementById('scale-btn-' + k.toLowerCase());
+    if (btn) btn.setAttribute('aria-pressed', String(k === scaleKey));
+  }
+  const sd = caplabState.scalesData;
+  if (!detail || !sd || !sd.scales) return;
+  const info = sd.scales[scaleKey];
+  if (!info) return;
+  detail.textContent = '';
+  const activeUps = Array.isArray(sd.actual_upstream_integrations) ? sd.actual_upstream_integrations.length : 0;
+  const hooks = Array.isArray(sd.optional_hooks_only) ? sd.optional_hooks_only.length : 0;
+  detail.appendChild(el('div', scaleKey + ' [' + String(info.name || '') + ']: ' + String(info.label || '')));
+  detail.appendChild(el('div', 'UPSTREAM ACTIVE: ' + activeUps + ' | HOOKS ONLY: ' + hooks));
+  if (bc) bc.textContent = 'VALEXII > REA LAB > ' + scaleKey + ' (' + String(info.name || '') + ') > CANVAS2D > EVIDENCE';
+}
+function caplabRenderAmelioration(chart) {
+  const box = document.getElementById('caplab-amelioration');
+  if (!box || !chart || !chart.nodes) return;
+  box.textContent = '';
+  const deps = chart.nodes.dependencies || {};
+  box.appendChild(el('div', 'AMELIORATION [ADVISORY_ONLY | ACCEPTANCE=HOLD]'));
+  box.appendChild(el('div', 'DAG ACYCLIC: ' + String(Boolean(deps.acyclic_verified)) + ' | ORDER: ' + (Array.isArray(deps.topological_order) ? deps.topological_order.join(' > ') : '-')));
+}
+function caplabRenderGhidra(data) {
+  const box = document.getElementById('caplab-ghidra');
+  if (!box || !data) return;
+  box.textContent = '';
+  const rt = data.runtime_status || {};
+  const pc = data.pcode_interop || {};
+  const cfg = data.sample_cfg || {};
+  const rg = data.sample_reference_graph || {};
+  box.appendChild(el('div', 'GHIDRA 12.2 [' + String(rt.reuse_category || 'HOLD') + ' | RENDERER=' + String(data.renderer_default || 'CANVAS2D') + ']'));
+  box.appendChild(el('div', 'COMMIT: ' + String(data.upstream_commit_sha || '').slice(0, 12) + ' | P-CODE EXEC: ' + String(Boolean(pc.execution_engine_implemented))));
+  box.appendChild(el('div', 'CFG: ' + String(cfg.block_count || 0) + 'b/' + String(cfg.edge_count || 0) + 'e | REFS: ' + String(rg.resolved_reference_count || 0) + 'r/' + String(rg.unresolved_reference_count || 0) + 'u'));
+}
+for (const k of ['MACRO', 'MESO', 'MICRO']) {
+  const btn = document.getElementById('scale-btn-' + k.toLowerCase());
+  if (btn) btn.addEventListener('click', () => caplabRenderScale(k));
+}
+function caplabTrapFocus(ev) {
+  if (ev.key !== 'Tab' || !caplabState.open) return;
+  const drawer = document.getElementById('caplab-drawer');
+  if (!drawer) return;
+  const focusable = drawer.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (ev.shiftKey && document.activeElement === first) {
+    ev.preventDefault();
+    last.focus();
+  } else if (!ev.shiftKey && document.activeElement === last) {
+    ev.preventDefault();
+    first.focus();
+  }
+}
+const valexiiVisualState = window.__VALEXII_VISUAL_STATE__ = {
+  schema: 'valexii.surface.visual_state.v1',
+  operation_id: null,
+  diagnostic_ref: null,
+  selected_entity_id: null,
+  active_scale: 'MACRO',
+  active_view: 'canvas2d',
+  filter_text: '',
+  navigation_history: [],
+  qualification_status: 'BROWSER_UNOBSERVED',
+  renderer_availability: { canvas2d: true, omnivision_elk: false, imperium_cytoscape: false, fallback: 'CANVAS2D_ORTHOGRAPHIC' },
+  omitted_node_count: 0,
+  projection_data: null,
+  projection_promise: null,
+  last_focus_trigger: null,
+};
+function syncLayoutBoundaries() {
+  const root = document.documentElement;
+  const topEl = document.getElementById('top-bar');
+  const crumbEl = document.getElementById('breadcrumb-bar');
+  const botEl = document.getElementById('bottom-bar');
+  if (topEl) root.style.setProperty('--topbar-h', Math.ceil(topEl.getBoundingClientRect().height) + 'px');
+  if (crumbEl) root.style.setProperty('--crumb-h', Math.ceil(crumbEl.getBoundingClientRect().height) + 'px');
+  if (botEl) root.style.setProperty('--bottombar-h', Math.ceil(botEl.getBoundingClientRect().height) + 'px');
+}
+syncLayoutBoundaries();
+window.addEventListener('resize', syncLayoutBoundaries);
+if (typeof ResizeObserver === 'function') {
+  const ro = new ResizeObserver(syncLayoutBoundaries);
+  for (const id of ['top-bar', 'breadcrumb-bar', 'bottom-bar']) {
+    const node = document.getElementById(id);
+    if (node) ro.observe(node);
+  }
+}
+if (window.innerWidth <= 980) {
+  const lr = document.getElementById('left-rail');
+  const nt = document.getElementById('btn-nav-toggle');
+  if (lr) lr.classList.add('collapsed');
+  if (nt) nt.setAttribute('aria-expanded', 'false');
+}
+function ensureProjectionLoaded() {
+  if (valexiiVisualState.projection_data) return Promise.resolve(valexiiVisualState.projection_data);
+  if (valexiiVisualState.projection_promise) return valexiiVisualState.projection_promise;
+  valexiiVisualState.projection_promise = fetch('/api/imperium/graph-projection')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && typeof data === 'object') {
+        valexiiVisualState.projection_data = data;
+        valexiiVisualState.operation_id = data.operation_id || null;
+        valexiiVisualState.diagnostic_ref = data.diagnostic_ref || null;
+        valexiiVisualState.omitted_node_count = Math.max(0, (Array.isArray(data.nodes) ? data.nodes.length : 0) - 500);
+      }
+      return valexiiVisualState.projection_data;
+    })
+    .catch(() => null)
+    .finally(() => { valexiiVisualState.projection_promise = null; });
+  return valexiiVisualState.projection_promise;
+}
+const ponytailUiState = { mode: 'immersive', showGhosts: true, showMermaid: false };
+function ponytailBadgeClass(evState) {
+  if (evState === 'OBSERVED_DEFECT') return 'imp-badge imp-badge-defect';
+  if (evState === 'OWNER_APPROVAL_REQUIRED') return 'imp-badge imp-badge-approval';
+  if (evState === 'UNKNOWN_EVIDENCE') return 'imp-badge imp-badge-unknown';
+  if (evState === 'PROPOSED_GHOST') return 'imp-badge imp-badge-proposed';
+  return 'imp-badge imp-badge-verified';
+}
+function ponytailBadgeText(n) {
+  if (n && n.non_color_badge) return String(n.non_color_badge);
+  const s = String((n && n.evidence_state) || 'UNKNOWN_EVIDENCE');
+  if (s === 'PROPOSED_GHOST') return '[PROPOSED]';
+  if (s === 'OBSERVED_DEFECT') return '[DEFECT]';
+  if (s === 'OWNER_APPROVAL_REQUIRED') return '[APPROVAL_REQ]';
+  if (s === 'VERIFIED') return '[VERIFIED]';
+  return '[UNKNOWN]';
+}
+function buildPonytailDisclosureSection(title, rows, openByDefault) {
+  const det = document.createElement('details');
+  det.className = 'imp-disclosure';
+  if (openByDefault) det.open = true;
+  const sum = document.createElement('summary');
+  sum.textContent = title + ' (' + rows.length + ')';
+  det.appendChild(sum);
+  if (!rows.length) { det.appendChild(el('div', 'None in current filter.', 'caplab-meta')); return det; }
+  const tbl = el('table', null, 'imp-table');
+  const thead = el('thead', null);
+  const hr = el('tr', null);
+  for (const c of ['State', 'Entity ID', 'Layer', 'Auth / Proposal']) hr.appendChild(el('th', c));
+  thead.appendChild(hr); tbl.appendChild(thead);
+  const tbody = el('tbody', null);
+  for (const n of rows.slice(0, 500)) {
+    const tr = el('tr', null);
+    const tdSt = document.createElement('td');
+    tdSt.appendChild(el('span', ponytailBadgeText(n), ponytailBadgeClass(n.evidence_state)));
+    tr.appendChild(tdSt);
+    tr.appendChild(el('td', String(n.id || '')));
+    tr.appendChild(el('td', String(n.layer || '')));
+    tr.appendChild(el('td', String(n.authority_state || 'NONE') + ' / ' + String(n.proposal_state || 'NONE')));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody); det.appendChild(tbl);
+  return det;
+}
+function syncPonytailButtons() {
+  const bImm = document.getElementById('imp-mode-immersive');
+  const bAtt = document.getElementById('imp-mode-attention');
+  const bGh = document.getElementById('imp-toggle-ghosts');
+  const bMm = document.getElementById('imp-mermaid-btn');
+  if (bImm) bImm.setAttribute('aria-pressed', String(ponytailUiState.mode === 'immersive'));
+  if (bAtt) bAtt.setAttribute('aria-pressed', String(ponytailUiState.mode === 'attention'));
+  if (bGh) { bGh.setAttribute('aria-pressed', String(!ponytailUiState.showGhosts)); bGh.textContent = ponytailUiState.showGhosts ? 'Hide Ghosts' : 'Show Ghosts'; }
+  if (bMm) bMm.setAttribute('aria-pressed', String(ponytailUiState.showMermaid));
+}
+function renderUnifiedView(viewKey) {
+  valexiiVisualState.active_view = viewKey;
+  valexiiVisualState.navigation_history.push(viewKey);
+  if (valexiiVisualState.navigation_history.length > 24) valexiiVisualState.navigation_history.shift();
+  for (const vk of ['canvas2d', 'omnivision_elk', 'imperium_cytoscape', 'timeline', 'table']) {
+    const b = document.getElementById('view-btn-' + vk);
+    if (b) b.setAttribute('aria-pressed', String(vk === viewKey));
+  }
+  const panel = document.getElementById('imperium-view-panel');
+  if (!panel) return;
+  if (viewKey === 'canvas2d') { panel.classList.remove('open'); return; }
+  if (caplabState.open) caplabSetOpen(false);
+  panel.classList.add('open');
+  syncPonytailButtons();
+  const titleEl = document.getElementById('imp-view-title');
+  const metaEl = document.getElementById('imp-view-meta');
+  const bodyEl = document.getElementById('imp-view-body');
+  if (titleEl) titleEl.textContent = 'UNIFIED VIEW: ' + viewKey.toUpperCase() + ' [' + ponytailUiState.mode.toUpperCase() + ' | READ-ONLY | FIN=NONE]';
+  fetch('/api/imperium/graph-projection?mode=' + encodeURIComponent(ponytailUiState.mode) + '&include_ghosts=' + (ponytailUiState.showGhosts ? '1' : '0'))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!bodyEl || !metaEl) return;
+      bodyEl.textContent = ''; metaEl.textContent = '';
+      const opId = (data && data.operation_id) || 'NONE';
+      const diag = (data && data.diagnostic_ref) || 'NONE';
+      const nodes = data && Array.isArray(data.nodes) ? data.nodes : [];
+      const fin = (data && data.financial_totals) || {};
+      const q = String(valexiiVisualState.filter_text || '').trim().toLowerCase();
+      const filtered = nodes.filter((n) => (ponytailUiState.showGhosts || n.evidence_state !== 'PROPOSED_GHOST') && (!q || String(n.id || '').toLowerCase().includes(q) || String(n.label || '').toLowerCase().includes(q)));
+      metaEl.appendChild(el('div', 'OP_ID: ' + opId + ' | DIAG: ' + diag + ' | MODE: ' + ponytailUiState.mode + ' | NODES: ' + filtered.length + '/' + nodes.length + ' | GHOST_DELTA: $' + (fin.ghost_financial_delta_usd || '0.00')));
+      metaEl.appendChild(el('div', 'OBSERVED_EXPOSURE: $' + (fin.observed_exposure_usd || '0.00') + ' | CONFIRMED_RECOVERY: $0.00 | BROWSER: BROWSER_UNOBSERVED'));
+      bodyEl.appendChild(buildPonytailDisclosureSection('Priority 0: Owner Authorization & Defects', filtered.filter((n) => Number(n.disclosure_tier) === 0), true));
+      bodyEl.appendChild(buildPonytailDisclosureSection('Tier 1: Expandable Evidence & Unknowns', filtered.filter((n) => Number(n.disclosure_tier) === 1), false));
+      bodyEl.appendChild(buildPonytailDisclosureSection('Tier 2: Dependency Branches & Proposed Ghosts', filtered.filter((n) => Number(n.disclosure_tier) >= 2), false));
+    })
+    .catch(() => { if (metaEl) metaEl.textContent = 'Projection unavailable (fail-closed).'; });
+}
+for (const vk of ['canvas2d', 'omnivision_elk', 'imperium_cytoscape', 'timeline', 'table']) {
+  const vb = document.getElementById('view-btn-' + vk);
+  if (vb) vb.addEventListener('click', () => renderUnifiedView(vk));
+}
+document.getElementById('imp-mode-immersive').addEventListener('click', () => { ponytailUiState.mode = 'immersive'; renderUnifiedView(valexiiVisualState.active_view === 'canvas2d' ? 'table' : valexiiVisualState.active_view); });
+document.getElementById('imp-mode-attention').addEventListener('click', () => { ponytailUiState.mode = 'attention'; renderUnifiedView(valexiiVisualState.active_view === 'canvas2d' ? 'table' : valexiiVisualState.active_view); });
+document.getElementById('imp-toggle-ghosts').addEventListener('click', () => { ponytailUiState.showGhosts = !ponytailUiState.showGhosts; syncPonytailButtons(); if (valexiiVisualState.active_view !== 'canvas2d') renderUnifiedView(valexiiVisualState.active_view); });
+document.getElementById('imp-xaeli-retrieve-btn').addEventListener('click', () => {
+  const out = document.getElementById('imp-xaeli-out');
+  out.style.display = 'flex';
+  out.textContent = 'Running deterministic retrieval (no model inference)...';
+  fetch('/api/xaeli/retrieve?q=Where%20am%20I%20missing%20money%3F')
+    .then((r) => r.json())
+    .then((data) => {
+      out.textContent = '';
+      out.appendChild(el('div', 'MODE: ' + (data.execution_mode || 'DETERMINISTIC_RETRIEVAL_ONLY') + ' | MODEL_INFERENCE: ' + (data.model_inference || 'HOLD') + ' | FIN: NONE'));
+      out.appendChild(el('div', String(data.answer || data.error || 'No response')));
+    })
+    .catch(() => { out.textContent = 'Retrieval unavailable (fail-closed HOLD).'; });
+});
+document.getElementById('imp-mermaid-btn').addEventListener('click', () => {
+  const pre = document.getElementById('imp-mermaid-out');
+  ponytailUiState.showMermaid = !ponytailUiState.showMermaid;
+  syncPonytailButtons();
+  if (!ponytailUiState.showMermaid) { pre.style.display = 'none'; return; }
+  pre.style.display = 'block';
+  pre.textContent = 'Serializing deterministic flowchart TD (pure-Python, zero JS library)...';
+  fetch('/api/imperium/graph-projection?format=mermaid&mode=' + encodeURIComponent(ponytailUiState.mode) + '&include_ghosts=' + (ponytailUiState.showGhosts ? '1' : '0'))
+    .then((r) => r.text())
+    .then((txt) => { pre.textContent = txt; })
+    .catch(() => { pre.textContent = 'Mermaid export unavailable (fail-closed).'; });
+});
+document.getElementById('imp-view-close').addEventListener('click', () => { renderUnifiedView('canvas2d'); document.getElementById('btn-caplab').focus(); });
+document.getElementById('imp-view-filter').addEventListener('input', (ev) => {
+  valexiiVisualState.filter_text = ev.target.value || '';
+  if (valexiiVisualState.active_view !== 'canvas2d') renderUnifiedView(valexiiVisualState.active_view);
+});
+document.getElementById('btn-caplab').addEventListener('click', () => {
+  const nextOpen = !caplabState.open;
+  if (nextOpen) {
+    valexiiVisualState.last_focus_trigger = document.activeElement;
+    renderUnifiedView('canvas2d');
+  }
+  caplabSetOpen(nextOpen);
+  if (caplabState.open) document.getElementById('caplab-close').focus();
+  else if (valexiiVisualState.last_focus_trigger && typeof valexiiVisualState.last_focus_trigger.focus === 'function') valexiiVisualState.last_focus_trigger.focus();
+});
+document.getElementById('caplab-close').addEventListener('click', () => {
+  caplabSetOpen(false);
+  document.getElementById('btn-caplab').focus();
+});
+document.getElementById('caplab-refresh').addEventListener('click', caplabLoad);
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    const p = document.getElementById('imperium-view-panel');
+    if (p && p.classList.contains('open')) { renderUnifiedView('canvas2d'); document.getElementById('btn-caplab').focus(); return; }
+    if (caplabState.open) { caplabSetOpen(false); document.getElementById('btn-caplab').focus(); return; }
+  }
+  caplabTrapFocus(ev);
+});
 </script>
 </body>
 </html>

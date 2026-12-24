@@ -1,0 +1,10 @@
+aurex/audit_self_rea_scanner.py
+aurex/gate_quota_continuity.py
+aurex/surface_visual_routing.py
+aurex/surface_visual_server.py
+docs/AUREX_APPROVED_MODULE_MANIFEST.json
+docs/REMEDIATION_V22_1_AGENT_HANDOFF.md
+docs/REMEDIATION_V22_1_CHANGED_SOURCE_PATHS.txt
+tests/test_mnemosyne_v21.py
+tests/test_remediation_v22_1.py
+tests/test_sovereign_v22.py

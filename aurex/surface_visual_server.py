@@ -20,6 +20,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import secrets
 import socket
 import threading
@@ -29,8 +30,14 @@ from collections.abc import Mapping, Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
+from aurex.audit_oss_capabilities import (
+    ALLOWED_CAPABILITY_IDS,
+    DEFAULT_SEALED_DIR as DEFAULT_CAPABILITY_DIR,
+    load_sealed_capability_detail,
+    load_sealed_capability_status,
+)
 from aurex.audit_rea_registry import build_registry as build_rea_registry, inspect_authorized as inspect_rea_authorized
 from aurex.dispater_ingest import IngestError
 from aurex.emet_store import EmetStoreError
@@ -86,8 +93,24 @@ _CSP = (
     "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; "
     "script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
+_CSP_LOCAL_VENDOR = (
+    "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline' 'self'; "
+    "script-src 'unsafe-inline' 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
 _API_CSP = "default-src 'none'; frame-ancestors 'none'"
 _MD_CSP = "default-src 'none'; sandbox; frame-ancestors 'none'"
+_OPTIONAL_JS_MANIFEST_DEFAULT = ROOT / "docs" / "surface" / "OPTIONAL_JS_MANIFEST.json"
+_DISPATER_WEB_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.(?:js|mjs)$")
+_VENDOR_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.(?:js|mjs|css)$")
+_DISPATER_WEB_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        "scene-contract.mjs",
+        "imperium-graph-engine.mjs",
+        "renderer-adapter.mjs",
+    }
+)
+_HANDLER_SOCKET_TIMEOUT_SECONDS = 15.0
+_MAX_DISPATER_WEB_BYTES = 262_144
 _GET_ONLY_ROUTES: frozenset[str] = frozenset(
     {
         "/",
@@ -97,6 +120,27 @@ _GET_ONLY_ROUTES: frozenset[str] = frozenset(
         "/api/scene",
         "/api/sax-os/rea-scene",
         "/api/sax-os/self-rea",
+        "/api/sax-os/capabilities",
+        "/api/imperium/continuity-summary",
+        "/api/imperium/ghidra-summary",
+        "/api/imperium/otel-summary",
+        "/api/imperium/sarif-summary",
+        "/api/imperium/assurance-summary",
+        "/api/imperium/med-convergence",
+        "/api/imperium/model-intelligence",
+        "/api/imperium/business-reconstruction",
+        "/api/imperium/mind-map",
+        "/api/imperium/historical-replay",
+        "/api/imperium/predictive-amelioration",
+        "/api/imperium/graph-projection",
+        "/api/imperium/visual-scales",
+        "/api/imperium/scene-contract",
+        "/api/imperium/obsidian-mirror-export",
+        "/api/imperium/leakage-discovery",
+        "/api/imperium/visual-routing",
+        "/api/imperium/unified-workspace",
+        "/api/knowledge/retrieve",
+        "/api/audit/amelioration-chart",
         "/api/report/reconstruction-packet",
     }
 )
@@ -112,6 +156,7 @@ _XAELI_GET_ROUTES: frozenset[str] = frozenset(
     {
         "/api/xaeli/status",
         "/api/xaeli/rea-registry",
+        "/api/xaeli/retrieve",
     }
 )
 _XAELI_POST_ROUTES: frozenset[str] = frozenset(
@@ -125,6 +170,16 @@ _XAELI_POST_ROUTES: frozenset[str] = frozenset(
 MAX_XAELI_POST_BYTES = 65_536
 XAELI_RATE_LIMIT_MAX_REQUESTS = 20
 XAELI_RATE_LIMIT_WINDOW_SECONDS = 60.0
+
+
+def _has_traversal_token(raw: str) -> bool:
+    """Reject literal and percent-encoded path traversal markers fail-closed."""
+    lowered = str(raw or "").lower()
+    decoded = unquote(lowered)
+    for candidate in (lowered, decoded):
+        if ".." in candidate or "\x00" in candidate or "\\" in candidate:
+            return True
+    return False
 
 
 def _sanitize_upload_filename(raw_name: str, fallback: str) -> str:
@@ -215,6 +270,83 @@ class _EphemeralCSVSessionStore:
             self._snapshots.clear()
 
 
+def _load_verified_vendor_allowlist(
+    vendor_dir: Path | None,
+    manifest_path: Path,
+) -> dict[str, dict[str, Any]]:
+    """Build allowlist of explicitly enabled, SHA-256-verified local JS/MJS files."""
+    if vendor_dir is None or not vendor_dir.is_dir() or not manifest_path.is_file():
+        return {}
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(manifest, dict) or manifest.get("cdn_allowed") is not False:
+        return {}
+    entries = manifest.get("entries")
+    if not isinstance(entries, list):
+        return {}
+    resolved_root = vendor_dir.resolve()
+    allowlist: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("enabled") is not True:
+            continue
+        fname = entry.get("filename")
+        expected_sha = entry.get("sha256")
+        max_bytes = entry.get("max_bytes", 1_048_576)
+        if (
+            not isinstance(fname, str)
+            or _VENDOR_FILENAME_RE.fullmatch(fname) is None
+            or not isinstance(expected_sha, str)
+            or len(expected_sha) != 64
+            or isinstance(max_bytes, bool)
+            or not isinstance(max_bytes, int)
+            or max_bytes <= 0
+        ):
+            continue
+        candidate = resolved_root / fname
+        if candidate.is_symlink() or not candidate.is_file():
+            continue
+        if candidate.resolve().parent != resolved_root:
+            continue
+        allowlist[fname] = {
+            "path": candidate,
+            "sha256": expected_sha.lower(),
+            "max_bytes": max_bytes,
+            "spdx_license": str(entry.get("spdx_license", "UNKNOWN")),
+        }
+    return allowlist
+
+
+_CLIENT_DISCONNECT_ERRORS = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+
+
+class LoopbackThreadingHTTPServer(ThreadingHTTPServer):
+    """Loopback-only ThreadingHTTPServer with clean daemon thread shutdown."""
+
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def _write_response_bytes(wfile: Any, body: bytes) -> bool:
+    """Write response bytes; return False cleanly when peer disconnects mid-send."""
+    try:
+        wfile.write(body)
+        wfile.flush()
+        return True
+    except _CLIENT_DISCONNECT_ERRORS:
+        return False
+
+
+def _send_headers_safe(handler: BaseHTTPRequestHandler) -> bool:
+    try:
+        handler.end_headers()
+        return True
+    except _CLIENT_DISCONNECT_ERRORS:
+        handler.close_connection = True
+        return False
+
+
 def make_visual_handler(
     html_path: Path = HTML_PATH,
     session_store: _EphemeralCSVSessionStore | None = None,
@@ -223,13 +355,58 @@ def make_visual_handler(
     teardown_html_path: Path = TEARDOWN_HTML_PATH,
     rea_manifest_paths: Sequence[str | Path] | None = None,
     xaeli_adapter: XaeliModelAdapter | None = None,
+    capability_dir: Path = DEFAULT_CAPABILITY_DIR,
+    vendor_dir: Path | None = None,
+    vendor_manifest_path: Path = _OPTIONAL_JS_MANIFEST_DEFAULT,
+    continuity_summary_path: Path | None = None,
+    otel_collector: Any | None = None,
+    otel_projection_path: Path | None = None,
+    otel_scope_id: str | None = None,
+    operation_receipt: Mapping[str, Any] | None = None,
 ) -> type[BaseHTTPRequestHandler]:
     """Create a loopback-locked request handler for the surface visualizer."""
     store = session_store if session_store is not None else _EphemeralCSVSessionStore()
     adapter = xaeli_adapter if xaeli_adapter is not None else XaeliModelAdapter.from_env()
+    vendor_allowlist = _load_verified_vendor_allowlist(vendor_dir, vendor_manifest_path)
+    active_csp = _CSP_LOCAL_VENDOR if vendor_allowlist else _CSP
+    csp_profile = "LOCAL_VENDOR_SELF" if vendor_allowlist else "DEFAULT_INLINE_ONLY"
     xaeli_csrf_token = secrets.token_urlsafe(32)
     xaeli_rate_lock = threading.Lock()
     xaeli_ask_timestamps: deque[float] = deque()
+    scoped_rea_lock = threading.Lock()
+    scoped_rea_cache: dict[str, Any] = {"key": None, "report": None}
+
+    def _get_cached_scoped_report() -> dict[str, Any]:
+        """Cache scoped Self-REA report per server instance, keyed on exact file mtime/size stat vector."""
+        from aurex.audit_self_rea_scanner import run_scoped_self_rea_audit
+
+        resolved_root = target_root.resolve()
+        stat_sig: list[tuple[str, int, int]] = []
+        for sub in ("aurex", "tests", "scripts", "demo", "dispater-web"):
+            d = resolved_root / sub
+            if not d.is_dir():
+                continue
+            for p in sorted(d.rglob("*")):
+                if p.is_symlink() or not p.is_file():
+                    continue
+                if any(part in ("__pycache__", ".pytest_cache", "node_modules") for part in p.parts):
+                    continue
+                if p.suffix.lower() not in (".py", ".js", ".mjs", ".ts", ".tsx", ".html", ".css"):
+                    continue
+                try:
+                    st = p.stat()
+                except OSError:
+                    continue
+                stat_sig.append((p.relative_to(resolved_root).as_posix(), st.st_size, st.st_mtime_ns))
+        key = tuple(stat_sig)
+        with scoped_rea_lock:
+            if scoped_rea_cache["key"] == key and scoped_rea_cache["report"] is not None:
+                return dict(scoped_rea_cache["report"])
+        report = {k: v for k, v in run_scoped_self_rea_audit(resolved_root).items() if k != "runtime_famix_mse"}
+        with scoped_rea_lock:
+            scoped_rea_cache["key"] = key
+            scoped_rea_cache["report"] = report
+        return dict(report)
 
     def _xaeli_rate_allow() -> bool:
         now = time.monotonic()
@@ -272,7 +449,8 @@ def make_visual_handler(
         return selected, None
 
     class SurfaceVisualHandler(BaseHTTPRequestHandler):
-        server_version = "VALEXII-DISPATER-SurfaceVisual/0.3"
+        server_version = "VALEXII-DISPATER-SurfaceVisual/0.4"
+        timeout = _HANDLER_SOCKET_TIMEOUT_SECONDS
 
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002
             if os.environ.get("DISPATER_VISUAL_QUIET") == "1":
@@ -319,6 +497,12 @@ def make_visual_handler(
                 return None, 413, f"Payload exceeds {MAX_POST_BODY_BYTES} byte limit (1 MiB)"
             return data, None, None
 
+        def handle_one_request(self) -> None:  # pragma: no cover - defensive disconnect guard
+            try:
+                super().handle_one_request()
+            except _CLIENT_DISCONNECT_ERRORS:
+                self.close_connection = True
+
         def _graceful_drain_on_reject(self) -> None:
             """RFC 7230 §6.6 bounded tear-down so clients read 413 without TCP RST."""
             self.close_connection = True
@@ -357,8 +541,11 @@ def make_visual_handler(
             if close_after:
                 self.send_header("Connection", "close")
             self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            if not _send_headers_safe(self):
+                return
+            if not _write_response_bytes(self.wfile, body):
+                self.close_connection = True
+                return
             if close_after:
                 self._graceful_drain_on_reject()
 
@@ -370,7 +557,13 @@ def make_visual_handler(
                 self._send_json(403, {"error": "invalid loopback origin"})
                 return
             route = urlsplit(self.path).path
-            if route in _GET_ONLY_ROUTES or route in _XAELI_GET_ROUTES:
+            if (
+                route in _GET_ONLY_ROUTES
+                or route in _XAELI_GET_ROUTES
+                or route.startswith("/api/sax-os/capabilities/")
+                or route.startswith("/vendor/")
+                or route.startswith("/dispater-web/")
+            ):
                 self._send_json(
                     405,
                     {"error": f"Method {method_name} not allowed on GET-only route", "allowed_methods": ["GET"]},
@@ -416,8 +609,10 @@ def make_visual_handler(
             )
             self.send_header("X-Packet-SHA256", packet_sha256)
             self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            if not _send_headers_safe(self):
+                return
+            if not _write_response_bytes(self.wfile, body):
+                self.close_connection = True
 
         def do_GET(self) -> None:
             if not self._valid_loopback_host():
@@ -432,7 +627,7 @@ def make_visual_handler(
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Content-Length", "0")
-                self.end_headers()
+                _send_headers_safe(self)
                 return
 
             if route == "/":
@@ -442,10 +637,10 @@ def make_visual_handler(
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("X-Frame-Options", "DENY")
-                self.send_header("Content-Security-Policy", _CSP)
+                self.send_header("Content-Security-Policy", active_csp)
                 self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                if _send_headers_safe(self) and not _write_response_bytes(self.wfile, body):
+                    self.close_connection = True
                 return
 
             if route == "/sax-os-3d-teardown":
@@ -458,10 +653,10 @@ def make_visual_handler(
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("X-Frame-Options", "DENY")
-                self.send_header("Content-Security-Policy", _CSP)
+                self.send_header("Content-Security-Policy", active_csp)
                 self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                if _send_headers_safe(self) and not _write_response_bytes(self.wfile, body):
+                    self.close_connection = True
                 return
 
             if route == "/api/xaeli/status":
@@ -479,6 +674,94 @@ def make_visual_handler(
                     self._send_json(403, {"error": "invalid loopback origin"})
                     return
                 self._send_json(200, build_rea_registry())
+                return
+
+            if route == "/api/xaeli/retrieve":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                q_vals = query.get("q")
+                if q_vals is None or len(q_vals) != 1 or not q_vals[0].strip():
+                    self._send_json(400, {"error": "Provide a single non-empty q query parameter"})
+                    return
+                ds_vals = query.get("dataset")
+                ds_arg: str | None = None
+                if ds_vals is not None:
+                    if len(ds_vals) != 1 or not ds_vals[0].strip():
+                        self._send_json(400, {"error": "Provide a single dataset parameter"})
+                        return
+                    ds_arg = ds_vals[0].strip()
+                    if _has_traversal_token(ds_arg) or "/" in ds_arg:
+                        self._send_json(400, {"error": "Invalid dataset parameter"})
+                        return
+                from aurex.surface_visual_projection import answer_deterministic_xaeli_query
+
+                try:
+                    result = answer_deterministic_xaeli_query(
+                        q_vals[0],
+                        target_root=target_root,
+                        dataset=ds_arg,
+                    )
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                self._send_json(200, result)
+                return
+
+            if route == "/api/knowledge/retrieve":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                q_vals = query.get("q")
+                if q_vals is None or len(q_vals) != 1 or not q_vals[0].strip():
+                    self._send_json(400, {"error": "Provide a single non-empty q query parameter"})
+                    return
+                tenant_val = (query.get("tenant") or ["default"])[0].strip()
+                scope_val = (query.get("scope") or ["default"])[0].strip()
+                if _has_traversal_token(tenant_val) or _has_traversal_token(scope_val):
+                    self._send_json(400, {"error": "Invalid tenant or scope parameter"})
+                    return
+                from aurex.database import DEFAULT_DB_PATH
+                from aurex.gate_knowledge_convergence import (
+                    KnowledgeConvergenceError,
+                    answer_xaeli_knowledge_query,
+                )
+
+                db_file = Path(DEFAULT_DB_PATH)
+                if not db_file.is_file():
+                    self._send_json(
+                        200,
+                        {
+                            "schema": "valexii.surface.xaeli_knowledge_answer.v1",
+                            "query": q_vals[0].strip()[:512],
+                            "status": "ABSTAIN",
+                            "tier2_memory_status": "HOLD_UNAVAILABLE_CONTRACT",
+                            "model_inference": "HOLD",
+                            "financial_authority": "NONE",
+                            "ghost_financial_delta_usd": "0.00",
+                            "read_only": True,
+                            "now": "No durable System Knowledge store initialized yet (read-only ABSTAIN).",
+                            "changed": [],
+                            "next": "Run governed Brain Trust cycle and independent qualification.",
+                            "why": "GET /api/knowledge/retrieve never creates or mutates durable state.",
+                            "proof": [],
+                        },
+                    )
+                    return
+                try:
+                    ans = answer_xaeli_knowledge_query(
+                        str(db_file),
+                        query=q_vals[0],
+                        tenant_id=tenant_val,
+                        scope=scope_val,
+                        authorized_scopes=(scope_val,),
+                    )
+                except KnowledgeConvergenceError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                self._send_json(200, ans)
                 return
 
             if route in _XAELI_POST_ROUTES or route in _POST_ONLY_ROUTES:
@@ -501,8 +784,12 @@ def make_visual_handler(
                         "financial_authority": "NONE",
                         "compliance_authority": "NONE",
                         "permitted_effect": "NONE",
+                        "live_inference": "HOLD",
+                        "mnemosyne_tier2": "LOCKED",
                         "renderer": "CANVAS2D_ORTHOGRAPHIC",
                         "threejs_webgl_implemented": False,
+                        "optional_vendor_js_active": bool(vendor_allowlist),
+                        "csp_profile": csp_profile,
                         "datasets": sorted(ALLOWED_DATASETS.keys()),
                         "scenarios": sorted(ALLOWED_SCENARIOS.keys()),
                         "csv_contract_kinds": sorted(CSV_CONTRACTS.keys()),
@@ -780,6 +1067,845 @@ def make_visual_handler(
                 self._send_json(200, rea_scene)
                 return
 
+            if route == "/api/imperium/continuity-summary":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                if continuity_summary_path is not None and continuity_summary_path.is_file():
+                    try:
+                        loaded = json.loads(continuity_summary_path.read_text(encoding="utf-8"))
+                        if not isinstance(loaded, dict):
+                            raise ValueError("continuity summary must be an object")
+                        loaded["authority"] = "NONE"
+                        loaded["financial_authority"] = "NONE"
+                        loaded["production"] = "HOLD"
+                        loaded["paid_fallback"] = "OFF"
+                        loaded["renderer_default"] = "CANVAS2D_ORTHOGRAPHIC"
+                        loaded["optional_vendor_status"] = (
+                            "LOCAL_ALLOWLIST_VERIFIED" if vendor_allowlist else "ABSENT_HOOK_ONLY"
+                        )
+                        self._send_json(200, loaded)
+                        return
+                    except (OSError, ValueError, json.JSONDecodeError) as exc:
+                        self._send_json(422, {"error": str(exc)[:220], "status": "DISPUTED_CONTINUITY_SUMMARY"})
+                        return
+                from aurex.gate_quota_continuity import build_imperium_continuity_projection
+
+                projection = build_imperium_continuity_projection(
+                    csp_profile=csp_profile,
+                    optional_vendor_status=(
+                        "LOCAL_ALLOWLIST_VERIFIED" if vendor_allowlist else "ABSENT_HOOK_ONLY"
+                    ),
+                )
+                projection["status"] = "NOT_INSTRUMENTED"
+                self._send_json(200, projection)
+                return
+
+            if route == "/api/imperium/ghidra-summary":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.audit_ghidra_assimilation import build_imperium_ghidra_projection
+
+                projection = build_imperium_ghidra_projection(root_dir=target_root)
+                self._send_json(200, projection)
+                return
+
+            if route == "/api/imperium/otel-summary":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.surface_otel import OTelGovernanceError, build_imperium_otel_summary
+
+                try:
+                    summary = build_imperium_otel_summary(
+                        otel_collector,
+                        projection_path=otel_projection_path,
+                        expected_scope_id=otel_scope_id,
+                    )
+                except OTelGovernanceError as exc:
+                    status = 403 if exc.code in {
+                        "TELEMETRY_SCOPE_MISMATCH",
+                        "UNSAFE_PROJECTION_PATH",
+                        "EXTERNAL_EXPORTER_FORBIDDEN",
+                        "FORBIDDEN_TELEMETRY_ATTRIBUTE",
+                        "FORBIDDEN_TELEMETRY_VALUE",
+                    } else 409
+                    self._send_json(status, {"error": exc.code, "detail": "telemetry projection rejected"})
+                    return
+                self._send_json(200, summary)
+                return
+
+            if route == "/api/imperium/visual-scales":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                manifest_data: dict[str, Any] = {}
+                if vendor_manifest_path.is_file():
+                    try:
+                        loaded_manifest = json.loads(vendor_manifest_path.read_text(encoding="utf-8"))
+                        if isinstance(loaded_manifest, dict):
+                            manifest_data = loaded_manifest
+                    except (OSError, json.JSONDecodeError):
+                        manifest_data = {}
+                entries = manifest_data.get("entries") if isinstance(manifest_data.get("entries"), list) else []
+                asset_matrix = [
+                    {
+                        "id": str(e.get("id", "unknown")),
+                        "spdx_license": str(e.get("spdx_license", "UNKNOWN")),
+                        "integration_kind": str(e.get("integration_kind", "OPTIONAL_HOOK_TEMPLATE")),
+                        "availability": str(e.get("availability", "HOLD_ABSENT_LOCAL_OFFLINE")),
+                        "enabled": bool(e.get("enabled", False)),
+                        "upstream_executing": bool(e.get("enabled", False) and str(e.get("filename", "")) in vendor_allowlist),
+                    }
+                    for e in entries
+                    if isinstance(e, dict)
+                ]
+                self._send_json(
+                    200,
+                    {
+                        "schema": "valexii.surface.visual_scales.v1",
+                        "renderer_default": "CANVAS2D_ORTHOGRAPHIC",
+                        "threejs_webgl_implemented": False,
+                        "upstream_integrated": bool(vendor_allowlist),
+                        "actual_upstream_integrations": sorted(vendor_allowlist.keys()),
+                        "optional_hooks_only": [a["id"] for a in asset_matrix if not a["upstream_executing"]],
+                        "external_asset_pipeline": manifest_data.get("external_asset_pipeline", {}),
+                        "asset_matrix": asset_matrix,
+                        "csp_profile": csp_profile,
+                        "cdn_allowed": False,
+                        "unsafe_eval_allowed": False,
+                        "scales": {
+                            "MACRO": {
+                                "name": "OMNIVISION",
+                                "label": "Hierarchical business and architecture map",
+                                "levels": ["VALEXII", "DISPATER", "intake|audit|gate|surface", "modules"],
+                                "drilldown_target": "MESO",
+                                "route": "/api/sax-os/self-rea",
+                            },
+                            "MESO": {
+                                "name": "IMPERIUM",
+                                "label": "Exploded industrial assemblies and interactive dependency/financial paths",
+                                "assemblies": ["intake_chassis", "audit_chamber", "gate_inhibitor_bank", "surface_lens"],
+                                "drilldown_target": "MICRO",
+                                "route": "/api/scene",
+                            },
+                            "MICRO": {
+                                "name": "EVIDENCE",
+                                "label": "Individual records, algorithms, transactions, contracts, findings, and source anchors",
+                                "attributes": ["cell_provenance", "source_anchor", "sha256", "observation_class", "hold_state"],
+                                "drilldown_target": None,
+                                "route": "/api/sax-os/capabilities",
+                            },
+                        },
+                        "governance": {
+                            "production": "HOLD",
+                            "financial_authority": "NONE",
+                            "independent_acceptance": "HOLD",
+                            "paid_fallback": "OFF",
+                        },
+                    },
+                )
+                return
+
+            if route == "/api/imperium/sarif-summary":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.surface_visual_projection import build_sarif_summary
+
+                self._send_json(200, build_sarif_summary(target_root))
+                return
+
+            if route == "/api/imperium/assurance-summary":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.surface_visual_projection import build_assurance_summary
+
+                self._send_json(200, build_assurance_summary())
+                return
+
+            if route == "/api/imperium/graph-projection":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.surface_visual_projection import (
+                    PROJECTION_MODES,
+                    build_imperium_graph_projection,
+                    serialize_projection_to_mermaid,
+                )
+
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                mode_vals = query.get("mode")
+                if mode_vals is None:
+                    proj_mode = "immersive"
+                elif len(mode_vals) != 1 or mode_vals[0] not in PROJECTION_MODES:
+                    self._send_json(
+                        400,
+                        {"error": "Unsupported mode parameter", "allowed": list(PROJECTION_MODES)},
+                    )
+                    return
+                else:
+                    proj_mode = mode_vals[0]
+
+                ghost_vals = query.get("include_ghosts")
+                if ghost_vals is None:
+                    inc_ghosts = True
+                elif len(ghost_vals) != 1 or ghost_vals[0] not in ("0", "1", "true", "false"):
+                    self._send_json(400, {"error": "include_ghosts must be 0, 1, true, or false"})
+                    return
+                else:
+                    inc_ghosts = ghost_vals[0] in ("1", "true")
+
+                fmt_vals = query.get("format")
+                if fmt_vals is None:
+                    out_fmt = "json"
+                elif len(fmt_vals) != 1 or fmt_vals[0] not in ("json", "mermaid"):
+                    self._send_json(400, {"error": "Unsupported format; allowed: json, mermaid"})
+                    return
+                else:
+                    out_fmt = fmt_vals[0]
+
+                projection = build_imperium_graph_projection(
+                    target_root,
+                    capability_dir=capability_dir,
+                    otel_collector=otel_collector,
+                    otel_projection_path=otel_projection_path,
+                    otel_scope_id=otel_scope_id,
+                    scoped_report=_get_cached_scoped_report(),
+                    operation_receipt=operation_receipt,
+                    mode=proj_mode,
+                    include_ghosts=inc_ghosts,
+                )
+                if out_fmt == "mermaid":
+                    mmd = serialize_projection_to_mermaid(projection, include_ghosts=inc_ghosts)
+                    mmd_body = mmd["mermaid_text"].encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("X-Frame-Options", "DENY")
+                    self.send_header("Content-Security-Policy", _API_CSP)
+                    self.send_header("X-Mermaid-SHA256", mmd["mermaid_sha256"])
+                    self.send_header("Content-Length", str(len(mmd_body)))
+                    self.end_headers()
+                    self.wfile.write(mmd_body)
+                    return
+                self._send_json(200, projection)
+                return
+
+            if route == "/api/imperium/med-convergence":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.gate_med_convergence import build_med_convergence_summary
+
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                live_vals = query.get("live")
+                if live_vals is None:
+                    inc_live = False
+                elif len(live_vals) != 1 or live_vals[0] not in ("0", "1", "true", "false"):
+                    self._send_json(400, {"error": "live must be 0, 1, true, or false"})
+                    return
+                else:
+                    inc_live = live_vals[0] in ("1", "true")
+                ds_vals = query.get("dataset")
+                ds_name = "mesa_october"
+                if ds_vals is not None:
+                    if len(ds_vals) != 1 or ds_vals[0] not in ("mesa_october", "mesa_revised"):
+                        self._send_json(400, {"error": "Unsupported dataset"})
+                        return
+                    ds_name = ds_vals[0]
+                payload = build_med_convergence_summary(
+                    include_live_execution=inc_live,
+                    target_root=target_root,
+                    dataset=ds_name,
+                )
+                self._send_json(200, payload)
+                return
+
+            if route == "/api/imperium/model-intelligence":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.surface_visual_projection import build_model_intelligence_projection
+
+                payload = build_model_intelligence_projection(verify_hashes=False)
+                self._send_json(200, payload)
+                return
+
+            if route == "/api/imperium/business-reconstruction":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.audit_business_reconstruction import (
+                    answer_business_xaeli_question,
+                    build_amelioration_register,
+                    build_audit_readiness_findings,
+                    build_synthetic_business_corpus,
+                    evaluate_golden_and_corpus_lineage,
+                )
+
+                corpus = build_synthetic_business_corpus()
+                lineage = evaluate_golden_and_corpus_lineage(corpus)
+                audit = build_audit_readiness_findings(corpus, lineage)
+                amelioration = build_amelioration_register(audit=audit, lineage=lineage)
+                self._send_json(
+                    200,
+                    {
+                        "schema": "valexii.imperium.business_reconstruction_summary.v1",
+                        "company_name": corpus["company_name"],
+                        "financial_lineage": lineage,
+                        "audit_readiness": audit,
+                        "amelioration_register": amelioration,
+                        "xaeli_answers": [
+                            answer_business_xaeli_question("Where is money potentially being lost?", lineage, audit),
+                            answer_business_xaeli_question("Which invoices remain unpaid?", lineage, audit),
+                        ],
+                        "financial_authority": "NONE",
+                        "compliance_authority": "NONE",
+                        "confirmed_recovery_usd": "0.00",
+                    },
+                )
+                return
+
+            if route == "/api/imperium/mind-map":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.audit_business_reconstruction import (
+                    build_amelioration_register,
+                    build_audit_readiness_findings,
+                    build_synthetic_business_corpus,
+                    evaluate_golden_and_corpus_lineage,
+                )
+                from aurex.surface_visual_projection import build_owner_mind_map_projection
+
+                corpus = build_synthetic_business_corpus(include_ops_events=True)
+                lineage = evaluate_golden_and_corpus_lineage(corpus)
+                audit = build_audit_readiness_findings(corpus, lineage)
+                aml = build_amelioration_register(audit=audit, lineage=lineage)
+                op_id = str((operation_receipt or {}).get("operation_id") or "op-standalone")
+                diag = str((operation_receipt or {}).get("diagnostic_ref") or "diag-standalone")
+                self._send_json(200, build_owner_mind_map_projection(corpus, lineage, aml, operation_id=op_id, diagnostic_ref=diag))
+                return
+
+            if route == "/api/imperium/historical-replay":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.audit_business_reconstruction import build_synthetic_business_corpus
+                from aurex.audit_providence_intelligence import build_historical_business_timeline
+                from aurex.surface_visual_projection import build_historical_replay_projection
+
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                as_of_raw = (query.get("as_of") or ["2026-10-15"])[0].strip()
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of_raw):
+                    self._send_json(400, {"error": "as_of must be YYYY-MM-DD"})
+                    return
+                corpus = build_synthetic_business_corpus(include_ops_events=True)
+                op_id = str((operation_receipt or {}).get("operation_id") or "op-standalone")
+                diag = str((operation_receipt or {}).get("diagnostic_ref") or "diag-standalone")
+                tl = build_historical_business_timeline(corpus, operation_id=op_id, diagnostic_ref=diag)
+                try:
+                    payload = build_historical_replay_projection(tl, as_of_date=as_of_raw)
+                except ValueError:
+                    self._send_json(400, {"error": "invalid as_of calendar date"})
+                    return
+                self._send_json(200, payload)
+                return
+
+            if route == "/api/imperium/predictive-amelioration":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.audit_business_reconstruction import (
+                    build_synthetic_business_corpus,
+                    evaluate_golden_and_corpus_lineage,
+                )
+                from aurex.audit_providence_intelligence import (
+                    build_bayesian_advisory_report,
+                    build_historical_business_timeline,
+                    build_predictive_amelioration_register,
+                    build_process_intelligence_report,
+                )
+                from aurex.surface_visual_projection import build_predictive_ghost_projection
+
+                corpus = build_synthetic_business_corpus(include_ops_events=True)
+                lineage = evaluate_golden_and_corpus_lineage(corpus)
+                op_id = str((operation_receipt or {}).get("operation_id") or "op-standalone")
+                diag = str((operation_receipt or {}).get("diagnostic_ref") or "diag-standalone")
+                tl = build_historical_business_timeline(corpus, operation_id=op_id, diagnostic_ref=diag)
+                proc = build_process_intelligence_report(corpus, lineage, tl, operation_id=op_id, diagnostic_ref=diag)
+                bay = build_bayesian_advisory_report(corpus, lineage, operation_id=op_id, diagnostic_ref=diag)
+                aml = build_predictive_amelioration_register(proc, bay, operation_id=op_id, diagnostic_ref=diag)
+                self._send_json(200, build_predictive_ghost_projection(bay, aml))
+                return
+
+            if route == "/api/audit/amelioration-chart":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.audit_amelioration_chart import build_amelioration_chart
+
+                chart = build_amelioration_chart(root_dir=target_root)
+                self._send_json(200, chart)
+                return
+
+            if route == "/api/imperium/visual-routing":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.surface_visual_routing import ALLOWED_PLAYBOOK_IDS, build_visual_routing_bundle
+
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                tour_vals = query.get("tour")
+                requested_tour: str | None = None
+                if tour_vals is not None:
+                    if len(tour_vals) != 1 or not tour_vals[0].strip():
+                        self._send_json(400, {"error": "Provide a single non-empty tour parameter"})
+                        return
+                    requested_tour = tour_vals[0].strip()
+                    if requested_tour not in ALLOWED_PLAYBOOK_IDS:
+                        self._send_json(
+                            400,
+                            {
+                                "error": f"Unknown tour playbook: {requested_tour}",
+                                "allowed_playbooks": list(ALLOWED_PLAYBOOK_IDS),
+                            },
+                        )
+                        return
+                as_of_vals = query.get("as_of")
+                if as_of_vals is None:
+                    as_of_raw = "2026-10-15"
+                elif len(as_of_vals) != 1:
+                    self._send_json(400, {"error": "Provide a single as_of query parameter"})
+                    return
+                else:
+                    as_of_raw = as_of_vals[0].strip()
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of_raw):
+                    self._send_json(400, {"error": "as_of must be YYYY-MM-DD"})
+                    return
+                try:
+                    from datetime import date as _date
+
+                    _date.fromisoformat(as_of_raw)
+                except ValueError:
+                    self._send_json(400, {"error": "invalid as_of calendar date"})
+                    return
+                op_id = str((operation_receipt or {}).get("operation_id") or "op-standalone")
+                diag = str((operation_receipt or {}).get("diagnostic_ref") or "diag-standalone")
+                payload = build_visual_routing_bundle(
+                    operation_id=op_id,
+                    diagnostic_ref=diag,
+                    knowledge_date=as_of_raw,
+                    requested_tour_id=requested_tour,
+                )
+                self._send_json(200, payload)
+                return
+
+            if route == "/api/imperium/unified-workspace":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                from aurex.database import DEFAULT_DB_PATH
+                from aurex.surface_visual_routing import build_unified_workspace_snapshot
+
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                single_params: dict[str, str] = {}
+                for pname, pdefault in (
+                    ("as_of", "2026-10-15"),
+                    ("context", "business"),
+                    ("q", ""),
+                    ("tenant", "default"),
+                    ("scope", "default"),
+                ):
+                    pvals = query.get(pname)
+                    if pvals is None:
+                        single_params[pname] = pdefault
+                    elif len(pvals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {pname} query parameter"})
+                        return
+                    else:
+                        single_params[pname] = pvals[0] if pname == "q" else pvals[0].strip()
+                as_of_raw = single_params["as_of"]
+                ctx_raw = single_params["context"]
+                tour_vals = query.get("tour")
+                tour_raw: str | None = None
+                if tour_vals is not None:
+                    if len(tour_vals) != 1 or not tour_vals[0].strip():
+                        self._send_json(400, {"error": "Provide a single non-empty tour parameter"})
+                        return
+                    tour_raw = tour_vals[0].strip()
+                q_raw = single_params["q"]
+                tenant_raw = single_params["tenant"]
+                scope_raw = single_params["scope"]
+                if _has_traversal_token(tenant_raw) or _has_traversal_token(scope_raw):
+                    self._send_json(400, {"error": "Invalid tenant or scope parameter"})
+                    return
+                op_id = (operation_receipt or {}).get("operation_id")
+                diag = (operation_receipt or {}).get("diagnostic_ref")
+                try:
+                    payload = build_unified_workspace_snapshot(
+                        target_root=target_root,
+                        db_path=Path(DEFAULT_DB_PATH),
+                        tenant_id=tenant_raw,
+                        scope=scope_raw,
+                        operation_id=str(op_id) if op_id else None,
+                        diagnostic_ref=str(diag) if diag else None,
+                        as_of=as_of_raw,
+                        context_id=ctx_raw,
+                        tour_id=tour_raw,
+                        query=q_raw,
+                        scoped_report=_get_cached_scoped_report(),
+                    )
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                self._send_json(200, payload)
+                return
+
+            if route == "/api/imperium/obsidian-mirror-export":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                import urllib.parse as _up; query = _up.parse_qs(_up.urlparse(self.path).query)
+                for single_param in ("dataset", "as_of_date", "view_mode", "selected_id"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                dataset = (query.get("dataset") or ["mesa_october"])[0]
+                if dataset not in ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown dataset: {dataset}",
+                            "allowed": sorted(ALLOWED_DATASETS.keys()),
+                        },
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0]
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                view_mode = (query.get("view_mode") or ["3D"])[0]
+                if view_mode not in ("3D", "3.75D", "4D"):
+                    self._send_json(400, {"error": "view_mode must be 3D, 3.75D, or 4D"})
+                    return
+                selected_id = (query.get("selected_id") or [None])[0]
+                try:
+                    from aurex.surface_visual_projection import build_obsidian_mirror_export
+
+                    live_scene = load_live_scene(
+                        dataset,
+                        csv_snapshots=store.list_snapshots(),
+                        as_of_date=as_of_str,
+                        emet_db_path=emet_db_path,
+                    )
+                    export_payload = build_obsidian_mirror_export(
+                        live_scene,
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                        selected_id=selected_id,
+                        view_mode=view_mode,
+                    )
+                except (IngestError, EmetStoreError, ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                encoded = json.dumps(export_payload, indent=2, sort_keys=True, allow_nan=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Export-SHA256", str(export_payload["export_sha256"]))
+                self.send_header(
+                    "Content-Disposition",
+                    f'attachment; filename="obsidian_mirror_{dataset}.json"',
+                )
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/leakage-discovery":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                for single_param in ("dataset", "as_of_date"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                dataset = (query.get("dataset") or ["mesa_october"])[0]
+                if dataset not in ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown dataset: {dataset}",
+                            "allowed": sorted(ALLOWED_DATASETS.keys()),
+                        },
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0]
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    from aurex.surface_visual_projection import build_leakage_value_summary
+
+                    live_scene = load_live_scene(
+                        dataset,
+                        csv_snapshots=store.list_snapshots(),
+                        as_of_date=as_of_str,
+                        emet_db_path=emet_db_path,
+                    )
+                    summary_payload = build_leakage_value_summary(
+                        live_scene,
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                    )
+                except (IngestError, EmetStoreError, ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                encoded = json.dumps(summary_payload, indent=2, sort_keys=True, allow_nan=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Export-SHA256", str(summary_payload["summary_sha256"]))
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/scene-contract":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                web_dir = (target_root / "dispater-web").resolve()
+                module_digests: dict[str, dict[str, Any]] = {}
+                for mname in sorted(_DISPATER_WEB_ALLOWLIST):
+                    mpath = web_dir / mname
+                    if not mpath.is_symlink() and mpath.is_file() and mpath.resolve().parent == web_dir:
+                        raw_m = mpath.read_bytes()
+                        if len(raw_m) <= _MAX_DISPATER_WEB_BYTES:
+                            module_digests[mname] = {
+                                "url": f"/dispater-web/{mname}",
+                                "sha256": sha256_bytes(raw_m),
+                                "bytes": len(raw_m),
+                                "status": "LOCAL_VERIFIED_READONLY",
+                            }
+                from aurex.surface_visual_projection import build_host_runtime_readiness
+
+                host_runtime_readiness = build_host_runtime_readiness()
+                self._send_json(
+                    200,
+                    {
+                        "schema": "valexii.surface.canonical_scene_contract.v1",
+                        "renderer_default": "CANVAS2D_ORTHOGRAPHIC",
+                        "renderer_profiles": {
+                            "CANVAS2D_ORTHOGRAPHIC": "ACTIVE_FALLBACK_DEFAULT",
+                            "CYTOSCAPE_ELK_GRAPH": "OPT_IN_LOCAL_VENDOR" if vendor_allowlist else "UNAVAILABLE_DEFAULT_CSP",
+                            "THREEJS_WEBGL2": "RESOURCE_HOLD_FOR_DELL",
+                            "PIXIJS_WEBGL2": "DEFERRED_NOT_VENDORED",
+                        },
+                        "contexts": ["business", "financial", "rea", "model", "governance", "amelioration"],
+                        "districts": [
+                            "district:finances",
+                            "district:operations",
+                            "district:equipment",
+                            "district:employees",
+                            "district:customers",
+                            "district:vendors",
+                            "district:records",
+                            "district:audit_readiness",
+                            "district:amelioration",
+                        ],
+                        "semantic_zoom_tiers": ["MACRO", "MESO", "MICRO"],
+                        "dormant_models": [
+                            {"id": "qwen3_q8", "label": "Qwen3 Q8", "activity_state": "RESOURCE_HOLD_FOR_DELL"},
+                            {"id": "reasongraph_q4", "label": "ReasonGraph Q4", "activity_state": "RESOURCE_HOLD_FOR_DELL"},
+                            {"id": "router_lora", "label": "Router LoRA", "activity_state": "DETERMINISTIC_FALLBACK"},
+                            {"id": "tldr_lora", "label": "TLDR LoRA", "activity_state": "DETERMINISTIC_FALLBACK"},
+                        ],
+                        "hard_budgets": {
+                            "max_visible_nodes_incl_groups": 500,
+                            "max_visible_edges": 1500,
+                            "max_dpr": 2,
+                            "idle_raf_allowed": False,
+                        },
+                        "governance_locks": {
+                            "production": "HOLD",
+                            "financial_authority": "NONE",
+                            "compliance_authority": "NONE",
+                            "independent_acceptance": "HOLD",
+                            "live_inference": "HOLD",
+                            "paid_fallback": "OFF",
+                        },
+                        "browser_status": "BROWSER_UNOBSERVED",
+                        "operation_id": str((operation_receipt or {}).get("operation_id") or "op-standalone"),
+                        "diagnostic_ref": str((operation_receipt or {}).get("diagnostic_ref") or "diag-standalone"),
+                        "modules": module_digests,
+                        "excluded_modules": {
+                            "equipment-models.mjs": "EXCLUDED_ABSENT_THREE_DEP",
+                        },
+                        "obsidian_mirror_adapters": {
+                            "schema": "valexii.obsidian_mirror.adapter_hooks.v1",
+                            "status": "ALL_HOOKS_DISABLED_ABSENT_LOCAL",
+                            "ids": ["graphology_sigma", "3d_force_graph", "ruptures", "stumpy", "outlines"],
+                            "export_endpoint": "/api/imperium/obsidian-mirror-export",
+                            "enabled": False,
+                        },
+                        "leakage_detection_adapters": {
+                            "schema": "valexii.audit.leakage_adapter_hooks.v1",
+                            "status": "ALL_HOOKS_DISABLED_ABSENT_LOCAL",
+                            "ids": ["splink", "rapidfuzz", "followthemoney", "pyod", "benford_law_forensics"],
+                            "discovery_endpoint": "/api/imperium/leakage-discovery",
+                            "exposure_label": "CANDIDATE_EXPOSURE",
+                            "confirmed_recovery_usd": "0.00",
+                            "enabled": False,
+                        },
+                        "host_runtime_readiness": host_runtime_readiness,
+                        "cdn_allowed": False,
+                        "unsafe_eval_allowed": False,
+                    },
+                )
+                return
+
+            if route.startswith("/dispater-web/"):
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                fname = route[len("/dispater-web/") :]
+                if not fname or "/" in fname or _has_traversal_token(fname) or _DISPATER_WEB_FILENAME_RE.fullmatch(fname) is None:
+                    self._send_json(400, {"error": "Invalid canonical module name"})
+                    return
+                if fname not in _DISPATER_WEB_ALLOWLIST:
+                    self._send_json(404, {"error": "Module not allowlisted", "status": "UNAVAILABLE_MODULE"})
+                    return
+                web_dir = (target_root / "dispater-web").resolve()
+                mpath = web_dir / fname
+                if mpath.is_symlink() or not mpath.is_file() or mpath.resolve().parent != web_dir:
+                    self._send_json(404, {"error": "Canonical module missing"})
+                    return
+                raw_m = mpath.read_bytes()
+                if len(raw_m) > _MAX_DISPATER_WEB_BYTES:
+                    self._send_json(422, {"error": "Canonical module exceeds byte limit"})
+                    return
+                content_type = (
+                    "text/css; charset=utf-8"
+                    if fname.endswith(".css")
+                    else "application/javascript; charset=utf-8"
+                )
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Module-SHA256", sha256_bytes(raw_m))
+                self.send_header("Content-Length", str(len(raw_m)))
+                if _send_headers_safe(self) and not _write_response_bytes(self.wfile, raw_m):
+                    self.close_connection = True
+                return
+
+            if route.startswith("/vendor/"):
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                fname = route[len("/vendor/") :]
+                if not fname or "/" in fname or _has_traversal_token(fname) or _VENDOR_FILENAME_RE.fullmatch(fname) is None:
+                    self._send_json(400, {"error": "Invalid vendor asset name"})
+                    return
+                entry = vendor_allowlist.get(fname)
+                if entry is None:
+                    self._send_json(
+                        404,
+                        {
+                            "error": "Optional vendor asset unavailable or not allowlisted",
+                            "status": "UNAVAILABLE_OPTIONAL_VENDOR",
+                        },
+                    )
+                    return
+                asset_path: Path = entry["path"]
+                if asset_path.is_symlink() or not asset_path.is_file():
+                    self._send_json(404, {"error": "Optional vendor asset missing"})
+                    return
+                raw = asset_path.read_bytes()
+                if len(raw) > entry["max_bytes"]:
+                    self._send_json(422, {"error": "Vendor asset exceeds byte limit"})
+                    return
+                if sha256_bytes(raw) != entry["sha256"]:
+                    self._send_json(422, {"error": "DISPUTED_VENDOR_ASSET: sha256 mismatch"})
+                    return
+                content_type = (
+                    "text/css; charset=utf-8"
+                    if fname.endswith(".css")
+                    else "application/javascript; charset=utf-8"
+                )
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("Content-Length", str(len(raw)))
+                if _send_headers_safe(self) and not _write_response_bytes(self.wfile, raw):
+                    self.close_connection = True
+                return
+
+            if route == "/api/sax-os/capabilities":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                try:
+                    status_payload = load_sealed_capability_status(capability_dir)
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220], "seal_state": "DISPUTED_CAPABILITY_BUNDLE"})
+                    return
+                self._send_json(200, status_payload)
+                return
+
+            if route.startswith("/api/sax-os/capabilities/"):
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                cap_id = route[len("/api/sax-os/capabilities/") :]
+                if not cap_id or "/" in cap_id or _has_traversal_token(cap_id):
+                    self._send_json(400, {"error": "Invalid capability id"})
+                    return
+                if cap_id not in ALLOWED_CAPABILITY_IDS:
+                    self._send_json(
+                        404,
+                        {
+                            "error": f"Unknown capability id: {cap_id}",
+                            "allowed": list(ALLOWED_CAPABILITY_IDS),
+                        },
+                    )
+                    return
+                try:
+                    detail_payload = load_sealed_capability_detail(cap_id, capability_dir)
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220], "seal_state": "DISPUTED_CAPABILITY_RESULT"})
+                    return
+                self._send_json(200, detail_payload)
+                return
+
             if route == "/api/sax-os/self-rea":
                 if not self._valid_loopback_origin():
                     self._send_json(403, {"error": "invalid loopback origin"})
@@ -876,13 +2002,16 @@ def make_visual_handler(
                     self.send_header("X-Scene-SHA256", str(self_rea_scene["scene_sha256"]))
                     self.send_header("X-MSE-SHA256", str(self_rea_scene["famix_model"]["mse_sha256"]))
                     self.send_header("Content-Length", str(len(mse_body)))
-                    self.end_headers()
-                    self.wfile.write(mse_body)
+                    if _send_headers_safe(self) and not _write_response_bytes(self.wfile, mse_body):
+                        self.close_connection = True
                 else:
                     self._send_json(200, self_rea_scene)
                 return
 
             if route == "/api/report/reconstruction-packet":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
                 query = parse_qs(parsed.query, keep_blank_values=True)
                 dataset_vals = query.get("dataset")
                 if dataset_vals is None:
@@ -959,6 +2088,17 @@ def make_visual_handler(
                     self._send_json(200, packet)
                 return
 
+            if route in _POST_ONLY_ROUTES or route in _XAELI_POST_ROUTES:
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                self._send_json(
+                    405,
+                    {"error": "Method GET not allowed on POST-only route", "allowed_methods": ["POST"]},
+                    allow_header="POST",
+                )
+                return
+
             self._send_json(404, {"error": "not found"})
 
         def do_POST(self) -> None:
@@ -972,7 +2112,13 @@ def make_visual_handler(
             parsed = urlsplit(self.path)
             route = parsed.path
 
-            if route in _GET_ONLY_ROUTES or route in _XAELI_GET_ROUTES:
+            if (
+                route in _GET_ONLY_ROUTES
+                or route in _XAELI_GET_ROUTES
+                or route.startswith("/api/sax-os/capabilities/")
+                or route.startswith("/vendor/")
+                or route.startswith("/dispater-web/")
+            ):
                 self._send_json(
                     405,
                     {"error": "Method POST not allowed on GET-only route", "allowed_methods": ["GET"]},
@@ -1343,6 +2489,11 @@ def make_visual_handler(
                 content_type = (self.headers.get("Content-Type") or "").lower()
                 if content_type.startswith("text/csv"):
                     query = parse_qs(parsed.query, keep_blank_values=True)
+                    for qname in ("contract_kind", "filename", "authorize_read_only"):
+                        qvals = query.get(qname)
+                        if qvals is not None and len(qvals) != 1:
+                            self._send_json(400, {"error": f"Provide a single {qname} query parameter"})
+                            return
                     contract_kind = (query.get("contract_kind") or [""])[0]
                     filename = (query.get("filename") or [f"{contract_kind or 'upload'}.csv"])[0]
                     auth_flag = (query.get("authorize_read_only") or [""])[0].lower() == "true"
@@ -1431,12 +2582,20 @@ def create_visual_server(
     teardown_html_path: Path = TEARDOWN_HTML_PATH,
     rea_manifest_paths: Sequence[str | Path] | None = None,
     xaeli_adapter: XaeliModelAdapter | None = None,
+    capability_dir: Path = DEFAULT_CAPABILITY_DIR,
+    vendor_dir: Path | None = None,
+    vendor_manifest_path: Path = _OPTIONAL_JS_MANIFEST_DEFAULT,
+    continuity_summary_path: Path | None = None,
+    otel_collector: Any | None = None,
+    otel_projection_path: Path | None = None,
+    otel_scope_id: str | None = None,
+    operation_receipt: Mapping[str, Any] | None = None,
 ) -> ThreadingHTTPServer:
     """Create a loopback-only HTTP server (never binds non-loopback interfaces)."""
     if port != 0 and not (1024 <= port <= 65535):
         raise ValueError("Local port must be 0 (ephemeral) or within 1024..65535")
     store = _EphemeralCSVSessionStore()
-    return ThreadingHTTPServer(
+    return LoopbackThreadingHTTPServer(
         (LOOPBACK_HOST, port),
         make_visual_handler(
             html_path=html_path,
@@ -1446,6 +2605,14 @@ def create_visual_server(
             teardown_html_path=teardown_html_path,
             rea_manifest_paths=rea_manifest_paths,
             xaeli_adapter=xaeli_adapter,
+            capability_dir=capability_dir,
+            vendor_dir=vendor_dir,
+            vendor_manifest_path=vendor_manifest_path,
+            continuity_summary_path=continuity_summary_path,
+            otel_collector=otel_collector,
+            otel_projection_path=otel_projection_path,
+            otel_scope_id=otel_scope_id,
+            operation_receipt=operation_receipt,
         ),
     )
 
@@ -1461,15 +2628,32 @@ def main(argv: list[str] | None = None) -> None:
         default=int(os.environ.get("DISPATER_VISUAL_PORT", str(DEFAULT_PORT))),
         help=f"Loopback TCP port on 127.0.0.1 (default: {DEFAULT_PORT})",
     )
+    parser.add_argument(
+        "--no-vendor",
+        action="store_true",
+        help="Disable mounting local /vendor/ assets (reverts CSP to DEFAULT_INLINE_ONLY).",
+    )
     args = parser.parse_args(argv)
-    with create_visual_server(port=args.port) as server:
+    local_vendor_dir = ROOT / "vendor"
+    local_vendor_manifest = local_vendor_dir / "VERIFIED_VENDOR_MANIFEST.json"
+    use_vendor = (not args.no_vendor) and local_vendor_dir.is_dir() and local_vendor_manifest.is_file()
+    with create_visual_server(
+        port=args.port,
+        vendor_dir=local_vendor_dir if use_vendor else None,
+        vendor_manifest_path=local_vendor_manifest if use_vendor else _OPTIONAL_JS_MANIFEST_DEFAULT,
+    ) as server:
+        renderer_line = (
+            "Three.js WebGL (local /vendor/) with Canvas2D fallback"
+            if use_vendor
+            else "Offline Canvas2D/3D Projection (zero external CDN)"
+        )
         print(
             f"VALEXII / DISPATER Surface Visual Server (HOLD | ADVISORY_ONLY | FINANCIAL_AUTHORITY=NONE)\n"
             f"Loopback URL:     http://{LOOPBACK_HOST}:{server.server_port}/\n"
             f"3D Teardown UI:   http://{LOOPBACK_HOST}:{server.server_port}/sax-os-3d-teardown\n"
             f"Scene API:        http://{LOOPBACK_HOST}:{server.server_port}/api/scene?dataset=mesa_october\n"
             f"Self-REA API:     http://{LOOPBACK_HOST}:{server.server_port}/api/sax-os/self-rea\n"
-            f"Renderer:         Offline Canvas2D/3D Projection (zero external CDN)",
+            f"Renderer:         {renderer_line}",
             flush=True,
         )
         try:

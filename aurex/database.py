@@ -23,46 +23,50 @@ def _now_iso() -> str:
 
 def get_db(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    with conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS jobs (
-                id TEXT PRIMARY KEY,
-                kind TEXT NOT NULL,
-                state TEXT NOT NULL,
-                idempotency_key TEXT,
-                params_json TEXT NOT NULL,
-                reservation_usd REAL NOT NULL DEFAULT 0.0,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                result_json TEXT,
-                lease_token TEXT,
-                lease_expires_at TEXT,
-                worker_id TEXT,
-                request_id TEXT,
-                trace_id TEXT,
-                evidence_id TEXT,
-                error_json TEXT
+    try:
+        conn.row_factory = sqlite3.Row
+        with conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id TEXT PRIMARY KEY,
+                    kind TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    idempotency_key TEXT,
+                    params_json TEXT NOT NULL,
+                    reservation_usd REAL NOT NULL DEFAULT 0.0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    result_json TEXT,
+                    lease_token TEXT,
+                    lease_expires_at TEXT,
+                    worker_id TEXT,
+                    request_id TEXT,
+                    trace_id TEXT,
+                    evidence_id TEXT,
+                    error_json TEXT
+                )
+                """
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS evidence_records (
-                id TEXT PRIMARY KEY,
-                capability_id TEXT NOT NULL,
-                kind TEXT NOT NULL,
-                collected_at TEXT NOT NULL,
-                sha256 TEXT NOT NULL,
-                summary TEXT NOT NULL,
-                source_ref TEXT,
-                integrity_status TEXT DEFAULT 'UNKNOWN',
-                verification_status TEXT DEFAULT 'UNVERIFIED'
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS evidence_records (
+                    id TEXT PRIMARY KEY,
+                    capability_id TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    collected_at TEXT NOT NULL,
+                    sha256 TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    source_ref TEXT,
+                    integrity_status TEXT DEFAULT 'UNKNOWN',
+                    verification_status TEXT DEFAULT 'UNVERIFIED'
+                )
+                """
             )
-            """
-        )
-    conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_idempotency ON jobs(idempotency_key) WHERE idempotency_key IS NOT NULL')
+        conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_idempotency ON jobs(idempotency_key) WHERE idempotency_key IS NOT NULL')
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 
@@ -114,8 +118,11 @@ def create_job(
 
 def get_job(db_path: str, job_id: str) -> dict[str, Any] | None:
     conn = get_db(db_path)
-    cursor = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
-    row = cursor.fetchone()
+    try:
+        cursor = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
+        row = cursor.fetchone()
+    finally:
+        conn.close()
     if not row:
         return None
     res = dict(row)
@@ -127,8 +134,11 @@ def get_job(db_path: str, job_id: str) -> dict[str, Any] | None:
 
 def list_jobs(db_path: str) -> list[dict[str, Any]]:
     conn = get_db(db_path)
-    cursor = conn.execute("SELECT * FROM jobs ORDER BY created_at DESC")
-    rows = cursor.fetchall()
+    try:
+        cursor = conn.execute("SELECT * FROM jobs ORDER BY created_at DESC")
+        rows = cursor.fetchall()
+    finally:
+        conn.close()
     jobs: list[dict[str, Any]] = []
     for row in rows:
         data = dict(row)
@@ -150,29 +160,32 @@ def update_job_state(
     error: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     conn = get_db(db_path)
-    now = _now_iso()
-    res_json = json.dumps(result) if result else None
-    error_json = json.dumps(error) if error else None
-    with conn:
-        cursor = conn.execute(
-            """
-            UPDATE jobs
-            SET state = ?,
-                updated_at = ?,
-                result_json = ?,
-                lease_token = COALESCE(?, lease_token),
-                lease_expires_at = COALESCE(?, lease_expires_at),
-                worker_id = COALESCE(?, worker_id),
-                evidence_id = COALESCE(?, evidence_id),
-                error_json = COALESCE(?, error_json)
-            WHERE id = ? AND state NOT IN ('succeeded', 'failed', 'cancelled')
-              AND ((state = 'queued' AND ? IN ('running', 'failed', 'cancelled'))
-                OR (state = 'running' AND ? IN ('succeeded', 'failed', 'cancelled')))
-            """,
-            (state, now, res_json, lease_token, lease_expires_at, worker_id, evidence_id, error_json, job_id, state, state),
-        )
-        if cursor.rowcount != 1:
-            return None
+    try:
+        now = _now_iso()
+        res_json = json.dumps(result) if result else None
+        error_json = json.dumps(error) if error else None
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE jobs
+                SET state = ?,
+                    updated_at = ?,
+                    result_json = ?,
+                    lease_token = COALESCE(?, lease_token),
+                    lease_expires_at = COALESCE(?, lease_expires_at),
+                    worker_id = COALESCE(?, worker_id),
+                    evidence_id = COALESCE(?, evidence_id),
+                    error_json = COALESCE(?, error_json)
+                WHERE id = ? AND state NOT IN ('succeeded', 'failed', 'cancelled')
+                  AND ((state = 'queued' AND ? IN ('running', 'failed', 'cancelled'))
+                    OR (state = 'running' AND ? IN ('succeeded', 'failed', 'cancelled')))
+                """,
+                (state, now, res_json, lease_token, lease_expires_at, worker_id, evidence_id, error_json, job_id, state, state),
+            )
+            if cursor.rowcount != 1:
+                return None
+    finally:
+        conn.close()
     return get_job(db_path, job_id)
 
 
@@ -189,33 +202,39 @@ def record_evidence(
     verification_status: str = "UNVERIFIED",
 ) -> dict[str, Any]:
     conn = get_db(db_path)
-    now = _now_iso()
-    with conn:
-        conn.execute(
-            """
-            INSERT INTO evidence_records (
-                id, capability_id, kind, collected_at, sha256, summary,
-                source_ref, integrity_status, verification_status
+    try:
+        now = _now_iso()
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO evidence_records (
+                    id, capability_id, kind, collected_at, sha256, summary,
+                    source_ref, integrity_status, verification_status
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    evidence_id,
+                    capability_id,
+                    kind,
+                    now,
+                    sha256,
+                    summary,
+                    source_ref,
+                    integrity_status,
+                    verification_status,
+                ),
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                evidence_id,
-                capability_id,
-                kind,
-                now,
-                sha256,
-                summary,
-                source_ref,
-                integrity_status,
-                verification_status,
-            ),
-        )
-    cursor = conn.execute("SELECT * FROM evidence_records WHERE id = ?", (evidence_id,))
-    return dict(cursor.fetchone())
+        cursor = conn.execute("SELECT * FROM evidence_records WHERE id = ?", (evidence_id,))
+        return dict(cursor.fetchone())
+    finally:
+        conn.close()
 
 
 def list_evidence(db_path: str) -> list[dict[str, Any]]:
     conn = get_db(db_path)
-    cursor = conn.execute("SELECT * FROM evidence_records ORDER BY collected_at DESC")
-    return [dict(row) for row in cursor.fetchall()]
+    try:
+        cursor = conn.execute("SELECT * FROM evidence_records ORDER BY collected_at DESC")
+        return [dict(row) for row in cursor.fetchall()]
+    finally:
+        conn.close()

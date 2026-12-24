@@ -1,0 +1,7 @@
+demo/dispater_surface_visual.html
+demo/sax_os_3d_teardown.html
+aurex/surface_visual_server.py
+scripts/export_cfo_audit_packet.py
+tests/test_legacy_redux_v26.py
+docs/LEGACY_REDUX_V26_AGENT_HANDOFF.md
+docs/LEGACY_REDUX_V26_CHANGED_SOURCE_PATHS.txt

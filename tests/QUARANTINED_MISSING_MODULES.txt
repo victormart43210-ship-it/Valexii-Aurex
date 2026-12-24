@@ -1,0 +1,59 @@
+# VALEXII / DISPATER — Quarantined Historical Collection Errors (V16 Track A7)
+# Unmasked baseline: 1195 collected, 54 errors (pytest --collect-only exit 2).
+# NO tests deleted, weakened, or retired. NO unauthorized source recovery.
+# Format: <test_path> | <error_kind> | <missing_module_or_file>
+
+tests/test_api.py | MISSING_MODULE | aurex_foundation
+tests/test_ascension_custody.py | MISSING_MODULE | tools
+tests/test_ascension_vii_convergence.py | MISSING_MODULE | aurex_foundation
+tests/test_ascension_viii_integrity.py | MISSING_MODULE | aurex_foundation
+tests/test_aurex_verified_zip_finder.py | MISSING_FILE | [Errno 2] No such file or directory: '/home/victormart43210/VALEXII_EXECUTIONS/ELITE_002_REA_APEX_tUswJ7Ax/DISPATER/tools/aurex_find_verified_zip.py'
+tests/test_authentication_boundary.py | MISSING_MODULE | aurex_foundation
+tests/test_cclvii_hours_api.py | MISSING_MODULE | aurex_foundation
+tests/test_cclvii_ingest_semantics.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxi_synthetic_audit.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxix_observation.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxv_audit_readback.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxvi_labor_duplicates.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxxvi_relationships.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxxvii_fullstack.py | MISSING_MODULE | aurex_foundation
+tests/test_cclxxx_readiness.py | MISSING_MODULE | aurex_foundation
+tests/test_clii_industrial_api.py | MISSING_MODULE | aurex_foundation
+tests/test_cliv_towing.py | MISSING_MODULE | aurex_foundation
+tests/test_customer_sovereignty.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_audit_package_api.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_beta_vertical_slice.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_body_limit.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_documents.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_pipeline_api.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_proof.py | MISSING_MODULE | dispater_proof
+tests/test_dispater_reconciliation.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_security.py | MISSING_MODULE | aurex_foundation
+tests/test_dispater_xlsx_recovery.py | MISSING_MODULE | aurex_foundation
+tests/test_emet_projection_integrity.py | MISSING_MODULE | aurex_foundation
+tests/test_enterprise_assurance.py | MISSING_MODULE | aurex_foundation
+tests/test_field_pilot_admission.py | MISSING_MODULE | workstation
+tests/test_forge_adversarial.py | MISSING_MODULE | training
+tests/test_foundation_correlation.py | MISSING_MODULE | aurex_foundation
+tests/test_foundation_opa_gate.py | MISSING_MODULE | aurex_foundation
+tests/test_foundation_otel.py | MISSING_MODULE | aurex_foundation
+tests/test_governed_inference.py | MISSING_MODULE | aurex_workflows
+tests/test_industrial_api_contract.py | MISSING_MODULE | aurex_foundation
+tests/test_kusanagi_xliv_readiness.py | MISSING_MODULE | aurex_foundation
+tests/test_kusanagi_xxiii_recovery.py | MISSING_MODULE | aurex_workflows
+tests/test_rea_capability_router.py | MISSING_MODULE | tools
+tests/test_rea_omega_competitive_convergence.py | MISSING_MODULE | tools
+tests/test_rea_retention.py | MISSING_MODULE | tools
+tests/test_rea_source_inventory.py | MISSING_MODULE | tools
+tests/test_rea_specialist_qualification.py | MISSING_MODULE | tools
+tests/test_rea_structural_intelligence.py | MISSING_MODULE | tools
+tests/test_rea_tree_compare.py | MISSING_MODULE | rea_tree_compare
+tests/test_research_advice_api.py | MISSING_MODULE | aurex_foundation
+tests/test_synthetic_industrial_customer_assessment.py | MISSING_MODULE | aurex_foundation
+tests/test_training_innovation_plan.py | MISSING_MODULE | training
+tests/test_worker_failure_persistence.py | MISSING_MODULE | aurex_foundation
+tests/test_workflow_failure.py | MISSING_MODULE | aurex_workflows
+tests/test_workflow_promotion_safety.py | MISSING_MODULE | aurex_workflows
+tests/test_workflow_read_model.py | MISSING_MODULE | aurex_workflows
+tests/test_workflows.py | MISSING_MODULE | aurex_workflows
+tests/test_xaeli_connectivity_probe.py | MISSING_FILE | [Errno 2] No such file or directory: '/home/victormart43210/VALEXII_EXECUTIONS/ELITE_002_REA_APEX_tUswJ7Ax/DISPATER/tools/verify_xaeli_private_qwen.py'

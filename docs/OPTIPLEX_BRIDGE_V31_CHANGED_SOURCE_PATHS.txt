@@ -1,0 +1,9 @@
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+docs/OPTIPLEX_RUNTIME_CONFIG.example.json
+requirements-optiplex.txt
+scripts/pack_usb_transfer.sh
+scripts/optiplex_bootstrap.sh
+tests/test_optiplex_bridge_v31.py
+docs/OPTIPLEX_BRIDGE_V31_AGENT_HANDOFF.md
+docs/OPTIPLEX_BRIDGE_V31_CHANGED_SOURCE_PATHS.txt

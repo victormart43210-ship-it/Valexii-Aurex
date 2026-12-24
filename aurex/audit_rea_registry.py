@@ -21,7 +21,10 @@ from aurex.sax_os_rea_engine import (
     build_sax_os_self_rea_scene,
     resolve_rea_scenario_paths,
 )
-from tools import rea_capability_router
+try:
+    from tools import rea_capability_router as _rea_capability_router
+except ImportError:
+    _rea_capability_router = None  # type: ignore[assignment]
 
 ALLOWED_INSPECT_KINDS: frozenset[str] = frozenset(
     {"self_rea_summary", "generic_rea_scene", "medaurus_static_lens", "scenario"}
@@ -475,8 +478,12 @@ def build_registry() -> dict[str, Any]:
     for entry in _TOOL_CATALOG:
         binary = entry.get("binary")
         if entry["classification"] == "RECOVER_EXISTING":
-            available, resolved_path, version = True, str(entry["upstream"]), "stdlib-integrated"
-            qual = "QUALIFIED_INTERNAL_STATIC"
+            if entry["tool"] == "rea_capability_router" and _rea_capability_router is None:
+                available, resolved_path, version = False, None, "UNAVAILABLE"
+                qual = "UNAVAILABLE_DEPENDENCY_MISSING"
+            else:
+                available, resolved_path, version = True, str(entry["upstream"]), "stdlib-integrated"
+                qual = "QUALIFIED_INTERNAL_STATIC"
         else:
             available, resolved_path, version = _probe_binary_version(binary if isinstance(binary, str) else None)
             qual = "DISCOVERED_UNQUALIFIED" if available else "NOT_INSTALLED"
@@ -501,7 +508,19 @@ def build_registry() -> dict[str, Any]:
             "direct_url_verified": False,
             "transcript_verified": False,
         },
-        "routed_operations": {op: rea_capability_router.plan(op) for op in sorted(rea_capability_router.OPERATIONS.keys())},
+        "routed_operations": (
+            {
+                op: _rea_capability_router.plan(op)
+                for op in sorted(_rea_capability_router.OPERATIONS.keys())
+            }
+            if _rea_capability_router is not None
+            else {}
+        ),
+        "router_status": (
+            "AVAILABLE"
+            if _rea_capability_router is not None
+            else "UNAVAILABLE_EXCLUDED_FROM_SNAPSHOT"
+        ),
         "tools": tools,
         "authority": "NONE",
         "financial_authority": "NONE",

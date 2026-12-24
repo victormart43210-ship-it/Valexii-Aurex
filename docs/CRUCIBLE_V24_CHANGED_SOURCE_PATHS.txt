@@ -1,0 +1,5 @@
+aurex/audit_duckdb_reconcile.py
+aurex/intake_reconstruction.py
+docs/CRUCIBLE_V24_AGENT_HANDOFF.md
+docs/CRUCIBLE_V24_CHANGED_SOURCE_PATHS.txt
+tests/test_crucible_v24.py

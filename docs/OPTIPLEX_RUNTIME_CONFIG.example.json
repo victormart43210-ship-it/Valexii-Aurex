@@ -1,0 +1,56 @@
+{
+  "schema": "valexii.optiplex.runtime_profile.v1",
+  "profile_id": "optiplex-linux-local-default",
+  "host_target": "DELL_OPTIPLEX_LINUX",
+  "ollama_base_url": "http://127.0.0.1:11434",
+  "live_inference": "HOLD",
+  "model_slots": {
+    "quantized_json_worker": {
+      "slot": "quantized_json_worker",
+      "provider": "ollama_loopback",
+      "model": "qwen2.5:7b-instruct-q4_K_M",
+      "output_mode": "JSON_ONLY",
+      "outlines_json_schema": "valexii.obsidian_mirror.export.v1",
+      "status": "ADVISORY_ONLY",
+      "authority": "NONE",
+      "permitted_effect": "NONE"
+    },
+    "portable_os_interpreter": {
+      "slot": "portable_os_interpreter",
+      "provider": "ollama_loopback",
+      "model": "qwen2.5:14b-instruct-q4_K_M",
+      "input_mode": "VERIFIED_JSON_EXPORT_ONLY",
+      "output_mode": "ADVISORY_ONLY_SUMMARY",
+      "status": "ADVISORY_ONLY",
+      "authority": "NONE",
+      "permitted_effect": "NONE"
+    }
+  },
+  "adapters_expected": [
+    "duckdb",
+    "openpyxl",
+    "cryptography",
+    "ruptures",
+    "stumpy",
+    "outlines",
+    "splink",
+    "rapidfuzz",
+    "pyod"
+  ],
+  "governance_locks": {
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "PERMITTED_EFFECT": "NONE",
+    "MNEMOSYNE_TIER2": "LOCKED"
+  },
+  "output_contract": {
+    "status": "ADVISORY_ONLY",
+    "financial_authority": "NONE",
+    "compliance_authority": "NONE",
+    "permitted_effect": "NONE",
+    "requires_human_approval": true
+  },
+  "profile_sha256": "317ff5556d210c860807674e1363ea5c558010ca1e8316b03dec4bc622fddd83"
+}

@@ -1,0 +1,7 @@
+aurex/audit_duckdb_reconcile.py
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_leakage_rea_v30.py
+docs/LEAKAGE_REA_V30_AGENT_HANDOFF.md
+docs/LEAKAGE_REA_V30_CHANGED_SOURCE_PATHS.txt

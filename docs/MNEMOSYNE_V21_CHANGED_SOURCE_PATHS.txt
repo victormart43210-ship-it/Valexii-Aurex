@@ -1,0 +1,8 @@
+aurex/audit_self_rea_diff.py
+aurex/gate_knowledge_convergence.py
+aurex/governance_math/retrieval.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+docs/MNEMOSYNE_V21_AGENT_HANDOFF.md
+docs/MNEMOSYNE_V21_CHANGED_SOURCE_PATHS.txt
+tests/test_mnemosyne_v21.py

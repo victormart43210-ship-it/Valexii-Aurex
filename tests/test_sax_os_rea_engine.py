@@ -383,7 +383,8 @@ def test_loopback_sax_os_rea_scene_endpoint_guards_and_html_lens_selector(tmp_pa
         assert ">SAX.OS REA<" in html
         assert ">MEDAURUS<" in html
         assert "/api/sax-os/rea-scene" in html
-        assert "http://" not in html and "https://" not in html
+        from tests.test_gate_url_boundary import assert_no_external_urls
+        assert_no_external_urls(html)
         for unsafe_dom in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             assert unsafe_dom not in html
         for perf_hazard in ("backdrop-filter", "shadowBlur"):

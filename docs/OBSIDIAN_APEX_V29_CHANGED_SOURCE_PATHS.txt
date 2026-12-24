@@ -1,0 +1,6 @@
+vendor/VERIFIED_VENDOR_MANIFEST.json
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_apex_visual_v29.py
+docs/OBSIDIAN_APEX_V29_AGENT_HANDOFF.md
+docs/OBSIDIAN_APEX_V29_CHANGED_SOURCE_PATHS.txt

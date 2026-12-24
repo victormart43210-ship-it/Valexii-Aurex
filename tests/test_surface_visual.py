@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.test_gate_url_boundary import assert_no_external_urls
 
 from aurex import dispater_assessment as audit
 from aurex.dispater_assessment import assess_local_workbook
@@ -338,7 +339,7 @@ def test_standalone_loopback_http_server_routes_and_guards() -> None:
         assert headers["content-type"].startswith("text/html")
         assert headers["x-frame-options"] == "DENY"
         assert "default-src 'none'" in headers["content-security-policy"]
-        assert "http://" not in html and "https://" not in html
+        assert_no_external_urls(html, "dispater_surface_visual.html")
         assert "CANVAS2D" in html
         assert "DERIVED_REPLAY" in html
 
@@ -1070,7 +1071,7 @@ def test_http_rea_sniff_zero_mutation_and_reconstruction_packet_endpoints() -> N
         assert "DRAFT_REQUIRES_HUMAN_APPROVAL · NOT_ACTIVATED" in html
         assert "Export Audit Packet (JSON)" in html
         assert "Export Audit Packet (MD)" in html
-        assert "http://" not in html and "https://" not in html
+        assert_no_external_urls(html, "dispater_surface_visual.html")
         for unsafe_dom in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             assert unsafe_dom not in html
         for perf_hazard in ("backdrop-filter", "shadowBlur"):
@@ -1348,7 +1349,7 @@ def test_275d_teardown_stages_slice_inset_dom_safety_and_preserved_totals() -> N
         assert "tabular-nums" in html
         assert "prefers-reduced-motion" in html
         assert "visibilitychange" in html
-        assert "http://" not in html and "https://" not in html
+        assert_no_external_urls(html, "dispater_surface_visual.html")
         for unsafe_dom in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             assert unsafe_dom not in html
         for perf_hazard in ("backdrop-filter", "shadowBlur"):
@@ -1406,7 +1407,7 @@ def test_lens_grammar_forensic_focus_safety_and_preserved_totals() -> None:
         assert "tabular-nums" in html
         assert "prefers-reduced-motion" in html
         assert "visibilitychange" in html
-        assert "http://" not in html and "https://" not in html
+        assert_no_external_urls(html, "dispater_surface_visual.html")
         for unsafe_dom in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             assert unsafe_dom not in html
         for perf_hazard in ("backdrop-filter", "shadowBlur"):
@@ -1447,7 +1448,7 @@ def test_sax_os_self_rea_live_repo_endpoint_and_preserved_dispater_totals() -> N
         # 3D teardown HTML route & root badge link remain offline-safe
         st_td, _, td_html = http_get(port, "/sax-os-3d-teardown")
         assert st_td == 200
-        assert "http://" not in td_html and "https://" not in td_html
+        assert_no_external_urls(td_html, "sax_os_3d_teardown.html")
         for unsafe_dom in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             assert unsafe_dom not in td_html
         for perf_hazard in ("backdrop-filter", "shadowBlur"):
@@ -1517,7 +1518,7 @@ def test_rea_evidence_compare_showcase_dom_csp_safety_and_preserved_totals() -> 
             assert token in td_html, f"Missing expected REA showcase token in 3D teardown HTML: {token}"
 
         for html_doc in (root_html, td_html):
-            assert "http://" not in html_doc and "https://" not in html_doc
+            assert_no_external_urls(html_doc, "html_doc")
             for unsafe_dom in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
                 assert unsafe_dom not in html_doc
             for perf_hazard in ("backdrop-filter", "shadowBlur"):
@@ -1659,7 +1660,7 @@ def test_scenario_pack_http_routes_method_guards_html_syntax_and_default_hash_pa
     assert len(fixture_files) >= 12
     for fpath in fixture_files:
         text = fpath.read_text("utf-8")
-        assert "http://" not in text and "https://" not in text, f"External URL in {fpath}"
+        assert_no_external_urls(text, str(fpath))
 
     with local_visual_server() as port:
         # Health advertises all 4 allowlisted scenarios + 2 default datasets
@@ -1769,7 +1770,7 @@ def test_scenario_pack_http_routes_method_guards_html_syntax_and_default_hash_pa
         assert "oss_rea_adaptation" in td_html
 
         for html_doc in (root_html, td_html):
-            assert "http://" not in html_doc and "https://" not in html_doc
+            assert_no_external_urls(html_doc, "html_doc")
             assert "tabular-nums" in html_doc
             assert "prefers-reduced-motion" in html_doc
             assert "visibilitychange" in html_doc
@@ -1888,7 +1889,7 @@ def test_workspace_differentiation_state_hygiene_and_security_guards() -> None:
 
         # Zero unsafe DOM, perf hazards, or external URLs across both HTML docs
         for label, html_doc in (("dispater_surface_visual.html", root_html), ("sax_os_3d_teardown.html", td_html)):
-            assert "http://" not in html_doc and "https://" not in html_doc, f"External URL in {label}"
+            assert_no_external_urls(html_doc, label)
             assert "tabular-nums" in html_doc
             assert "prefers-reduced-motion" in html_doc
             assert "visibilitychange" in html_doc

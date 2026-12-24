@@ -1,0 +1,15 @@
+aurex/auesklis.py
+aurex/database.py
+aurex/gate_knowledge_convergence.py
+aurex/gate_quota_continuity.py
+aurex/relationships/store.py
+aurex/surface_visual_routing.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+dispater-web/renderer-adapter.mjs
+dispater-web/scene-contract.mjs
+docs/SOVEREIGN_V22_AGENT_HANDOFF.md
+docs/SOVEREIGN_V22_CHANGED_SOURCE_PATHS.txt
+scripts/sovereign_dell_preflight.py
+scripts/verify_sovereign_v22.mjs
+tests/test_sovereign_v22.py

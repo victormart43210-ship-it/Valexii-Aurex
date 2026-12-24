@@ -19,7 +19,9 @@ import csv
 import hashlib
 import io
 import json
+import posixpath
 import re
+import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
@@ -27,6 +29,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree as ET
 
 RECONSTRUCTION_SCHEMA = "valexii.dispater.intake.csv_reconstruction.v1"
 AUDIT_PACKET_SCHEMA = "valexii.dispater.owner_audit_packet.v1"
@@ -2548,3 +2551,895 @@ def build_reconstruction_packet(
     if include_markdown:
         packet["markdown"] = sealed_markdown
     return packet
+
+
+# =============================================================================
+# V24 Dirty Oilfield Intake Adapters (100% Python stdlib, fail-closed)
+# =============================================================================
+
+DIRTY_INTAKE_SCHEMA = "valexii.dispater.intake.dirty_adapters.v1"
+
+_DIRTY_MAX_XLSX_ENTRIES = 512
+_DIRTY_MAX_XLSX_UNCOMPRESSED_BYTES = 8_000_000
+_DIRTY_MAX_XLSX_SHEETS = 32
+_DIRTY_MAX_XLSX_CELLS_PER_SHEET = 50_000
+_DIRTY_MAX_XLSX_MERGED_SPAN = 5_000
+_DIRTY_DOCTYPE_OR_ENTITY_RE = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_DIRTY_MACRO_TOKEN_RE = re.compile(
+    r"(?:vbaproject|vbadata|macrosheets|dialogsheets|activex|embeddings/oleobject|macroenabled|vba\.bin)",
+    re.IGNORECASE,
+)
+_DIRTY_EXTERNAL_REL_RE = re.compile(
+    r"(?:externallink|oleobject|attachedtemplate|hyperlink|dde|subdocument|xl/externallinks)",
+    re.IGNORECASE,
+)
+_DIRTY_EXTERNAL_FORMULA_RE = re.compile(
+    r"(?:\[[^\]]+\]|\b(?:WEBSERVICE|FILTERXML|RTD|DDE|CALL|REGISTER\.ID|INDIRECT|HYPERLINK)\s*\()",
+    re.IGNORECASE,
+)
+_DIRTY_EXCEL_ERROR_TOKENS: frozenset[str] = frozenset(
+    {"#REF!", "#NAME?", "#VALUE!", "#DIV/0!", "#N/A", "#NUM!", "#NULL!"}
+)
+_DIRTY_NON_USD_RE = re.compile(
+    r"(?:(?<![A-Za-z])(?:EUR|CAD|MXN|GBP|JPY|CHF|AUD|CNY|BRL)(?![A-Za-z])|[€£¥]|C\$|CA\$|MX\$)",
+    re.IGNORECASE,
+)
+_DIRTY_USD_WORDS_RE = re.compile(r"(?i)\bUSD\b")
+_DIRTY_SIMPLE_DECIMAL_RE = re.compile(r"\d{1,12}(?:\.\d+)?")
+_DIRTY_NEG_PLAIN_RE = re.compile(r"-\s*\$?\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|-\s*\$?\s*\d+(?:\.\d{1,2})?")
+_DIRTY_VENDOR_CHARS_RE = re.compile(r"[^A-Za-z0-9&'.,/\- ]+")
+_DIRTY_NON_ALNUM_RE = re.compile(r"[^A-Z0-9]+")
+_DIRTY_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\ufeff]")
+_DIRTY_MULTI_WS_RE = re.compile(r"\s+")
+_DIRTY_ISO_TS_PREFIX_RE = re.compile(r"^\d{4}[./-]\d{1,2}[./-]\d{1,2}[T ]")
+_DIRTY_USD_NUMERIC_RE = re.compile(r"^-?\d{1,12}(?:\.\d{1,2})?$")
+_DIRTY_PURE_NUMBER_RE = re.compile(r"^[+-]?\d+(?:\.\d+)?$")
+_DIRTY_YMD_RE = re.compile(r"^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$")
+_DIRTY_MDY_RE = re.compile(r"^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$")
+_DIRTY_DMONY_RE = re.compile(r"^(\d{1,2})[\s/-]+([A-Za-z]{3,9})[\s/-]+(\d{4})$")
+_DIRTY_MONTHS: dict[str, int] = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+_DIRTY_CELL_REF_RE = re.compile(r"^([A-Za-z]{1,3})(\d{1,7})$")
+_DIRTY_LOOKALIKE_TABLE = str.maketrans(
+    {
+        "а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
+        "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
+        "һ": "h", "α": "a", "ε": "e", "ι": "i", "ο": "o",
+        "А": "A", "Е": "E", "О": "O", "Р": "P", "С": "C",
+        "Т": "T", "Н": "H", "М": "M", "К": "K", "В": "B",
+    }
+)
+_DIRTY_LEGAL_SUFFIX_RE = re.compile(
+    r"\b(?:L\.?L\.?C\.?|INC\.?|CORP\.?|CORPORATION|LTD\.?|LIMITED|L\.?P\.?|CO\.?|COMPANY|"
+    r"SERVICES?|SVCS?|RENTALS?|SUPPLY|HOLDINGS?|GROUP)\b\.?",
+    re.IGNORECASE,
+)
+
+
+def _dirty_local_tag(elem: ET.Element) -> str:
+    tag = elem.tag
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+
+def _dirty_attr(elem: ET.Element, name: str, default: str = "") -> str:
+    if name in elem.attrib:
+        return elem.attrib[name]
+    suffix = "}" + name
+    for key, val in elem.attrib.items():
+        if key.endswith(suffix):
+            return val
+    return default
+
+
+def _dirty_col_to_index(col: str) -> int:
+    acc = 0
+    for ch in col.upper():
+        if not ("A" <= ch <= "Z"):
+            raise ValueError(f"INVALID_CELL_COLUMN: {col!r}")
+        acc = acc * 26 + (ord(ch) - ord("A") + 1)
+    return acc
+
+
+def _dirty_index_to_col(idx: int) -> str:
+    if idx < 1:
+        raise ValueError(f"INVALID_COLUMN_INDEX: {idx}")
+    chars: list[str] = []
+    n = idx
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        chars.append(chr(ord("A") + rem))
+    return "".join(reversed(chars))
+
+
+def _dirty_require_tenant(tenant_id: str) -> str:
+    if not isinstance(tenant_id, str) or not tenant_id.strip():
+        raise ValueError("MISSING_TENANT_ID: tenant_id must be a non-empty string")
+    cleaned = tenant_id.strip()
+    if len(cleaned) > 128 or any(ch in cleaned for ch in ("\x00", "\r", "\n", "\t")):
+        raise ValueError("INVALID_TENANT_ID")
+    return cleaned
+
+
+def _dirty_parse_xml(raw: bytes) -> ET.Element:
+    if b"\x00" in raw or _DIRTY_DOCTYPE_OR_ENTITY_RE.search(raw):
+        raise ValueError("XLSX_UNSAFE_XML_BLOCKED: DOCTYPE, ENTITY, or NUL byte rejected")
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise ValueError(f"XLSX_MALFORMED_XML: {exc}") from exc
+
+
+def normalize_ocr_text(raw: Any, *, kind: str = "text") -> dict[str, Any]:
+    """Normalize bounded OCR noise while preserving exact raw_value provenance."""
+    raw_str = "" if raw is None else str(raw)
+    corrections: list[str] = []
+    ambiguous_hold = False
+    if kind not in ("text", "id", "number", "vendor"):
+        raise ValueError(f"UNSUPPORTED_OCR_KIND: {kind!r}")
+
+    text = raw_str.translate(_DIRTY_LOOKALIKE_TABLE)
+    if text != raw_str:
+        corrections.append("unicode_lookalike_mapped")
+
+    text = _DIRTY_ZERO_WIDTH_RE.sub("", text)
+    text = _DIRTY_MULTI_WS_RE.sub(" ", text).strip()
+
+    if kind == "number":
+        candidate = text
+        if re.match(r"^[Ss]\s*\d", candidate):
+            candidate = "$" + candidate[1:]
+            corrections.append("leading_S_to_dollar")
+        candidate = candidate.replace("`", "").replace("’", "")
+        # Replace O/o/I/l/B only inside numeric runs or adjacent to digits/punctuation
+        def _fix_num_char(match: re.Match[str]) -> str:
+            tok = match.group(0)
+            out: list[str] = []
+            for i, ch in enumerate(tok):
+                prev_d = i > 0 and (tok[i - 1].isdigit() or tok[i - 1] in ",.$()-")
+                next_d = i + 1 < len(tok) and (tok[i + 1].isdigit() or tok[i + 1] in ",.$()-")
+                if ch in ("O", "o") and (prev_d or next_d):
+                    out.append("0")
+                    corrections.append("O_to_0")
+                elif ch in ("I", "l", "|") and (prev_d or next_d):
+                    out.append("1")
+                    corrections.append("Il_to_1")
+                elif ch == "B" and prev_d and next_d:
+                    out.append("8")
+                    corrections.append("B_to_8")
+                else:
+                    out.append(ch)
+            return "".join(out)
+
+        repaired = re.sub(r"[0-9OoIl|B,.$()-]+", _fix_num_char, candidate)
+        # Comma used as decimal separator like 1234,56 -> 1234.56 (only unambiguous single trailing 2 digits)
+        if "." not in repaired and re.search(r"^\$?\(?-?\d+,\d{2}\)?$", repaired):
+            repaired = repaired.replace(",", ".")
+            corrections.append("comma_decimal_to_dot")
+        normalized = repaired
+        cluster_key = normalized
+    elif kind == "id":
+        repaired = re.sub(r"\s*([-_/])\s*", r"\1", text).upper()
+        # Repair OCR O/I/l only in trailing numeric segment after separator (e.g. FT-0O12 -> FT-0012)
+        if "-" in repaired:
+            parts = repaired.split("-")
+            tail = parts[-1]
+            if any(ch.isdigit() for ch in tail) and all(ch in "0123456789OIL" for ch in tail):
+                new_tail = tail.replace("O", "0").replace("I", "1").replace("L", "1")
+                if new_tail != tail:
+                    parts[-1] = new_tail
+                    repaired = "-".join(parts)
+                    corrections.append("id_tail_ocr_digits")
+        normalized = repaired
+        cluster_key = re.sub(r"[^A-Z0-9]+", "", normalized)
+    elif kind == "vendor":
+        normalized = _DIRTY_VENDOR_CHARS_RE.sub(" ", text)
+        normalized = _DIRTY_MULTI_WS_RE.sub(" ", normalized).strip()
+        stripped = _DIRTY_LEGAL_SUFFIX_RE.sub(" ", normalized.upper())
+        cluster_key = _DIRTY_NON_ALNUM_RE.sub("", stripped)
+        if not cluster_key:
+            ambiguous_hold = True
+    else:
+        normalized = text
+        cluster_key = normalized.casefold()
+
+    return {
+        "raw_value": raw_str,
+        "normalized": normalized,
+        "cluster_key": cluster_key,
+        "ocr_corrected": bool(corrections),
+        "corrections": sorted(set(corrections)),
+        "ambiguous_hold": ambiguous_hold,
+    }
+
+
+def parse_dirty_date(raw: Any, *, allow_ocr_repair: bool = False) -> dict[str, Any]:
+    """Parse messy oilfield dates without silently guessing Excel serial epochs."""
+    if isinstance(raw, bool | float) or raw is None:
+        return {"status": "INVALID_DATE_HOLD", "iso_date": None, "raw_value": repr(raw), "ambiguous": True, "format": "REJECTED"}
+    raw_str = str(raw).strip()
+    if not raw_str:
+        return {"status": "MISSING_DATE_HOLD", "iso_date": None, "raw_value": raw_str, "ambiguous": True, "format": "EMPTY"}
+
+    candidate = raw_str
+    ocr_corrected = False
+    if allow_ocr_repair:
+        ocr = normalize_ocr_text(raw_str, kind="number")
+        candidate = ocr["normalized"]
+        ocr_corrected = ocr["ocr_corrected"]
+
+    # Reject bare numeric Excel serial dates (epoch 1900 vs 1904 cannot be safely inferred)
+    if _DIRTY_PURE_NUMBER_RE.fullmatch(candidate):
+        return {
+            "status": "AMBIGUOUS_EXCEL_SERIAL_DATE_HOLD",
+            "iso_date": None,
+            "raw_value": raw_str,
+            "ambiguous": True,
+            "format": "EXCEL_SERIAL_REJECTED",
+            "ocr_corrected": ocr_corrected,
+        }
+
+    # Handle trailing ISO timestamp (e.g. 2026-10-14T08:30:00Z or 2026-10-14 08:30)
+    date_part = candidate.split("T", 1)[0].split(" ", 1)[0] if _DIRTY_ISO_TS_PREFIX_RE.match(candidate) else candidate
+
+    m_ymd = _DIRTY_YMD_RE.fullmatch(date_part)
+    if m_ymd:
+        y, m, d = int(m_ymd.group(1)), int(m_ymd.group(2)), int(m_ymd.group(3))
+        try:
+            iso = date(y, m, d).isoformat()
+            return {"status": "PARSED", "iso_date": iso, "raw_value": raw_str, "ambiguous": False, "format": "YMD", "ocr_corrected": ocr_corrected}
+        except ValueError:
+            return {"status": "INVALID_DATE_HOLD", "iso_date": None, "raw_value": raw_str, "ambiguous": True, "format": "YMD_INVALID", "ocr_corrected": ocr_corrected}
+
+    m_mdy = _DIRTY_MDY_RE.fullmatch(candidate)
+    if m_mdy:
+        a, b, y = int(m_mdy.group(1)), int(m_mdy.group(2)), int(m_mdy.group(3))
+        ambiguous = a <= 12 and b <= 12 and a != b
+        try:
+            iso = date(y, a, b).isoformat()
+            return {
+                "status": "PARSED",
+                "iso_date": iso,
+                "raw_value": raw_str,
+                "ambiguous": ambiguous,
+                "format": "MM/DD/YYYY_ASSUMED_US" if ambiguous else "MM/DD/YYYY",
+                "ocr_corrected": ocr_corrected,
+            }
+        except ValueError:
+            return {"status": "INVALID_DATE_HOLD", "iso_date": None, "raw_value": raw_str, "ambiguous": True, "format": "MDY_INVALID", "ocr_corrected": ocr_corrected}
+
+    m_dmony = _DIRTY_DMONY_RE.fullmatch(candidate)
+    if m_dmony:
+        d, mon_tok, y = int(m_dmony.group(1)), m_dmony.group(2).casefold(), int(m_dmony.group(3))
+        mon = _DIRTY_MONTHS.get(mon_tok)
+        if mon is not None:
+            try:
+                iso = date(y, mon, d).isoformat()
+                return {"status": "PARSED", "iso_date": iso, "raw_value": raw_str, "ambiguous": False, "format": "DD-Mon-YYYY", "ocr_corrected": ocr_corrected}
+            except ValueError:
+                pass
+
+    return {"status": "INVALID_DATE_HOLD", "iso_date": None, "raw_value": raw_str, "ambiguous": True, "format": "UNRECOGNIZED", "ocr_corrected": ocr_corrected}
+
+
+def parse_dirty_currency_cents(
+    raw: Any,
+    *,
+    allow_negative: bool = True,
+    allow_ocr_repair: bool = False,
+) -> dict[str, Any]:
+    """Parse messy USD currency strings into exact Decimal integer cents; quarantine non-USD."""
+    if isinstance(raw, bool | float) or raw is None:
+        return {"status": "INVALID_AMOUNT_HOLD", "cents": None, "amount_usd": None, "currency": "UNKNOWN", "raw_value": repr(raw), "ocr_corrected": False}
+    raw_str = str(raw).strip()
+    if not raw_str:
+        return {"status": "MISSING_AMOUNT_HOLD", "cents": None, "amount_usd": None, "currency": "UNKNOWN", "raw_value": raw_str, "ocr_corrected": False}
+
+    # Block formula injection tokens before any currency parsing
+    if has_formula_injection_prefix(raw_str):
+        stripped_lead = raw_str.lstrip(" \t\r\n")
+        # Allow legitimate negative numeric string like "-450.00" or "-$450.00" only when strictly numeric
+        is_plain_neg = bool(_DIRTY_NEG_PLAIN_RE.fullmatch(stripped_lead))
+        if not is_plain_neg:
+            return {"status": "FORMULA_INJECTION_BLOCKED", "cents": None, "amount_usd": None, "currency": "UNKNOWN", "raw_value": raw_str, "ocr_corrected": False}
+
+    # Reject non-USD currencies explicitly (never silently convert FX)
+    if _DIRTY_NON_USD_RE.search(raw_str):
+        match = _DIRTY_NON_USD_RE.search(raw_str)
+        cur = match.group(0).upper() if match else "NON_USD"
+        return {"status": "NON_USD_QUARANTINED", "cents": None, "amount_usd": None, "currency": cur, "raw_value": raw_str, "ocr_corrected": False}
+
+    candidate = raw_str
+    ocr_corrected = False
+    if allow_ocr_repair:
+        ocr = normalize_ocr_text(raw_str, kind="number")
+        candidate = ocr["normalized"]
+        ocr_corrected = ocr["ocr_corrected"]
+
+    if _SCIENTIFIC_NOTATION_RE.fullmatch(candidate.strip()):
+        return {"status": "INVALID_AMOUNT_HOLD", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    negative = False
+    cleaned = candidate.strip()
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        negative = True
+        cleaned = cleaned[1:-1].strip()
+    cleaned = _DIRTY_USD_WORDS_RE.sub("", cleaned).strip()
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        negative = True
+        cleaned = cleaned[1:-1].strip()
+    cleaned = cleaned.replace("$", "").replace(" ", "").replace(",", "")
+    if cleaned.startswith("-"):
+        negative = True
+        cleaned = cleaned[1:]
+    elif cleaned.startswith("+"):
+        return {"status": "FORMULA_INJECTION_BLOCKED", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    if not _DIRTY_SIMPLE_DECIMAL_RE.fullmatch(cleaned):
+        return {"status": "INVALID_AMOUNT_HOLD", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    try:
+        dec = Decimal(cleaned)
+    except InvalidOperation:
+        return {"status": "INVALID_AMOUNT_HOLD", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    if not dec.is_finite():
+        return {"status": "INVALID_AMOUNT_HOLD", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    scaled = dec * Decimal(100)
+    if scaled != scaled.to_integral_value():
+        return {"status": "SUB_CENT_PRECISION_HOLD", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    cents = -int(scaled) if negative and int(scaled) != 0 else int(scaled)
+    if cents < 0 and not allow_negative:
+        return {"status": "NEGATIVE_AMOUNT_REJECTED", "cents": None, "amount_usd": None, "currency": "USD", "raw_value": raw_str, "ocr_corrected": ocr_corrected}
+
+    sign = "-" if cents < 0 else ""
+    abs_c = abs(cents)
+    return {
+        "status": "PARSED",
+        "cents": cents,
+        "amount_usd": f"{sign}{abs_c // 100}.{abs_c % 100:02d}",
+        "currency": "USD",
+        "raw_value": raw_str,
+        "ocr_corrected": ocr_corrected,
+    }
+
+
+def parse_dirty_csv_records(
+    raw_bytes: bytes,
+    *,
+    tenant_id: str,
+    table_name: str,
+    required_headers: Sequence[str] = (),
+    numeric_fields: Sequence[str] = (),
+    formula_mode: str = "block",
+    max_bytes: int = MAX_CSV_PAYLOAD_BYTES,
+    max_rows: int = 10_000,
+) -> dict[str, Any]:
+    """Parse dirty CSV bytes with strict formula-injection blocking/neutralization and tenant provenance."""
+    tid = _dirty_require_tenant(tenant_id)
+    if formula_mode not in ("block", "neutralize"):
+        raise ValueError(f"INVALID_FORMULA_MODE: {formula_mode!r}")
+    if not isinstance(raw_bytes, (bytes, bytearray)):
+        raise ValueError("CSV_BYTES_REQUIRED")
+    payload = bytes(raw_bytes)
+    if len(payload) > max_bytes:
+        raise ValueError(f"CSV_SIZE_LIMIT_EXCEEDED: {len(payload)} > {max_bytes}")
+    if b"\x00" in payload:
+        raise ValueError("CSV_BINARY_NUL_REJECTED")
+
+    try:
+        text = payload.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"CSV_UTF8_DECODE_ERROR: {exc}") from exc
+
+    source_sha = sha256_bytes(payload)
+    reader = csv.reader(io.StringIO(text, newline=""))
+    raw_headers = next(reader, None)
+    if not raw_headers:
+        raise ValueError("CSV_EMPTY_HEADER")
+
+    headers: list[str] = []
+    seen_headers: set[str] = set()
+    for raw_h in raw_headers:
+        h = raw_h.strip()
+        if not h:
+            raise ValueError("CSV_BLANK_HEADER")
+        if has_formula_injection_prefix(h):
+            raise ValueError(f"FORMULA_INJECTION_BLOCKED: header {h!r}")
+        key = h.casefold()
+        if key in seen_headers:
+            raise ValueError(f"CSV_DUPLICATE_HEADER: {h!r}")
+        seen_headers.add(key)
+        headers.append(h)
+
+    missing_req = [req for req in required_headers if req.casefold() not in seen_headers]
+    if missing_req:
+        raise ValueError(f"CSV_MISSING_REQUIRED_HEADERS: {missing_req}")
+
+    num_set = {f.casefold() for f in numeric_fields}
+    admitted: list[dict[str, Any]] = []
+    quarantined: list[dict[str, Any]] = []
+    formula_hits: list[dict[str, Any]] = []
+
+    for row_num, values in enumerate(reader, start=2):
+        if len(admitted) + len(quarantined) >= max_rows:
+            raise ValueError(f"CSV_ROW_LIMIT_EXCEEDED: > {max_rows}")
+        if not any(v.strip() for v in values):
+            continue
+        if len(values) != len(headers):
+            quarantined.append({
+                "tenant_id": tid,
+                "table_name": table_name,
+                "source_row": row_num,
+                "source_sha256": source_sha,
+                "reason": "COLUMN_COUNT_MISMATCH",
+                "raw_values": list(values),
+            })
+            continue
+
+        row_dict: dict[str, str] = {}
+        raw_dict: dict[str, str] = {}
+        row_blocked = False
+        blocked_field = ""
+        for h, raw_val in zip(headers, values, strict=True):
+            raw_dict[h] = raw_val
+            is_formula = has_formula_injection_prefix(raw_val)
+            if is_formula and h.casefold() in num_set:
+                if re.fullmatch(r"-\s*\$?\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|-\s*\$?\s*\d+(?:\.\d{1,2})?", raw_val.strip()):
+                    is_formula = False
+            if is_formula:
+                formula_hits.append({
+                    "row": row_num,
+                    "field": h,
+                    "action": "BLOCKED" if formula_mode == "block" else "NEUTRALIZED",
+                })
+                if formula_mode == "block":
+                    row_blocked = True
+                    blocked_field = h
+                    break
+                row_dict[h] = neutralize_formula_text(raw_val)
+            else:
+                row_dict[h] = raw_val.strip()
+
+        if row_blocked:
+            quarantined.append({
+                "tenant_id": tid,
+                "table_name": table_name,
+                "source_row": row_num,
+                "source_sha256": source_sha,
+                "reason": "FORMULA_INJECTION_BLOCKED",
+                "blocked_field": blocked_field,
+                "raw_values": raw_dict,
+            })
+            continue
+
+        admitted.append({
+            **row_dict,
+            "_provenance": {
+                "tenant_id": tid,
+                "table_name": table_name,
+                "source_row": row_num,
+                "source_sha256": source_sha,
+                "raw_values": raw_dict,
+            },
+        })
+
+    return {
+        "schema": DIRTY_INTAKE_SCHEMA,
+        "source_kind": "dirty_csv",
+        "tenant_id": tid,
+        "table_name": table_name,
+        "source_sha256": source_sha,
+        "formula_mode": formula_mode,
+        "headers": headers,
+        "records": admitted,
+        "quarantined_rows": quarantined,
+        "formula_injection_hits": formula_hits,
+        "financial_authority": "NONE",
+    }
+
+
+def _dirty_resolve_zip_target(base_dir: str, target: str) -> str | None:
+    cleaned = target.replace("\\", "/")
+    norm = posixpath.normpath(cleaned.lstrip("/") if cleaned.startswith("/") else posixpath.join(base_dir, cleaned))
+    if norm.startswith("..") or "/../" in norm:
+        return None
+    return norm
+
+
+def _dirty_expand_range(range_ref: str, max_cells: int) -> list[str]:
+    if ":" not in range_ref:
+        return [range_ref.replace("$", "").upper()]
+    start_raw, end_raw = range_ref.split(":", 1)
+    ms = _DIRTY_CELL_REF_RE.fullmatch(start_raw.replace("$", "").strip())
+    me = _DIRTY_CELL_REF_RE.fullmatch(end_raw.replace("$", "").strip())
+    if not ms or not me:
+        raise ValueError(f"XLSX_INVALID_MERGE_RANGE: {range_ref!r}")
+    c1, r1 = _dirty_col_to_index(ms.group(1)), int(ms.group(2))
+    c2, r2 = _dirty_col_to_index(me.group(1)), int(me.group(2))
+    lo_c, hi_c = min(c1, c2), max(c1, c2)
+    lo_r, hi_r = min(r1, r2), max(r1, r2)
+    span = (hi_c - lo_c + 1) * (hi_r - lo_r + 1)
+    if span > max_cells:
+        raise ValueError(f"XLSX_MERGE_RANGE_TOO_LARGE: {range_ref!r} ({span} cells)")
+    coords: list[str] = []
+    for r in range(lo_r, hi_r + 1):
+        for c in range(lo_c, hi_c + 1):
+            coords.append(f"{_dirty_index_to_col(c)}{r}")
+    return coords
+
+
+def parse_dirty_xlsx_workbook(
+    raw_bytes: bytes,
+    *,
+    tenant_id: str,
+    formula_mode: str = "block",
+    max_entries: int = _DIRTY_MAX_XLSX_ENTRIES,
+    max_uncompressed_bytes: int = _DIRTY_MAX_XLSX_UNCOMPRESSED_BYTES,
+    max_sheets: int = _DIRTY_MAX_XLSX_SHEETS,
+    max_cells_per_sheet: int = _DIRTY_MAX_XLSX_CELLS_PER_SHEET,
+) -> dict[str, Any]:
+    """Pure-stdlib bounded OOXML reader handling merged cells, hidden sheets, and cached formulas.
+
+    Fail-closed blocks macros/VBA, external workbook links, DDE/web formulas, XXE/DOCTYPE,
+    zip traversal, and zip bombs. Never evaluates formulas.
+    """
+    tid = _dirty_require_tenant(tenant_id)
+    if formula_mode not in ("block", "neutralize"):
+        raise ValueError(f"INVALID_FORMULA_MODE: {formula_mode!r}")
+    if not isinstance(raw_bytes, (bytes, bytearray)):
+        raise ValueError("XLSX_PAYLOAD_INVALID: expected bytes")
+    payload = bytes(raw_bytes)
+    if len(payload) > max_uncompressed_bytes:
+        raise ValueError("XLSX_SIZE_LIMIT_EXCEEDED")
+    source_sha = sha256_bytes(payload)
+
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(payload))
+    except (zipfile.BadZipFile, UnicodeError, ValueError) as exc:
+        raise ValueError(f"XLSX_CORRUPT_ARCHIVE: {exc}") from exc
+
+    entries: dict[str, bytes] = {}
+    with archive:
+        infos = archive.infolist()
+        if len(infos) > max_entries:
+            raise ValueError("XLSX_ENTRY_COUNT_EXCEEDED")
+        names = [info.filename for info in infos]
+        if len(set(names)) != len(names) or len({n.casefold() for n in names}) != len(names):
+            raise ValueError("XLSX_DUPLICATE_ZIP_ENTRY")
+        if any(n.startswith("/") or "\\" in n or ".." in n.split("/") for n in names):
+            raise ValueError("XLSX_ZIP_PATH_TRAVERSAL_BLOCKED")
+        for name in names:
+            if _DIRTY_MACRO_TOKEN_RE.search(name):
+                raise ValueError(f"XLSX_MACRO_PAYLOAD_BLOCKED: {name}")
+            if _DIRTY_EXTERNAL_REL_RE.search(name):
+                raise ValueError(f"XLSX_EXTERNAL_LINK_BLOCKED: {name}")
+
+        total_bytes = 0
+        for info in infos:
+            if info.is_dir():
+                continue
+            if info.file_size > max_uncompressed_bytes:
+                raise ValueError("XLSX_ENTRY_SIZE_LIMIT_EXCEEDED")
+            with archive.open(info) as stream:
+                chunk = stream.read(max_uncompressed_bytes + 1)
+            if len(chunk) > max_uncompressed_bytes:
+                raise ValueError("XLSX_ENTRY_SIZE_LIMIT_EXCEEDED")
+            total_bytes += len(chunk)
+            if total_bytes > max_uncompressed_bytes:
+                raise ValueError("XLSX_UNCOMPRESSED_LIMIT_EXCEEDED")
+            if info.filename.casefold().endswith((".xml", ".rels")):
+                if b"\x00" in chunk or _DIRTY_DOCTYPE_OR_ENTITY_RE.search(chunk):
+                    raise ValueError(f"XLSX_UNSAFE_XML_BLOCKED: {info.filename}")
+            entries[info.filename] = chunk
+
+    # Inspect [Content_Types].xml for macro-enabled / external link declarations
+    ct_raw = entries.get("[Content_Types].xml")
+    if ct_raw:
+        ct_root = _dirty_parse_xml(ct_raw)
+        for child in ct_root:
+            ctype = _dirty_attr(child, "ContentType", "")
+            if _DIRTY_MACRO_TOKEN_RE.search(ctype):
+                raise ValueError(f"XLSX_MACRO_PAYLOAD_BLOCKED: content type {ctype}")
+            if "externallink" in ctype.casefold():
+                raise ValueError(f"XLSX_EXTERNAL_LINK_BLOCKED: content type {ctype}")
+
+    # Inspect ALL .rels files for TargetMode="External" or external link / OLE / DDE targets
+    for name, raw in sorted(entries.items()):
+        if not name.casefold().endswith(".rels"):
+            continue
+        rels_root = _dirty_parse_xml(raw)
+        for rel in rels_root:
+            if _dirty_local_tag(rel) != "Relationship":
+                continue
+            mode = _dirty_attr(rel, "TargetMode", "")
+            rtype = _dirty_attr(rel, "Type", "")
+            target = _dirty_attr(rel, "Target", "")
+            if mode.casefold() == "external":
+                raise ValueError(f"XLSX_EXTERNAL_LINK_BLOCKED: external relationship target {target}")
+            if _DIRTY_EXTERNAL_REL_RE.search(rtype) or _DIRTY_EXTERNAL_REL_RE.search(target):
+                raise ValueError(f"XLSX_EXTERNAL_LINK_BLOCKED: {rtype} -> {target}")
+
+    if "xl/workbook.xml" not in entries:
+        raise ValueError("XLSX_MISSING_WORKBOOK_XML")
+
+    wb_root = _dirty_parse_xml(entries["xl/workbook.xml"])
+    # Check definedNames for external workbook references
+    defined_el = next((el for el in wb_root if _dirty_local_tag(el) == "definedNames"), None)
+    if defined_el is not None:
+        for dn in defined_el:
+            if _dirty_local_tag(dn) == "definedName" and _DIRTY_EXTERNAL_FORMULA_RE.search(dn.text or ""):
+                raise ValueError("XLSX_EXTERNAL_LINK_BLOCKED: external reference in definedName")
+
+    wb_rels_targets: dict[str, str] = {}
+    if "xl/_rels/workbook.xml.rels" in entries:
+        wb_rels_root = _dirty_parse_xml(entries["xl/_rels/workbook.xml.rels"])
+        for rel in wb_rels_root:
+            if _dirty_local_tag(rel) != "Relationship":
+                continue
+            rid = _dirty_attr(rel, "Id")
+            target = _dirty_attr(rel, "Target")
+            resolved = _dirty_resolve_zip_target("xl", target)
+            if rid and resolved:
+                wb_rels_targets[rid] = resolved
+
+    # Shared strings
+    shared_strings: list[str] = []
+    if "xl/sharedStrings.xml" in entries:
+        ss_root = _dirty_parse_xml(entries["xl/sharedStrings.xml"])
+        for si in ss_root:
+            if _dirty_local_tag(si) != "si":
+                continue
+            shared_strings.append("".join(el.text for el in si.iter() if _dirty_local_tag(el) == "t" and el.text))
+
+    sheets_el = next((el for el in wb_root if _dirty_local_tag(el) == "sheets"), None)
+    sheet_nodes = [el for el in (sheets_el if sheets_el is not None else []) if _dirty_local_tag(el) == "sheet"]
+    if not sheet_nodes or len(sheet_nodes) > max_sheets:
+        raise ValueError("XLSX_SHEET_COUNT_INVALID")
+
+    sheets_out: list[dict[str, Any]] = []
+    hidden_sheets: list[str] = []
+    all_merged_ranges: list[dict[str, Any]] = []
+    all_formula_cells: list[dict[str, Any]] = []
+    unknown_hold_cells: list[dict[str, Any]] = []
+    blocked_formula_injection_cells: list[dict[str, Any]] = []
+
+    for node in sheet_nodes:
+        sname = _dirty_attr(node, "name") or "UNKNOWN_SHEET"
+        state = (_dirty_attr(node, "state") or "visible").strip()
+        rid = _dirty_attr(node, "id")
+        target_path = wb_rels_targets.get(rid)
+        if not target_path or target_path not in entries:
+            raise ValueError(f"XLSX_MISSING_WORKSHEET_TARGET: {sname}")
+
+        vis_status = "VISIBLE"
+        if state == "hidden":
+            vis_status = "HIDDEN_SHEET_FLAGGED"
+            hidden_sheets.append(sname)
+        elif state == "veryHidden":
+            vis_status = "VERY_HIDDEN_SHEET_FLAGGED"
+            hidden_sheets.append(sname)
+
+        ws_root = _dirty_parse_xml(entries[target_path])
+        sheet_data = next((el for el in ws_root if _dirty_local_tag(el) == "sheetData"), None)
+        cell_map: dict[str, dict[str, Any]] = {}
+        max_row_seen = 0
+        max_col_seen = 0
+
+        if sheet_data is not None:
+            for row_el in sheet_data:
+                if _dirty_local_tag(row_el) != "row":
+                    continue
+                for c_el in row_el:
+                    if _dirty_local_tag(c_el) != "c":
+                        continue
+                    coord = _dirty_attr(c_el, "r").replace("$", "").upper()
+                    mc = _DIRTY_CELL_REF_RE.fullmatch(coord)
+                    if not mc:
+                        continue
+                    if len(cell_map) >= max_cells_per_sheet:
+                        raise ValueError(f"XLSX_CELL_LIMIT_EXCEEDED: {sname}")
+                    col_idx = _dirty_col_to_index(mc.group(1))
+                    row_idx = int(mc.group(2))
+                    max_col_seen = max(max_col_seen, col_idx)
+                    max_row_seen = max(max_row_seen, row_idx)
+
+                    ctype = _dirty_attr(c_el, "t")
+                    f_el = next((ch for ch in c_el if _dirty_local_tag(ch) == "f"), None)
+                    v_el = next((ch for ch in c_el if _dirty_local_tag(ch) == "v"), None)
+                    is_el = next((ch for ch in c_el if _dirty_local_tag(ch) == "is"), None)
+
+                    formula_text: str | None = f_el.text if f_el is not None and f_el.text is not None else None
+                    if formula_text and _DIRTY_EXTERNAL_FORMULA_RE.search(formula_text):
+                        raise ValueError(f"XLSX_EXTERNAL_LINK_BLOCKED: {sname}!{coord} formula={formula_text!r}")
+
+                    raw_val: str = ""
+                    if ctype == "s" and v_el is not None and v_el.text is not None and v_el.text.isdigit():
+                        s_idx = int(v_el.text)
+                        if s_idx >= len(shared_strings):
+                            raise ValueError(f"XLSX_INVALID_SHARED_STRING_REF: {sname}!{coord}")
+                        raw_val = shared_strings[s_idx]
+                    elif ctype == "inlineStr" and is_el is not None:
+                        raw_val = "".join(el.text for el in is_el.iter() if _dirty_local_tag(el) == "t" and el.text)
+                    elif v_el is not None and v_el.text is not None:
+                        raw_val = v_el.text
+
+                    cell_status = "LITERAL"
+                    display_val = raw_val
+                    if formula_text is not None:
+                        if v_el is None or v_el.text is None or raw_val in _DIRTY_EXCEL_ERROR_TOKENS or ctype == "e":
+                            cell_status = "UNKNOWN_HOLD"
+                            unknown_hold_cells.append({
+                                "sheet": sname,
+                                "cell_ref": f"{sname}!{coord}",
+                                "reason": "FORMULA_MISSING_OR_ERROR_CACHED_VALUE",
+                                "formula_text": formula_text,
+                                "cached_value": raw_val,
+                            })
+                        else:
+                            cell_status = "CACHED_UNVERIFIED"
+                        all_formula_cells.append({
+                            "sheet": sname,
+                            "cell_ref": f"{sname}!{coord}",
+                            "formula_text": formula_text,
+                            "cached_value": raw_val,
+                            "status": cell_status,
+                        })
+                    elif ctype == "e" or raw_val in _DIRTY_EXCEL_ERROR_TOKENS:
+                        cell_status = "UNKNOWN_HOLD"
+                        unknown_hold_cells.append({
+                            "sheet": sname,
+                            "cell_ref": f"{sname}!{coord}",
+                            "reason": "EXCEL_ERROR_VALUE",
+                            "cached_value": raw_val,
+                        })
+
+                    # Check CSV formula-injection prefixes on string cells (not negative numeric cells)
+                    if ctype in ("s", "inlineStr", "str") and has_formula_injection_prefix(raw_val):
+                        action = "BLOCKED" if formula_mode == "block" else "NEUTRALIZED"
+                        blocked_formula_injection_cells.append({
+                            "sheet": sname,
+                            "cell_ref": f"{sname}!{coord}",
+                            "action": action,
+                        })
+                        if formula_mode == "block":
+                            cell_status = "FORMULA_INJECTION_BLOCKED"
+                            display_val = ""
+                        else:
+                            display_val = neutralize_formula_text(raw_val)
+
+                    cell_map[coord] = {
+                        "cell_ref": f"{sname}!{coord}",
+                        "sheet": sname,
+                        "coord": coord,
+                        "row": row_idx,
+                        "col": col_idx,
+                        "type": ctype or "n",
+                        "value": display_val,
+                        "raw_value": raw_val,
+                        "formula_text": formula_text,
+                        "cached_value": raw_val if formula_text is not None else None,
+                        "status": cell_status,
+                        "merged_from": None,
+                        "is_merged_propagation": False,
+                    }
+
+        # Expand merged cells while preserving anchor cell provenance
+        merge_el = next((el for el in ws_root if _dirty_local_tag(el) == "mergeCells"), None)
+        sheet_merges: list[dict[str, Any]] = []
+        if merge_el is not None:
+            for m_el in merge_el:
+                if _dirty_local_tag(m_el) != "mergeCell":
+                    continue
+                ref = _dirty_attr(m_el, "ref")
+                if not ref:
+                    continue
+                coords = _dirty_expand_range(ref, _DIRTY_MAX_XLSX_MERGED_SPAN)
+                anchor_coord = coords[0]
+                anchor = cell_map.get(anchor_coord)
+                sheet_merges.append({
+                    "sheet": sname,
+                    "range": ref,
+                    "anchor_ref": f"{sname}!{anchor_coord}",
+                    "span_cells": len(coords),
+                })
+                all_merged_ranges.append(sheet_merges[-1])
+                if anchor is None:
+                    continue
+                for target_coord in coords[1:]:
+                    mt = _DIRTY_CELL_REF_RE.fullmatch(target_coord)
+                    if not mt:
+                        continue
+                    t_col, t_row = _dirty_col_to_index(mt.group(1)), int(mt.group(2))
+                    max_col_seen = max(max_col_seen, t_col)
+                    max_row_seen = max(max_row_seen, t_row)
+                    cell_map[target_coord] = {
+                        **anchor,
+                        "cell_ref": f"{sname}!{target_coord}",
+                        "coord": target_coord,
+                        "row": t_row,
+                        "col": t_col,
+                        "merged_from": anchor["cell_ref"],
+                        "is_merged_propagation": True,
+                    }
+
+        # Build structured rows using row 1 as header when present
+        header_by_col: dict[int, str] = {}
+        for info in cell_map.values():
+            if info["row"] == 1 and info["value"].strip():
+                header_by_col[info["col"]] = info["value"].strip()
+        table_rows: list[dict[str, Any]] = []
+        if header_by_col:
+            for r in range(2, max_row_seen + 1):
+                row_vals: dict[str, str] = {}
+                row_prov: dict[str, dict[str, Any]] = {}
+                any_data = False
+                for c_idx, h_name in sorted(header_by_col.items()):
+                    coord = f"{_dirty_index_to_col(c_idx)}{r}"
+                    cell = cell_map.get(coord)
+                    if cell is not None and (cell["value"] != "" or cell["formula_text"] is not None):
+                        any_data = True
+                    row_vals[h_name] = cell["value"] if cell is not None else ""
+                    if cell is not None:
+                        row_prov[h_name] = {
+                            "cell_ref": cell["cell_ref"],
+                            "status": cell["status"],
+                            "merged_from": cell["merged_from"],
+                            "formula_text": cell["formula_text"],
+                            "cached_value": cell["cached_value"],
+                            "raw_value": cell["raw_value"],
+                        }
+                if any_data:
+                    table_rows.append({
+                        **row_vals,
+                        "_provenance": {
+                            "tenant_id": tid,
+                            "source_sha256": source_sha,
+                            "sheet": sname,
+                            "sheet_state": state,
+                            "visibility_status": vis_status,
+                            "source_row": r,
+                            "cells": row_prov,
+                        },
+                    })
+
+        sheets_out.append({
+            "name": sname,
+            "state": state,
+            "visibility_status": vis_status,
+            "target_path": target_path,
+            "cell_count": len(cell_map),
+            "merged_ranges": sheet_merges,
+            "rows": table_rows,
+            "cells": cell_map,
+        })
+
+    return {
+        "schema": DIRTY_INTAKE_SCHEMA,
+        "source_kind": "dirty_xlsx",
+        "tenant_id": tid,
+        "source_sha256": source_sha,
+        "formula_mode": formula_mode,
+        "sheet_count": len(sheets_out),
+        "sheets": sheets_out,
+        "hidden_sheets": hidden_sheets,
+        "merged_ranges": all_merged_ranges,
+        "formula_cells": all_formula_cells,
+        "unknown_hold_cells": unknown_hold_cells,
+        "blocked_formula_injection_cells": blocked_formula_injection_cells,
+        "formulas_evaluated": False,
+        "financial_authority": "NONE",
+    }

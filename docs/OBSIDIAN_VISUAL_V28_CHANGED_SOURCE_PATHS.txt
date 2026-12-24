@@ -1,0 +1,5 @@
+demo/dispater_surface_visual.html
+demo/sax_os_3d_teardown.html
+tests/test_obsidian_visual_v28.py
+docs/OBSIDIAN_VISUAL_V28_AGENT_HANDOFF.md
+docs/OBSIDIAN_VISUAL_V28_CHANGED_SOURCE_PATHS.txt

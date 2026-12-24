@@ -269,9 +269,13 @@ class AuesklisOrchestrator:
 
     def _open(self) -> sqlite3.Connection:
         conn = get_db(self.db_path)
-        with conn:
-            conn.execute(_ASSIGNMENTS_SQL)
-            conn.execute(_CHECKPOINTS_SQL)
+        try:
+            with conn:
+                conn.execute(_ASSIGNMENTS_SQL)
+                conn.execute(_CHECKPOINTS_SQL)
+        except BaseException:
+            conn.close()
+            raise
         return conn
 
     def persist_assignment(
@@ -1067,3 +1071,26 @@ class AuesklisOrchestrator:
 
     def recover_expired(self) -> int:
         return recover_expired_leases(self.db_path, now=self._now())
+
+    def export_handoff_receipt(self, task_id: str, generation: int) -> dict[str, Any]:
+        """Read-only continuity receipt binding latest checkpoint SHA-256 without mutating state."""
+        assignment = self._require_assignment(task_id, generation)
+        job = get_job(self.db_path, assignment["job_id"])
+        checkpoints = self.list_checkpoints(task_id, generation)
+        latest_sha = str(checkpoints[-1]["sha256"]) if checkpoints else None
+        completed_steps = [str(item["step"]) for item in checkpoints]
+        return {
+            "schema": CONTRACT_VERSION,
+            "task_id": assignment["task_id"],
+            "generation": assignment["generation"],
+            "base_sha": assignment["base_sha"],
+            "writer_id": assignment["writer_id"],
+            "provider": assignment["provider"],
+            "job_id": assignment["job_id"],
+            "job_state": job["state"] if job is not None else "UNKNOWN",
+            "checkpoint_count": len(checkpoints),
+            "latest_checkpoint_sha256": latest_sha,
+            "completed_steps": completed_steps,
+            "authority": "NONE",
+            "production": "HOLD",
+        }

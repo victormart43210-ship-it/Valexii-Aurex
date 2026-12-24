@@ -480,8 +480,10 @@ def test_rea_registry_and_authorized_static_inspection() -> None:
 
 
 def test_html_safe_dom_no_external_urls_and_node_check() -> None:
+    from tests.test_gate_url_boundary import assert_no_external_urls
+
     html = (ROOT / "demo" / "dispater_surface_visual.html").read_text(encoding="utf-8")
-    assert "http://" not in html and "https://" not in html
+    assert_no_external_urls(html, "dispater_surface_visual.html")
     for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "backdrop-filter", "shadowBlur"):
         assert bad not in html
     for token in ("xaeli-orb-btn", "xaeli-drawer", "xaeli-model-sel", "X-XAELI-CSRF", "XAELI_ALLOWED_ACTIONS"):

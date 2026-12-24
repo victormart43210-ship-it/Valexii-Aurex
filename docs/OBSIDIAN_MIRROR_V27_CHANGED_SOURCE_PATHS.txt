@@ -1,0 +1,6 @@
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_obsidian_mirror_v27.py
+docs/OBSIDIAN_MIRROR_V27_AGENT_HANDOFF.md
+docs/OBSIDIAN_MIRROR_V27_CHANGED_SOURCE_PATHS.txt

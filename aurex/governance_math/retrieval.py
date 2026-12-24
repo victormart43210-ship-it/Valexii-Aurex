@@ -311,7 +311,12 @@ def adapt_route(
     if isinstance(pressure, bool) or not isinstance(pressure, int | float) or not 0.0 <= float(pressure) <= 1.0:
         raise ValueError("pressure must be in 0.0..1.0")
 
-    from tools.rea_capability_router import OPERATIONS, plan
+    try:
+        from tools.rea_capability_router import OPERATIONS, plan
+    except ImportError as exc:
+        raise RuntimeError(
+            "UNAVAILABLE_CAPABILITY_ROUTER: tools.rea_capability_router is absent in this checkout"
+        ) from exc
 
     if operation not in OPERATIONS:
         raise ValueError("unsupported operation")

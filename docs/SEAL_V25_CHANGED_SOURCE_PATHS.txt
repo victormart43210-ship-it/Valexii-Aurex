@@ -1,0 +1,6 @@
+scripts/ed25519_trust_cli.py
+scripts/export_cfo_audit_packet.py
+tests/test_crucible_v24.py
+tests/test_seal_v25.py
+docs/SEAL_V25_AGENT_HANDOFF.md
+docs/SEAL_V25_CHANGED_SOURCE_PATHS.txt
