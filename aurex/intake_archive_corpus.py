@@ -1207,3 +1207,519 @@ class CorpusIngestionEngine:
             },
             "capability_adapters": probe_corpus_capability_adapters(),
         }
+
+
+# ---------------------------------------------------------------------------
+# Operation Enterprise Shield (V35): Messy Real-World Intake Shield
+# Frictionless-style Tabular Contract Normalizer (MIT) +
+# Docling-style Unstructured Document Envelope Validator (MIT).
+# Strictly stdlib-only, exact Decimal/cents math, unknown != pass.
+# ---------------------------------------------------------------------------
+
+import csv as _csv
+from decimal import Decimal as _Decimal, InvalidOperation as _InvalidOperation, ROUND_HALF_UP as _ROUND_HALF_UP
+
+TABULAR_CONTRACT_SCHEMA = "valexii.intake.tabular_contract.v1"
+DOCLING_ENVELOPE_SCHEMA = "valexii.intake.docling_envelope.v1"
+INTAKE_SHIELD_ADAPTERS_SCHEMA = "valexii.intake.shield_adapter_hooks.v1"
+
+_CURRENCY_STRICT_RE = re.compile(r"^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$")
+_SHA256_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+DEFAULT_TABULAR_HEADER_ALIASES: dict[str, str] = {
+    "record_id": "record_id",
+    "id": "record_id",
+    "invoice_id": "record_id",
+    "invoice_no": "record_id",
+    "invoice_num": "record_id",
+    "invoice_number": "record_id",
+    "inv_no": "record_id",
+    "ticket_id": "record_id",
+    "ticket_no": "record_id",
+    "ticket_number": "record_id",
+    "field_ticket_id": "record_id",
+    "doc_num": "record_id",
+    "ref_no": "record_id",
+    "txn_id": "record_id",
+    "num": "record_id",
+    "amount_usd": "amount_usd",
+    "amount": "amount_usd",
+    "total": "amount_usd",
+    "total_usd": "amount_usd",
+    "billed_amount": "amount_usd",
+    "extended_amount": "amount_usd",
+    "line_total": "amount_usd",
+    "net_amount": "amount_usd",
+    "open_balance": "amount_usd",
+    "balance": "amount_usd",
+    "date": "date",
+    "txn_date": "date",
+    "invoice_date": "date",
+    "service_date": "date",
+    "ticket_date": "date",
+    "posting_date": "date",
+    "doc_date": "date",
+    "vendor": "vendor",
+    "vendor_name": "vendor",
+    "supplier": "vendor",
+    "payee": "vendor",
+    "customer": "customer",
+    "customer_name": "customer",
+    "client": "customer",
+    "bill_to": "customer",
+    "description": "description",
+    "memo": "description",
+    "line_description": "description",
+    "service_description": "description",
+    "item": "description",
+    "status": "status",
+    "state": "status",
+    "approval_status": "status",
+}
+
+
+def build_intake_shield_adapter_hooks() -> dict[str, Any]:
+    """Return MIT OptiPlex-only adapter hook manifest for Frictionless & Docling."""
+    return {
+        "schema": INTAKE_SHIELD_ADAPTERS_SCHEMA,
+        "status": "ABSENT_HOOK_ONLY",
+        "agpl_rejected": True,
+        "hooks": [
+            {
+                "id": "frictionless",
+                "label": "Frictionless Framework (Tabular Contract Validator)",
+                "license": "MIT",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+            {
+                "id": "docling",
+                "label": "Docling (Offline PDF/OCR Document Extraction)",
+                "license": "MIT",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+        ],
+    }
+
+
+def _intake_shield_governance_locks() -> dict[str, str]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "PERMITTED_EFFECT": "NONE",
+        "STATUS": "ADVISORY_ONLY",
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def _normalize_header_token(raw_header: str) -> str:
+    cleaned = raw_header.replace("\ufeff", "").strip().lower()
+    cleaned = re.sub(r"[#]+", "_no", cleaned)
+    cleaned = re.sub(r"[^a-z0-9]+", "_", cleaned)
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_")
+    return cleaned
+
+
+def _parse_exact_decimal_currency(raw_val: Any) -> tuple[_Decimal, int]:
+    """Parse messy currency strings into exact Decimal(0.01) & integer cents.
+
+    Supports ``"$1,250.00"``, ``"(450.00)"``, ``"($1,250.50)"``, ``"-100.00"``.
+    Rejects bool, float, NaN, Inf, blank, malformed grouping, or >2 decimal places.
+    """
+    if isinstance(raw_val, (bool, float)) or raw_val is None:
+        raise ValueError(f"INVALID_CURRENCY_TYPE:{type(raw_val).__name__}")
+    text = str(raw_val).replace("\ufeff", "").strip()
+    if not text:
+        raise ValueError("EMPTY_CURRENCY")
+    lowered = text.lower()
+    if any(tok in lowered for tok in ("nan", "inf", "infinity", "n/a", "null", "none", "tbd")):
+        raise ValueError(f"NON_FINITE_OR_PLACEHOLDER_CURRENCY:{text}")
+
+    negative = False
+    if text.startswith("(") and text.endswith(")"):
+        negative = True
+        text = text[1:-1].strip()
+    if text.upper().startswith("USD"):
+        text = text[3:].strip()
+    if text.upper().endswith("USD"):
+        text = text[:-3].strip()
+    if text.startswith("-"):
+        if negative:
+            raise ValueError(f"AMBIGUOUS_DOUBLE_SIGN:{raw_val}")
+        negative = True
+        text = text[1:].strip()
+    elif text.startswith("+"):
+        if negative:
+            raise ValueError(f"AMBIGUOUS_DOUBLE_SIGN:{raw_val}")
+        text = text[1:].strip()
+    if text.startswith("$"):
+        text = text[1:].strip()
+    if text.startswith("-"):
+        if negative:
+            raise ValueError(f"AMBIGUOUS_DOUBLE_SIGN:{raw_val}")
+        negative = True
+        text = text[1:].strip()
+    if not _CURRENCY_STRICT_RE.fullmatch(text):
+        raise ValueError(f"UNPARSEABLE_CURRENCY:{raw_val}")
+    numeric_str = text.replace(",", "")
+    try:
+        dec = _Decimal(numeric_str).quantize(_Decimal("0.01"), rounding=_ROUND_HALF_UP)
+    except _InvalidOperation as exc:
+        raise ValueError(f"DECIMAL_CONVERSION_ERROR:{raw_val}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"NON_FINITE_DECIMAL:{raw_val}")
+    if negative and dec != _Decimal("0.00"):
+        dec = -dec
+    cents = int((dec * 100).to_integral_exact())
+    return dec, cents
+
+
+def _sniff_csv_delimiter(sample_text: str) -> str:
+    """Deterministically sniff delimiter among ',', '\\t', ';', '|'."""
+    candidates = (",", "\t", ";", "|")
+    lines = [ln for ln in sample_text.splitlines() if ln.strip()][:10]
+    if not lines:
+        return ","
+    best_delim = ","
+    best_score = (-1, -1)
+    for delim in candidates:
+        counts = [ln.count(delim) for ln in lines]
+        first = counts[0]
+        if first <= 0:
+            continue
+        consistent = sum(1 for c in counts if c == first)
+        score = (consistent, first)
+        if score > best_score:
+            best_score = score
+            best_delim = delim
+    return best_delim
+
+
+def normalize_tabular_contract_rows(
+    raw_csv: str | bytes,
+    *,
+    required_fields: Sequence[str] = ("record_id", "amount_usd", "date"),
+    currency_fields: Sequence[str] = ("amount_usd",),
+    header_aliases: Mapping[str, str] | None = None,
+    source_name: str = "inline.csv",
+) -> dict[str, Any]:
+    """Frictionless-style deterministic tabular contract normalizer (exact Decimal, quarantine bad rows)."""
+    if isinstance(raw_csv, bytes):
+        source_sha256 = hashlib.sha256(raw_csv).hexdigest()
+        text = raw_csv.decode("utf-8-sig", errors="replace")
+    else:
+        text_raw = str(raw_csv)
+        source_sha256 = hashlib.sha256(text_raw.encode("utf-8")).hexdigest()
+        text = text_raw.lstrip("\ufeff")
+
+    bom_stripped = (
+        (isinstance(raw_csv, bytes) and raw_csv.startswith(b"\xef\xbb\xbf"))
+        or (isinstance(raw_csv, str) and raw_csv.startswith("\ufeff"))
+    )
+    delimiter = _sniff_csv_delimiter(text)
+    alias_map: dict[str, str] = dict(DEFAULT_TABULAR_HEADER_ALIASES)
+    if header_aliases:
+        for k, v in header_aliases.items():
+            alias_map[_normalize_header_token(str(k))] = _normalize_header_token(str(v))
+
+    req_set = tuple(_normalize_header_token(f) for f in required_fields)
+    cur_set = frozenset(_normalize_header_token(f) for f in currency_fields)
+
+    parsed_rows = list(_csv.reader(io.StringIO(text), delimiter=delimiter))
+    schema_errors: list[str] = []
+    if not parsed_rows:
+        core_empty: dict[str, Any] = {
+            "schema": TABULAR_CONTRACT_SCHEMA,
+            "source_name": str(source_name),
+            "source_sha256": source_sha256,
+            "bom_stripped": bom_stripped,
+            "delimiter": delimiter,
+            "raw_headers": [],
+            "canonical_headers": [],
+            "schema_errors": ["EMPTY_TABULAR_INPUT"],
+            "normalized_rows": [],
+            "quarantined_rows": [],
+            "normalized_count": 0,
+            "quarantined_count": 0,
+            "total_normalized_amount_usd": "0.00",
+            "total_normalized_amount_cents": 0,
+            "status": "EMPTY_HOLD",
+            "unknown_equals_pass": False,
+            "adapter_hooks": build_intake_shield_adapter_hooks(),
+            "governance_locks": _intake_shield_governance_locks(),
+        }
+        core_empty["report_sha256"] = _canonical_sha256(core_empty)
+        return core_empty
+
+    raw_headers = [h.replace("\ufeff", "").strip() for h in parsed_rows[0]]
+    canonical_headers: list[str] = []
+    seen_canon: set[str] = set()
+    duplicate_headers: list[str] = []
+    for rh in raw_headers:
+        tok = _normalize_header_token(rh)
+        if not tok:
+            schema_errors.append("EMPTY_HEADER_COLUMN")
+            canonical_headers.append("")
+            continue
+        mapped = alias_map.get(tok, tok)
+        if mapped in seen_canon:
+            duplicate_headers.append(mapped)
+            schema_errors.append(f"DUPLICATE_MAPPED_HEADER:{mapped}")
+        seen_canon.add(mapped)
+        canonical_headers.append(mapped)
+
+    missing_headers = [req for req in req_set if req not in seen_canon]
+    for mh in missing_headers:
+        schema_errors.append(f"MISSING_REQUIRED_HEADER:{mh}")
+
+    normalized_rows: list[dict[str, Any]] = []
+    quarantined_rows: list[dict[str, Any]] = []
+    total_cents = 0
+
+    for row_index, raw_row in enumerate(parsed_rows[1:], start=2):
+        if not any(cell.strip() for cell in raw_row):
+            continue
+        reasons: list[str] = []
+        if len(raw_row) != len(raw_headers):
+            reasons.append(f"COLUMN_COUNT_DRIFT:expected={len(raw_headers)}:actual={len(raw_row)}")
+        if duplicate_headers:
+            reasons.append(f"HEADER_SCHEMA_DRIFT:{','.join(sorted(set(duplicate_headers)))}")
+
+        row_dict: dict[str, Any] = {}
+        raw_map: dict[str, str] = {}
+        for idx, ch in enumerate(canonical_headers):
+            val = raw_row[idx].replace("\ufeff", "").strip() if idx < len(raw_row) else ""
+            raw_key = ch if ch else f"col_{idx + 1}"
+            raw_map[raw_key] = val
+            if not ch:
+                continue
+            row_dict[ch] = val
+
+        for req in req_set:
+            if req not in row_dict or not str(row_dict[req]).strip():
+                reasons.append(f"MISSING_REQUIRED_FIELD:{req}")
+
+        row_cents_map: dict[str, int] = {}
+        for cf in sorted(cur_set):
+            if cf not in row_dict:
+                if cf in req_set:
+                    continue
+                continue
+            raw_amt = row_dict[cf]
+            if not str(raw_amt).strip():
+                if cf not in req_set:
+                    reasons.append(f"EMPTY_CURRENCY_FIELD:{cf}")
+                continue
+            try:
+                dec_val, cents_val = _parse_exact_decimal_currency(raw_amt)
+                row_dict[cf] = str(dec_val)
+                row_cents_map[f"{cf}_cents"] = cents_val
+            except ValueError as exc:
+                reasons.append(f"INVALID_CURRENCY:{cf}:{exc}")
+
+        if reasons:
+            quarantined_rows.append(
+                {
+                    "row_index": row_index,
+                    "reasons": reasons,
+                    "raw_row": raw_map,
+                    "status": "QUARANTINED_HOLD",
+                }
+            )
+            continue
+
+        for ck, cv in row_cents_map.items():
+            row_dict[ck] = cv
+        primary_cents = row_cents_map.get("amount_usd_cents", 0)
+        total_cents += primary_cents
+        row_dict["source_row_index"] = row_index
+        normalized_rows.append(row_dict)
+
+    total_usd = str((_Decimal(total_cents) / _Decimal(100)).quantize(_Decimal("0.01")))
+    if schema_errors or quarantined_rows:
+        status = "QUARANTINED_ROWS_PRESENT"
+    elif not normalized_rows:
+        status = "EMPTY_HOLD"
+    else:
+        status = "NORMALIZED_CLEAN"
+
+    core: dict[str, Any] = {
+        "schema": TABULAR_CONTRACT_SCHEMA,
+        "source_name": str(source_name),
+        "source_sha256": source_sha256,
+        "bom_stripped": bom_stripped,
+        "delimiter": delimiter,
+        "raw_headers": raw_headers,
+        "canonical_headers": canonical_headers,
+        "schema_errors": schema_errors,
+        "normalized_rows": normalized_rows,
+        "quarantined_rows": quarantined_rows,
+        "normalized_count": len(normalized_rows),
+        "quarantined_count": len(quarantined_rows),
+        "total_normalized_amount_usd": total_usd,
+        "total_normalized_amount_cents": total_cents,
+        "status": status,
+        "unknown_equals_pass": False,
+        "adapter_hooks": build_intake_shield_adapter_hooks(),
+        "governance_locks": _intake_shield_governance_locks(),
+    }
+    core["report_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def validate_docling_document_envelope(
+    envelope: Mapping[str, Any],
+    *,
+    min_confidence: _Decimal | str = "0.85",
+) -> dict[str, Any]:
+    """Docling-style deterministic JSON schema validator for offline OCR/PDF extractions.
+
+    Validates source SHA-256, page provenance, line items, and exact Decimal confidence
+    band; forces ``HUMAN_REVIEW_REQUIRED`` whenever any field is low/missing confidence
+    or lacks valid page provenance (``unknown != pass``).
+    """
+    if isinstance(min_confidence, (bool, float)):
+        raise ValueError("min_confidence must be Decimal or str, never float/bool")
+    min_conf = _Decimal(str(min_confidence)).quantize(_Decimal("0.01"))
+    if not min_conf.is_finite() or min_conf < _Decimal("0.00") or min_conf > _Decimal("1.00"):
+        raise ValueError(f"min_confidence out of bounds [0.00, 1.00]: {min_conf}")
+
+    errors: list[str] = []
+    doc_id = str(envelope.get("document_id") or "").strip()
+    if not doc_id:
+        errors.append("MISSING_DOCUMENT_ID")
+    src_sha = str(envelope.get("source_sha256") or "").strip().lower()
+    if not _SHA256_HEX_RE.fullmatch(src_sha):
+        errors.append("INVALID_SOURCE_SHA256")
+    raw_pages = envelope.get("page_count")
+    if isinstance(raw_pages, bool) or not isinstance(raw_pages, int) or raw_pages < 1:
+        errors.append("INVALID_PAGE_COUNT")
+        page_count = 0
+    else:
+        page_count = raw_pages
+
+    raw_items = envelope.get("line_items")
+    if not isinstance(raw_items, Sequence) or isinstance(raw_items, (str, bytes)):
+        errors.append("MISSING_OR_INVALID_LINE_ITEMS")
+        raw_items = []
+
+    validated_items: list[dict[str, Any]] = []
+    flagged_count = 0
+    total_cents = 0
+
+    for idx, item in enumerate(raw_items, start=1):
+        if not isinstance(item, Mapping):
+            errors.append(f"LINE_ITEM_NOT_MAPPING:{idx}")
+            flagged_count += 1
+            validated_items.append(
+                {
+                    "item_index": idx,
+                    "review_flag": "HUMAN_REVIEW_REQUIRED",
+                    "reasons": ["LINE_ITEM_NOT_MAPPING"],
+                }
+            )
+            continue
+
+        item_reasons: list[str] = []
+        page_num = item.get("page_number")
+        if isinstance(page_num, bool) or not isinstance(page_num, int) or page_num < 1 or (page_count > 0 and page_num > page_count):
+            item_reasons.append(f"INVALID_PAGE_PROVENANCE:{page_num!r}")
+
+        field_label = str(item.get("field_name") or item.get("description") or "").strip()
+        if not field_label:
+            item_reasons.append("MISSING_FIELD_OR_DESCRIPTION")
+
+        raw_conf = item.get("confidence")
+        conf_str = "UNKNOWN"
+        conf_band = "UNKNOWN"
+        if raw_conf is None or isinstance(raw_conf, (bool, float)):
+            item_reasons.append("MISSING_OR_INVALID_CONFIDENCE_TYPE")
+        else:
+            try:
+                conf_dec = _Decimal(str(raw_conf).strip())
+                if not conf_dec.is_finite() or conf_dec < _Decimal("0.00") or conf_dec > _Decimal("1.00"):
+                    item_reasons.append(f"CONFIDENCE_OUT_OF_RANGE:{raw_conf!r}")
+                else:
+                    conf_q = conf_dec.quantize(_Decimal("0.01"), rounding=_ROUND_HALF_UP)
+                    conf_str = str(conf_q)
+                    if conf_q < _Decimal("0.60"):
+                        conf_band = "LOW"
+                    elif conf_q < min_conf:
+                        conf_band = "MEDIUM"
+                    else:
+                        conf_band = "HIGH"
+                    if conf_q < min_conf:
+                        item_reasons.append(f"LOW_CONFIDENCE:{conf_str}<{min_conf}")
+            except _InvalidOperation:
+                item_reasons.append(f"UNPARSEABLE_CONFIDENCE:{raw_conf!r}")
+
+        amount_usd_out: str | None = None
+        amount_cents_out: int | None = None
+        if "amount_usd" in item and item.get("amount_usd") not in (None, ""):
+            try:
+                dec_amt, cents_amt = _parse_exact_decimal_currency(item.get("amount_usd"))
+                amount_usd_out = str(dec_amt)
+                amount_cents_out = cents_amt
+                total_cents += cents_amt
+            except ValueError as exc:
+                item_reasons.append(f"INVALID_LINE_CURRENCY:{exc}")
+
+        if item_reasons:
+            flagged_count += 1
+            review_flag = "HUMAN_REVIEW_REQUIRED"
+        else:
+            review_flag = "VERIFIED_EXTRACTION_CANDIDATE"
+
+        validated_items.append(
+            {
+                "item_index": idx,
+                "field_name": field_label,
+                "page_number": page_num if isinstance(page_num, int) and not isinstance(page_num, bool) else None,
+                "bbox": item.get("bbox") if isinstance(item.get("bbox"), list) else None,
+                "value": str(item.get("value") or ""),
+                "amount_usd": amount_usd_out,
+                "amount_cents": amount_cents_out,
+                "confidence": conf_str,
+                "confidence_band": conf_band,
+                "review_flag": review_flag,
+                "reasons": item_reasons,
+            }
+        )
+
+    if not validated_items:
+        errors.append("EMPTY_LINE_ITEMS_UNKNOWN")
+
+    needs_human_review = bool(errors or flagged_count > 0)
+    review_status = "HUMAN_REVIEW_REQUIRED" if needs_human_review else "VERIFIED_CANDIDATE"
+    total_usd = str((_Decimal(total_cents) / _Decimal(100)).quantize(_Decimal("0.01")))
+
+    core: dict[str, Any] = {
+        "schema": DOCLING_ENVELOPE_SCHEMA,
+        "document_id": doc_id,
+        "source_sha256": src_sha,
+        "page_count": page_count,
+        "min_confidence_threshold": str(min_conf),
+        "line_item_count": len(validated_items),
+        "flagged_item_count": flagged_count,
+        "extracted_total_usd": total_usd,
+        "extracted_total_cents": total_cents,
+        "schema_errors": errors,
+        "line_items": validated_items,
+        "review_status": review_status,
+        "human_review_required": needs_human_review,
+        "unknown_equals_pass": False,
+        "adapter_hooks": build_intake_shield_adapter_hooks(),
+        "governance_locks": _intake_shield_governance_locks(),
+    }
+    core["envelope_sha256"] = _canonical_sha256(core)
+    return core

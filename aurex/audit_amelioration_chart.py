@@ -415,3 +415,249 @@ def build_amelioration_chart(
     }
     chart_core["chart_sha256"] = _canonical_sha256(chart_core)
     return chart_core
+
+
+# ---------------------------------------------------------------------------
+# V33A: Closed-Loop Amelioration Playbook Engine
+# ---------------------------------------------------------------------------
+
+AMELIORATION_PLAYBOOK_SCHEMA = "valexii.audit.amelioration_playbook.v1"
+
+PLAYBOOK_DOMAINS: tuple[str, ...] = (
+    "FINANCIAL_RECON",
+    "DOT_COMPLIANCE",
+    "EQUIPMENT_DOCS",
+)
+PLAYBOOK_PRIORITIES: tuple[str, ...] = (
+    "P0_BLOCKING_HOLD",
+    "P1_HIGH",
+    "P2_PREVENTIVE",
+)
+_PRIORITY_ORDER: dict[str, int] = {p: idx for idx, p in enumerate(PLAYBOOK_PRIORITIES)}
+
+
+def _locked_action_governance() -> dict[str, Any]:
+    return {
+        "STATUS": "ADVISORY_ONLY",
+        "AUTHORITY": "NONE",
+        "AUTO_CLEAR_ALLOWED": False,
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "PRODUCTION": "HOLD",
+    }
+
+
+def _make_action(
+    *,
+    seq: int,
+    domain: str,
+    priority: str,
+    blocking_hold_id: str,
+    root_cause_summary: str,
+    required_evidence_artifact: str,
+    regulatory_or_accounting_basis: str,
+    deterministic_clearance_rule: str,
+    source_refs: Sequence[str] = (),
+    exposure_usd: str = "0.00",
+) -> dict[str, Any]:
+    if domain not in PLAYBOOK_DOMAINS:
+        raise ValueError(f"Unsupported playbook domain: {domain}")
+    if priority not in PLAYBOOK_PRIORITIES:
+        raise ValueError(f"Unsupported playbook priority: {priority}")
+    return {
+        "action_id": f"AML-PLAY-{seq:03d}",
+        "domain": domain,
+        "priority": priority,
+        "blocking_hold_id": blocking_hold_id,
+        "root_cause_summary": root_cause_summary,
+        "required_evidence_artifact": required_evidence_artifact,
+        "regulatory_or_accounting_basis": regulatory_or_accounting_basis,
+        "deterministic_clearance_rule": deterministic_clearance_rule,
+        "source_refs": list(source_refs),
+        "exposure_usd": str(exposure_usd),
+        "eligible_holds_unlocked": 1 if priority in ("P0_BLOCKING_HOLD", "P1_HIGH") else 0,
+        "governance_lock": _locked_action_governance(),
+    }
+
+
+def build_closed_loop_amelioration_playbook(
+    *,
+    tie_out: Mapping[str, Any] | None = None,
+    dot_readiness: Mapping[str, Any] | None = None,
+    equipment_registry: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Generate a closed-loop, prioritized Amelioration Playbook across all 3 Iron Ledger domains.
+
+    Every financial variance/missing link, DOT deficiency/missing record, and missing
+    equipment manual or certification emits one concrete action. No action may
+    auto-clear any HOLD (`AUTO_CLEAR_ALLOWED=False`).
+    """
+    actions: list[dict[str, Any]] = []
+    seq = 1
+
+    # 1) Financial Reconstruction Tie-Out variances & missing links
+    if isinstance(tie_out, Mapping):
+        for link in tie_out.get("missing_link_ledger") or []:
+            if not isinstance(link, Mapping):
+                continue
+            gap_kind = str(link.get("gap_kind") or "MISSING_SOURCE_LINK")
+            src_id = str(link.get("source_record_id") or link.get("ticket_id") or link.get("invoice_id") or "UNKNOWN")
+            exp_usd = str(link.get("exposure_usd") or "0.00")
+            if gap_kind in ("UNMATCHED_INVOICE", "DISPUTED_RATE", "OVERBILLED_TICKET", "MISSING_LABOR_BACKUP", "MISSING_EQUIPMENT_BACKUP"):
+                priority = "P0_BLOCKING_HOLD"
+                basis = "GAAP ASC 606 / REA Source-to-Ledger Completeness & Accuracy"
+                artifact = f"Executed contract/ticket/invoice pairing package for {src_id}"
+                rule = f"Re-run Proof-of-Cash tie-out; clear hold only when {src_id} links cleanly with $0.00 unmatched variance and human sign-off."
+            elif gap_kind in ("UNBILLED_WORK_EXPOSURE", "UNAPPLIED_PAYMENT", "ORPHAN_PAYMENT"):
+                priority = "P1_HIGH"
+                basis = "GAAP ASC 606 / Cash-to-AR Segregation (CONFIRMED_RECOVERY=$0.00)"
+                artifact = f"Signed field ticket, approved invoice, or bank remittance advice for {src_id}"
+                rule = f"Re-run Proof-of-Cash tie-out; verify {src_id} links from Field Ticket -> Invoice -> Payment with human acceptance."
+            else:
+                priority = "P2_PREVENTIVE"
+                basis = "Internal Control — Complete REA Audit Trail"
+                artifact = f"Supplemental linkage record referencing {src_id}"
+                rule = f"Verify {src_id} carries complete upstream/downstream provenance IDs on next audit run."
+
+            actions.append(
+                _make_action(
+                    seq=seq,
+                    domain="FINANCIAL_RECON",
+                    priority=priority,
+                    blocking_hold_id=f"HOLD:FIN:{gap_kind}:{src_id}",
+                    root_cause_summary=str(link.get("reason") or f"{gap_kind} detected on {src_id}"),
+                    required_evidence_artifact=artifact,
+                    regulatory_or_accounting_basis=basis,
+                    deterministic_clearance_rule=rule,
+                    source_refs=[src_id],
+                    exposure_usd=exp_usd,
+                )
+            )
+            seq += 1
+
+    # 2) DOT 49 CFR Audit Readiness deficiencies & missing evidence
+    if isinstance(dot_readiness, Mapping):
+        pillars = dot_readiness.get("pillars") or []
+        for pillar in pillars:
+            if not isinstance(pillar, Mapping):
+                continue
+            pillar_id = str(pillar.get("pillar_id") or "DOT_UNKNOWN")
+            cfr = str(pillar.get("cfr_citation") or "49 CFR")
+            for finding in pillar.get("findings") or []:
+                if not isinstance(finding, Mapping):
+                    continue
+                status = str(finding.get("status") or "UNKNOWN").upper()
+                if status == "VERIFIED":
+                    continue
+                rec_id = str(finding.get("record_id") or finding.get("subject_id") or pillar_id)
+                if status in ("EXPIRED", "FAILED", "VIOLATION", "CRITICAL", "DEFECT_OPEN", "MISSING", "UNKNOWN", "UNAVAILABLE"):
+                    priority = "P0_BLOCKING_HOLD"
+                    rule = f"Upload SHA-256-verified compliant {cfr} record for {rec_id}; re-run DOT readiness and require human safety officer sign-off."
+                elif status in ("EXPIRING_SOON", "APPROACHING_OVERTIME"):
+                    priority = "P2_PREVENTIVE"
+                    rule = f"Renew or rebalance {cfr} item {rec_id} prior to expiry/threshold; re-run DOT readiness before dispatch."
+                else:
+                    priority = "P1_HIGH"
+                    rule = f"Supply primary {cfr} evidence artifact for {rec_id} and confirm VERIFIED status under human review."
+
+                actions.append(
+                    _make_action(
+                        seq=seq,
+                        domain="DOT_COMPLIANCE",
+                        priority=priority,
+                        blocking_hold_id=f"HOLD:DOT:{pillar_id}:{rec_id}",
+                        root_cause_summary=str(finding.get("summary") or f"{pillar_id} status={status} for {rec_id} (unknown != pass)"),
+                        required_evidence_artifact=str(finding.get("required_artifact") or f"Verified {cfr} compliance document for {rec_id}"),
+                        regulatory_or_accounting_basis=f"FMCSA {cfr}",
+                        deterministic_clearance_rule=rule,
+                        source_refs=[str(r) for r in (finding.get("evidence_refs") or [rec_id])],
+                    )
+                )
+                seq += 1
+
+    # 3) Equipment Make/Model Registry missing manuals, unmounted vault pointers & certs
+    if isinstance(equipment_registry, Mapping):
+        for asset in equipment_registry.get("assets") or []:
+            if not isinstance(asset, Mapping):
+                continue
+            unit_id = str(asset.get("unit_id") or "UNIT_UNKNOWN")
+            make = str(asset.get("make") or "UNKNOWN")
+            model = str(asset.get("model") or "UNKNOWN")
+            for doc in asset.get("missing_required_docs") or []:
+                if not isinstance(doc, Mapping):
+                    continue
+                doc_type = str(doc.get("doc_type") or "UNKNOWN_DOC")
+                severity = str(doc.get("severity") or "P0_BLOCKING_HOLD")
+                if severity not in PLAYBOOK_PRIORITIES:
+                    severity = "P0_BLOCKING_HOLD"
+                reg_basis = str(doc.get("regulatory_basis") or f"OEM Documentation & Safety Baseline ({make} {model})")
+                actions.append(
+                    _make_action(
+                        seq=seq,
+                        domain="EQUIPMENT_DOCS",
+                        priority=severity,
+                        blocking_hold_id=f"HOLD:EQ:{unit_id}:{doc_type}",
+                        root_cause_summary=str(doc.get("reason") or f"Missing/unverified {doc_type} for {unit_id} ({make} {model})"),
+                        required_evidence_artifact=f"SHA-256-verified {doc_type} PDF/record mounted in local Obsidian vault for {make} {model} ({unit_id})",
+                        regulatory_or_accounting_basis=reg_basis,
+                        deterministic_clearance_rule=(
+                            f"Ingest {doc_type} via gated OptiPlex OEM manifest, compute SHA-256 digest, "
+                            f"mount in local vault path, re-run build_equipment_registry(), and obtain human QA approval."
+                        ),
+                        source_refs=[unit_id, str(doc.get("vault_rel_path") or doc_type)],
+                    )
+                )
+                seq += 1
+
+    actions.sort(key=lambda a: (_PRIORITY_ORDER[a["priority"]], a["domain"], a["blocking_hold_id"]))
+    # Re-index action_id deterministically after sorting
+    for idx, act in enumerate(actions, start=1):
+        act["action_id"] = f"AML-PLAY-{idx:03d}"
+
+    by_domain: dict[str, int] = {d: 0 for d in PLAYBOOK_DOMAINS}
+    by_priority: dict[str, int] = {p: 0 for p in PLAYBOOK_PRIORITIES}
+    for act in actions:
+        by_domain[act["domain"]] += 1
+        by_priority[act["priority"]] += 1
+
+    current_blocking_holds = by_priority["P0_BLOCKING_HOLD"] + by_priority["P1_HIGH"]
+    eligible_count = sum(int(a["eligible_holds_unlocked"]) for a in actions)
+    per_action_preview = [
+        {
+            "action_id": a["action_id"],
+            "blocking_hold_id": a["blocking_hold_id"],
+            "priority": a["priority"],
+            "holds_eligible_for_human_reverification": int(a["eligible_holds_unlocked"]),
+            "auto_clear_allowed": False,
+        }
+        for a in actions
+    ]
+
+    playbook_core: dict[str, Any] = {
+        "schema": AMELIORATION_PLAYBOOK_SCHEMA,
+        "action_count": len(actions),
+        "actions": actions,
+        "amelioration_readiness_delta": {
+            "current_blocking_holds": current_blocking_holds,
+            "preventive_items_count": by_priority["P2_PREVENTIVE"],
+            "eligible_for_human_reverification_count": eligible_count,
+            "remaining_holds_pending_human_acceptance": current_blocking_holds,
+            "auto_cleared_count": 0,
+            "by_domain": by_domain,
+            "by_priority": by_priority,
+            "per_action_clearance_preview": per_action_preview,
+        },
+        "governance": {
+            "STATUS": "ADVISORY_ONLY",
+            "PRODUCTION": "HOLD",
+            "FINANCIAL_AUTHORITY": "NONE",
+            "COMPLIANCE_AUTHORITY": "NONE",
+            "LIVE_INFERENCE": "HOLD",
+            "MNEMOSYNE_TIER2": "LOCKED",
+            "PERMITTED_EFFECT": "NONE",
+            "AUTO_CLEAR_ALLOWED": False,
+            "CONFIRMED_RECOVERY_USD": "0.00",
+        },
+    }
+    playbook_core["playbook_sha256"] = _canonical_sha256(playbook_core)
+    return playbook_core

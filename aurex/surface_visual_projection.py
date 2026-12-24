@@ -3336,3 +3336,717 @@ def build_host_runtime_readiness(
         },
     }
     return {**core, "readiness_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# V32: Operation Clarity Engine — 5 Global University Comprehension Models
+# ---------------------------------------------------------------------------
+
+EXPLAIN_WORKBENCH_SCHEMA = "valexii.surface.explain_workbench.v1"
+COMPREHENSION_ADAPTER_HOOKS_SCHEMA = "valexii.audit.comprehension_adapter_hooks.v1"
+VEGA_LITE_LOCAL_SCHEMA_ID = "local://schemas/vega-lite-v5.json"
+
+_COMPREHENSION_GOVERNANCE_LOCKS: dict[str, str] = {
+    "PRODUCTION": "HOLD",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "LIVE_INFERENCE": "HOLD",
+    "MNEMOSYNE_TIER2": "LOCKED",
+    "PERMITTED_EFFECT": "NONE",
+    "STATUS": "ADVISORY_ONLY",
+}
+
+_PROCESS_STAGES: tuple[str, ...] = ("intake", "audit", "gate", "surface")
+
+_COMPREHENSION_ADAPTER_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
+    (
+        "souffle",
+        "Univ. of Sydney",
+        "Souffle Datalog Minimal Proof Trees",
+        "souffle",
+        "Minimal 2-3 level derivation trees explaining why each HOLD/finding fired.",
+    ),
+    (
+        "prov_dm",
+        "Univ. of Southampton",
+        "W3C PROV-DM Causal Lineage",
+        "prov",
+        "Entity -> Activity -> Agent provenance chains tying findings to source SHA-256.",
+    ),
+    (
+        "bupar",
+        "Hasselt Univ.",
+        "bupaR Directly-Follows Process Map",
+        "bupar",
+        "Directly-follows transition counts across intake -> audit -> gate -> surface.",
+    ),
+    (
+        "zeno",
+        "Carnegie Mellon Univ.",
+        "Zeno Cohort Slicer",
+        "zeno_client",
+        "Plain-English cohort slices by hold_reason, entity_type, and severity.",
+    ),
+    (
+        "vega_lite",
+        "Univ. of Washington",
+        "Vega-Lite v5 Declarative Spec",
+        "altair",
+        "Self-describing local Vega-Lite v5 JSON spec with zero external URLs.",
+    ),
+)
+
+_HOLD_REASON_LABELS: dict[str, str] = {
+    "unbilled_jobs": "Completed work has no matching invoice (Unbilled Job)",
+    "disguised_duplicates": "Altered identifier matches same vendor and exact amount (Possible Duplicate)",
+    "rate_creep": "Unit rate exceeds baseline contract or prior invoice (Rate Creep)",
+    "threshold_splits": "Repeated near-cap amounts cluster below approval threshold (Threshold Split)",
+    "outlier_spikes": "Billing or hours metric deviates from peer median/MAD (Outlier Spike)",
+}
+
+_SEVERITY_BY_BUCKET: dict[str, str] = {
+    "disguised_duplicates": "HIGH",
+    "threshold_splits": "HIGH",
+    "unbilled_jobs": "MEDIUM",
+    "rate_creep": "MEDIUM",
+    "outlier_spikes": "ADVISORY",
+}
+
+
+def build_comprehension_adapter_hooks() -> dict[str, Any]:
+    """Return 5 disabled-by-default OptiPlex adapter hooks for V32 comprehension engines."""
+    hooks: list[dict[str, Any]] = []
+    for hook_id, institution, label, module_hint, purpose in _COMPREHENSION_ADAPTER_SPECS:
+        hooks.append(
+            {
+                "id": hook_id,
+                "institution": institution,
+                "label": label,
+                "module_hint": module_hint,
+                "purpose": purpose,
+                "enabled": False,
+                "status": "ABSENT_HOOK_ONLY",
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            }
+        )
+    return {
+        "schema": COMPREHENSION_ADAPTER_HOOKS_SCHEMA,
+        "status": "ALL_HOOKS_DISABLED_ABSENT_LOCAL",
+        "enabled": False,
+        "cdn_allowed": False,
+        "ids": [h["id"] for h in hooks],
+        "hooks": hooks,
+    }
+
+
+def _extract_explain_findings(
+    scene: Mapping[str, Any] | None,
+    *,
+    dataset: str,
+) -> tuple[list[dict[str, Any]], str, str]:
+    """Normalize scene entities into deterministic finding records with zero floats."""
+    scene_map: Mapping[str, Any] = scene if isinstance(scene, Mapping) else {}
+    source_filename = str(scene_map.get("source_filename") or f"{dataset}.xlsx")[:128]
+    scene_sha = str(scene_map.get("scene_sha256") or "")
+    if len(scene_sha) != 64 or any(c not in "0123456789abcdef" for c in scene_sha.lower()):
+        scene_sha = _canonical_sha256({"dataset": dataset, "source_filename": source_filename})
+    else:
+        scene_sha = scene_sha.lower()
+
+    entities_raw = list(scene_map.get("entities") or [])
+    findings: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    for ent in entities_raw:
+        if not isinstance(ent, Mapping):
+            continue
+        eid = str(ent.get("id") or "").strip()
+        if not eid or eid in seen_ids:
+            continue
+        insp = ent.get("inspector") if isinstance(ent.get("inspector"), Mapping) else {}
+        is_finding = eid.startswith("audit:finding:")
+        hold_raw = str(insp.get("hold_state") or ent.get("hold_state") or ent.get("state") or "").upper()
+        if not is_finding and "HOLD" not in hold_raw:
+            continue
+        seen_ids.add(eid)
+
+        code = str(insp.get("code") or ent.get("code") or ("CANDIDATE_HOLD" if not is_finding else "CANDIDATE_ANOMALY")).upper()
+        eclass = str(insp.get("exposure_class") or ent.get("exposure_class") or "").upper()
+        bucket = _classify_finding_to_leakage_bucket(code, eclass)
+        exp_raw = insp.get("exposure_usd") if insp.get("exposure_usd") is not None else ent.get("exposure_usd")
+        exp_d = _strict_decimal_2dp(exp_raw)
+        cents = int((exp_d * 100).to_integral_exact()) if exp_d is not None and exp_d >= 0 else 0
+        raw_stage = str(ent.get("layer") or ("intake" if bucket == "unbilled_jobs" else ("gate" if bucket == "threshold_splits" else "audit"))).lower()
+        stage = raw_stage if raw_stage in _PROCESS_STAGES else "audit"
+        fid = eid[len("audit:finding:") :] if is_finding else eid
+        entity_type = str(ent.get("entity_type") or ent.get("kind") or ("FINDING" if is_finding else "HOLD_ENTITY")).upper()[:40]
+        raw_prov = insp.get("source_sha256") or ent.get("source_sha256") or scene_sha
+        prov_sha = str(raw_prov).lower()
+        if len(prov_sha) != 64 or any(c not in "0123456789abcdef" for c in prov_sha):
+            prov_sha = scene_sha
+        prov_file = str(insp.get("source_filename") or ent.get("source_filename") or source_filename)[:128]
+        cell_ref = str(insp.get("cell_ref") or insp.get("cell") or ent.get("cell_ref") or "WORKBOOK_REF")[:64]
+        subject = str(insp.get("subject") or ent.get("label") or fid)[:96]
+        rule_id = str(insp.get("rule_id") or f"RULE:{code}")[:64]
+        severity = _SEVERITY_BY_BUCKET.get(bucket, "ADVISORY")
+        if cents >= 500_000 and severity == "MEDIUM":
+            severity = "HIGH"
+
+        findings.append(
+            {
+                "finding_id": fid[:96],
+                "select_id": eid,
+                "subject": subject,
+                "code": code[:64],
+                "hold_reason": bucket,
+                "hold_reason_label": _HOLD_REASON_LABELS.get(bucket, "Candidate audit anomaly requires human review"),
+                "entity_type": entity_type,
+                "severity": severity,
+                "stage": stage,
+                "hold_state": "HOLD",
+                "exposure_label": LEAKAGE_EXPOSURE_LABEL,
+                "candidate_exposure_cents": cents,
+                "candidate_exposure_usd": cents_to_usd(cents),
+                "rule_id": rule_id,
+                "source_filename": prov_file,
+                "source_sha256": prov_sha,
+                "cell_ref": cell_ref,
+            }
+        )
+
+    findings.sort(key=lambda r: (-r["candidate_exposure_cents"], r["finding_id"]))
+    return findings, source_filename, scene_sha
+
+
+def build_souffle_proof_trees(findings: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Build Souffle-style (Univ. of Sydney) 2-3 level plain-English derivation proof trees."""
+    trees: list[dict[str, Any]] = []
+    for f in findings:
+        fid = str(f["finding_id"])
+        rule_id = str(f["rule_id"])
+        amt = str(f["candidate_exposure_usd"])
+        reason_label = str(f["hold_reason_label"])
+        src = str(f["source_filename"])
+        cell_ref = str(f["cell_ref"])
+        stage = str(f["stage"])
+        sha_short = str(f["source_sha256"])[:12]
+
+        leaf_evidence = {
+            "level": 2,
+            "kind": "EVIDENCE_FACT",
+            "id": f"fact:{fid}:source",
+            "statement": f"Observed record '{f['subject']}' in {src} ({cell_ref}, sha256:{sha_short}) with candidate amount ${amt}.",
+            "children": [],
+        }
+        leaf_policy = {
+            "level": 2,
+            "kind": "RULE_PREDICATE",
+            "id": f"rule:{rule_id}",
+            "statement": f"Rule {rule_id} matched condition: {reason_label}.",
+            "children": [leaf_evidence],
+        }
+        root = {
+            "level": 1,
+            "kind": "DERIVED_HOLD",
+            "id": f"proof:{fid}",
+            "statement": f"HOLD ({f['severity']}): {f['subject']} flagged for human review (${amt} CANDIDATE_EXPOSURE; confirmed recovery $0.00).",
+            "children": [leaf_policy],
+        }
+        trees.append(
+            {
+                "finding_id": fid,
+                "select_id": f["select_id"],
+                "rule_id": rule_id,
+                "stage": stage,
+                "severity": f["severity"],
+                "hold_state": "HOLD",
+                "candidate_exposure_cents": int(f["candidate_exposure_cents"]),
+                "candidate_exposure_usd": amt,
+                "summary": f"Why HOLD? {reason_label} (${amt} candidate; source {src}).",
+                "depth": 3,
+                "root": root,
+            }
+        )
+    return trees
+
+
+def build_prov_dm_lineage(
+    findings: Sequence[Mapping[str, Any]],
+    *,
+    dataset: str,
+    source_filename: str,
+    scene_sha256: str,
+) -> dict[str, Any]:
+    """Build W3C PROV-DM (Univ. of Southampton) Entity -> Activity -> Agent causal lineage."""
+    entities: dict[str, dict[str, Any]] = {}
+    activities: dict[str, dict[str, Any]] = {}
+    agents: dict[str, dict[str, Any]] = {
+        "agent:dispater_audit_engine": {
+            "id": "agent:dispater_audit_engine",
+            "type": "prov:SoftwareAgent",
+            "label": "DISPATER Deterministic Audit Engine (ADVISORY_ONLY)",
+            "authority": "NONE",
+        },
+        "agent:human_reviewer": {
+            "id": "agent:human_reviewer",
+            "type": "prov:Person",
+            "label": "Human Operator (Owns Final Approval)",
+            "authority": "APPROVAL_REQUIRED",
+        },
+    }
+    chains: list[dict[str, Any]] = []
+
+    for f in findings:
+        fid = str(f["finding_id"])
+        src_sha = str(f["source_sha256"])
+        src_file = str(f["source_filename"])
+        rule_id = str(f["rule_id"])
+        src_ent_id = f"entity:source:{src_sha[:16]}"
+        find_ent_id = f"entity:finding:{fid}"
+        act_id = f"activity:rule_eval:{fid}"
+
+        entities[src_ent_id] = {
+            "id": src_ent_id,
+            "type": "prov:Entity",
+            "label": src_file,
+            "sha256": src_sha,
+            "dataset": dataset,
+        }
+        entities[find_ent_id] = {
+            "id": find_ent_id,
+            "type": "prov:Entity",
+            "label": str(f["subject"]),
+            "select_id": f["select_id"],
+            "candidate_exposure_usd": str(f["candidate_exposure_usd"]),
+            "hold_state": "HOLD",
+            "rule_id": rule_id,
+            "cell_ref": str(f["cell_ref"]),
+        }
+        activities[act_id] = {
+            "id": act_id,
+            "type": "prov:Activity",
+            "label": f"Evaluate {rule_id} at stage {f['stage']}",
+            "rule_id": rule_id,
+            "stage": str(f["stage"]),
+        }
+        chains.append(
+            {
+                "finding_id": fid,
+                "select_id": f["select_id"],
+                "entity_source": src_ent_id,
+                "activity": act_id,
+                "agent": "agent:dispater_audit_engine",
+                "entity_finding": find_ent_id,
+                "source_filename": src_file,
+                "source_sha256": src_sha,
+                "rule_id": rule_id,
+                "relations": [
+                    {"type": "prov:used", "from": act_id, "to": src_ent_id},
+                    {"type": "prov:wasGeneratedBy", "from": find_ent_id, "to": act_id},
+                    {"type": "prov:wasAssociatedWith", "from": act_id, "to": "agent:dispater_audit_engine"},
+                    {"type": "prov:wasAttributedTo", "from": find_ent_id, "to": "agent:human_reviewer"},
+                ],
+            }
+        )
+
+    return {
+        "model": "W3C_PROV_DM",
+        "institution": "Univ. of Southampton",
+        "scene_sha256": scene_sha256,
+        "source_filename": source_filename,
+        "entity_count": len(entities),
+        "activity_count": len(activities),
+        "agent_count": len(agents),
+        "entities": list(entities.values()),
+        "activities": list(activities.values()),
+        "agents": list(agents.values()),
+        "chains": chains,
+    }
+
+
+def build_bupar_process_map(
+    scene: Mapping[str, Any] | None,
+    findings: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Build bupaR-style (Hasselt Univ.) Directly-Follows Process Map across 4 layers."""
+    scene_map: Mapping[str, Any] = scene if isinstance(scene, Mapping) else {}
+    entities = [e for e in (scene_map.get("entities") or []) if isinstance(e, Mapping)]
+    filaments = [fl for fl in (scene_map.get("filaments") or []) if isinstance(fl, Mapping)]
+
+    stage_by_id: dict[str, str] = {}
+    stage_node_counts: dict[str, int] = {s: 0 for s in _PROCESS_STAGES}
+    stage_hold_counts: dict[str, int] = {s: 0 for s in _PROCESS_STAGES}
+
+    for ent in entities:
+        eid = str(ent.get("id") or "")
+        layer = str(ent.get("layer") or "").lower()
+        if layer in _PROCESS_STAGES:
+            stage_by_id[eid] = layer
+            stage_node_counts[layer] += 1
+
+    for f in findings:
+        st = str(f.get("stage") or "audit").lower()
+        if st in stage_hold_counts:
+            stage_hold_counts[st] += 1
+
+    edge_counts: dict[tuple[str, str], int] = {}
+    for fl in filaments:
+        src = str(fl.get("from") or fl.get("source") or fl.get("from_id") or "")
+        dst = str(fl.get("to") or fl.get("target") or fl.get("to_id") or "")
+        s_from = stage_by_id.get(src)
+        s_to = stage_by_id.get(dst)
+        if s_from and s_to:
+            edge_counts[(s_from, s_to)] = edge_counts.get((s_from, s_to), 0) + 1
+
+    canonical_pairs = [
+        ("intake", "audit"),
+        ("audit", "gate"),
+        ("gate", "surface"),
+    ]
+    transitions: list[dict[str, Any]] = []
+    bottlenecks: list[dict[str, Any]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+
+    for s_from, s_to in canonical_pairs:
+        seen_pairs.add((s_from, s_to))
+        cnt = edge_counts.get((s_from, s_to), 0)
+        hold_cnt = stage_hold_counts[s_from] + stage_hold_counts[s_to]
+        if cnt == 0:
+            path_status = "NO_OBSERVED_EDGE"
+        elif stage_hold_counts[s_from] > 0:
+            path_status = "STALLED_HOLD"
+        else:
+            path_status = "FLOWING"
+        row = {
+            "from": s_from,
+            "to": s_to,
+            "count": cnt,
+            "canonical": True,
+            "bypassed": False,
+            "hold_pressure": hold_cnt,
+            "status": path_status,
+        }
+        transitions.append(row)
+        if path_status in ("STALLED_HOLD", "NO_OBSERVED_EDGE"):
+            bottlenecks.append(
+                {
+                    "path": f"{s_from} -> {s_to}",
+                    "status": path_status,
+                    "count": cnt,
+                    "reason": (
+                        f"{stage_hold_counts[s_from]} HOLD item(s) waiting in {s_from}"
+                        if path_status == "STALLED_HOLD"
+                        else f"Zero directly-follows transitions recorded from {s_from} to {s_to}"
+                    ),
+                }
+            )
+
+    # Detect bypassed paths (skipping canonical order, e.g. intake -> gate or intake -> surface)
+    stage_idx = {s: i for i, s in enumerate(_PROCESS_STAGES)}
+    for (s_from, s_to), cnt in sorted(edge_counts.items()):
+        if (s_from, s_to) in seen_pairs or s_from == s_to:
+            continue
+        is_bypass = (stage_idx[s_to] - stage_idx[s_from]) > 1
+        row = {
+            "from": s_from,
+            "to": s_to,
+            "count": cnt,
+            "canonical": False,
+            "bypassed": is_bypass,
+            "hold_pressure": stage_hold_counts[s_from],
+            "status": "BYPASSED_PATH" if is_bypass else "FEEDBACK_LOOP",
+        }
+        transitions.append(row)
+        if is_bypass:
+            bottlenecks.append(
+                {
+                    "path": f"{s_from} -> {s_to}",
+                    "status": "BYPASSED_PATH",
+                    "count": cnt,
+                    "reason": f"Edge skips intermediate governance stage between {s_from} and {s_to}",
+                }
+            )
+
+    return {
+        "model": "BUPAR_DFG",
+        "institution": "Hasselt Univ.",
+        "stages": [
+            {
+                "stage": s,
+                "node_count": stage_node_counts[s],
+                "hold_count": stage_hold_counts[s],
+            }
+            for s in _PROCESS_STAGES
+        ],
+        "transitions": transitions,
+        "bottlenecks": bottlenecks,
+        "total_observed_transitions": sum(edge_counts.values()),
+    }
+
+
+def build_zeno_cohort_slices(findings: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Build Zeno-style (CMU) plain-English cohort slices with exact Decimal exposure totals."""
+    def _group_by(dim_key: str, label_fn: Callable[[str], str]) -> list[dict[str, Any]]:
+        buckets: dict[str, dict[str, Any]] = {}
+        for f in findings:
+            raw_key = str(f.get(dim_key) or "UNKNOWN")
+            entry = buckets.get(raw_key)
+            if entry is None:
+                entry = {
+                    "dimension": dim_key,
+                    "slice_id": f"{dim_key}:{raw_key}",
+                    "key": raw_key,
+                    "label": label_fn(raw_key),
+                    "count": 0,
+                    "candidate_exposure_cents": 0,
+                    "finding_ids": [],
+                }
+                buckets[raw_key] = entry
+            entry["count"] += 1
+            entry["candidate_exposure_cents"] += int(f.get("candidate_exposure_cents") or 0)
+            entry["finding_ids"].append(str(f["finding_id"]))
+
+        out: list[dict[str, Any]] = []
+        for entry in buckets.values():
+            cents = int(entry["candidate_exposure_cents"])
+            out.append(
+                {
+                    **entry,
+                    "candidate_exposure_usd": cents_to_usd(cents),
+                    "confirmed_recovery_usd": "0.00",
+                    "exposure_label": LEAKAGE_EXPOSURE_LABEL,
+                    "hold_state": "HOLD",
+                }
+            )
+        out.sort(key=lambda r: (-r["candidate_exposure_cents"], -r["count"], r["key"]))
+        return out
+
+    total_cents = sum(int(f.get("candidate_exposure_cents") or 0) for f in findings)
+    return {
+        "model": "ZENO_COHORT_SLICES",
+        "institution": "Carnegie Mellon Univ.",
+        "total_findings": len(findings),
+        "total_candidate_exposure_cents": total_cents,
+        "total_candidate_exposure_usd": cents_to_usd(total_cents),
+        "confirmed_recovery_usd": "0.00",
+        "by_hold_reason": _group_by("hold_reason", lambda k: _HOLD_REASON_LABELS.get(k, k.replace("_", " ").title())),
+        "by_entity_type": _group_by("entity_type", lambda k: k.replace("_", " ").title()),
+        "by_severity": _group_by("severity", lambda k: f"{k} Severity"),
+    }
+
+
+def build_vegalite_exposure_spec(
+    zeno_slices: Mapping[str, Any],
+    *,
+    dataset: str,
+) -> dict[str, Any]:
+    """Build a self-describing Vega-Lite v5 JSON spec with ZERO external URLs."""
+    rows: list[dict[str, Any]] = []
+    for sl in zeno_slices.get("by_hold_reason") or []:
+        if not isinstance(sl, Mapping):
+            continue
+        cents = int(sl.get("candidate_exposure_cents") or 0)
+        rows.append(
+            {
+                "slice_id": str(sl.get("slice_id") or ""),
+                "hold_reason": str(sl.get("key") or "unknown"),
+                "label": str(sl.get("label") or ""),
+                "count": int(sl.get("count") or 0),
+                "candidate_exposure_cents": cents,
+                "candidate_exposure_usd": str(sl.get("candidate_exposure_usd") or "0.00"),
+                "hold_state": "HOLD",
+            }
+        )
+
+    return {
+        "$schema": VEGA_LITE_LOCAL_SCHEMA_ID,
+        "schema_version": "v5",
+        "external_schema_url": None,
+        "cdn_allowed": False,
+        "institution": "Univ. of Washington",
+        "description": f"Candidate exposure breakdown by hold_reason for {dataset} (exact integer cents; ADVISORY_ONLY; RECOVERY=$0.00).",
+        "data": {"values": rows},
+        "mark": {"type": "bar", "cornerRadiusEnd": 2},
+        "encoding": {
+            "x": {
+                "field": "candidate_exposure_cents",
+                "type": "quantitative",
+                "title": "Candidate Exposure (integer cents, HOLD)",
+            },
+            "y": {
+                "field": "hold_reason",
+                "type": "nominal",
+                "sort": "-x",
+                "title": "Hold Reason Slice",
+            },
+            "color": {
+                "field": "hold_state",
+                "type": "nominal",
+                "scale": {"domain": ["HOLD"], "range": ["#F59E0B"]},
+                "legend": None,
+            },
+            "tooltip": [
+                {"field": "label", "type": "nominal", "title": "Reason"},
+                {"field": "count", "type": "quantitative", "title": "Findings"},
+                {"field": "candidate_exposure_usd", "type": "nominal", "title": "Candidate USD"},
+            ],
+        },
+        "config": {
+            "background": "#070B12",
+            "axis": {"labelColor": "#e4ecf3", "titleColor": "#94a3b8", "gridColor": "#1F2D45"},
+            "view": {"stroke": "#1F2D45"},
+        },
+    }
+
+
+def _duckdb_explain_crosscheck(findings: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Optional lazy in-memory DuckDB cross-check; returns duckdb_executed=False if absent."""
+    if importlib.util.find_spec("duckdb") is None:
+        return {"duckdb_available": False, "duckdb_executed": False, "status": "ABSENT_STDLIB_FALLBACK"}
+    try:
+        import duckdb  # type: ignore[import-not-found]
+
+        conn = duckdb.connect(database=":memory:")
+        try:
+            conn.execute("CREATE TABLE explain_findings (hold_reason VARCHAR, cents BIGINT)")
+            for f in findings:
+                conn.execute(
+                    "INSERT INTO explain_findings VALUES (?, ?)",
+                    [str(f.get("hold_reason") or "unknown"), int(f.get("candidate_exposure_cents") or 0)],
+                )
+            row = conn.execute("SELECT COUNT(*), COALESCE(SUM(cents), 0) FROM explain_findings").fetchone()
+            return {
+                "duckdb_available": True,
+                "duckdb_executed": True,
+                "status": "CROSS_CHECK_OK",
+                "duckdb_row_count": int(row[0]),
+                "duckdb_total_cents": int(row[1]),
+            }
+        finally:
+            conn.close()
+    except Exception as exc:  # pragma: no cover - defensive fallback
+        return {
+            "duckdb_available": True,
+            "duckdb_executed": False,
+            "status": f"DUCKDB_FALLBACK: {type(exc).__name__}",
+        }
+
+
+def build_explain_workbench(
+    scene: Mapping[str, Any] | None = None,
+    *,
+    dataset: str = "mesa_october",
+    as_of_date: str = "2026-10-15",
+) -> dict[str, Any]:
+    """Build deterministic V32 Explainability Workbench uniting all 5 university models."""
+    findings, source_filename, scene_sha256 = _extract_explain_findings(scene, dataset=dataset)
+    proof_trees = build_souffle_proof_trees(findings)
+    prov_lineage = build_prov_dm_lineage(
+        findings,
+        dataset=dataset,
+        source_filename=source_filename,
+        scene_sha256=scene_sha256,
+    )
+    process_map = build_bupar_process_map(scene, findings)
+    zeno_slices = build_zeno_cohort_slices(findings)
+    vega_lite_spec = build_vegalite_exposure_spec(zeno_slices, dataset=dataset)
+    duckdb_check = _duckdb_explain_crosscheck(findings)
+
+    total_cents = int(zeno_slices["total_candidate_exposure_cents"])
+    candidate_hold_present = len(findings) > 0
+
+    core: dict[str, Any] = {
+        "schema": EXPLAIN_WORKBENCH_SCHEMA,
+        "dataset": str(dataset or "mesa_october")[:64],
+        "as_of_date": str(as_of_date or "2026-10-15")[:32],
+        "product": "DISPATER",
+        "layer": "surface",
+        "source_filename": source_filename,
+        "scene_sha256": scene_sha256,
+        "status": "ADVISORY_ONLY",
+        "hold_state": "HOLD" if candidate_hold_present else "CLEAN_NO_CANDIDATE_HOLD",
+        "candidate_hold_present": candidate_hold_present,
+        "finding_count": len(findings),
+        "total_candidate_exposure_cents": total_cents,
+        "total_candidate_exposure_usd": cents_to_usd(total_cents),
+        "confirmed_recovery_usd": "0.00",
+        "exposure_label": LEAKAGE_EXPOSURE_LABEL,
+        "models": {
+            "souffle_proof_trees": proof_trees,
+            "prov_dm_lineage": prov_lineage,
+            "bupar_process_map": process_map,
+            "zeno_cohort_slices": zeno_slices,
+            "vega_lite_spec": vega_lite_spec,
+        },
+        "duckdb_crosscheck": duckdb_check,
+        "adapter_hooks": build_comprehension_adapter_hooks(),
+        "governance_locks": dict(_COMPREHENSION_GOVERNANCE_LOCKS),
+    }
+    return {**core, "workbench_sha256": _canonical_sha256(core)}
+
+
+def build_process_mining_projection(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    object_type: str = "all",
+    scene: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Read-only surface projection wrapping the clean-room OCEL 2.0 process mining engine.
+
+    Uses a lazy import to keep surface_visual_projection free of circular imports.
+    Zero floats, zero AGPL/GPL dependencies, strict governance locks preserved.
+    """
+    from aurex.audit_business_reconstruction import build_ocel2_process_mining_report
+
+    report = build_ocel2_process_mining_report(
+        dataset=dataset,
+        as_of_date=as_of_date,
+        object_type=object_type,
+    )
+
+    scene_ids: set[str] = set()
+    if isinstance(scene, Mapping):
+        for ent in scene.get("entities") or []:
+            if isinstance(ent, Mapping):
+                eid = str(ent.get("id") or "").strip()
+                if eid:
+                    scene_ids.add(eid)
+
+    def _enrich_focus(row: Mapping[str, Any]) -> dict[str, Any]:
+        out = dict(row)
+        raw_focus = str(row.get("focus_entity_id") or "")
+        out["focus_select_id"] = raw_focus
+        out["focus_in_active_scene"] = bool(raw_focus and raw_focus in scene_ids) if scene_ids else False
+        return out
+
+    enriched_conformance = dict(report["conformance"])
+    enriched_conformance["bypassed_approvals"] = [_enrich_focus(r) for r in report["conformance"]["bypassed_approvals"]]
+    enriched_conformance["rework_loops"] = [_enrich_focus(r) for r in report["conformance"]["rework_loops"]]
+    enriched_conformance["stranded_cases"] = [_enrich_focus(r) for r in report["conformance"]["stranded_cases"]]
+
+    enriched_oc_dfg = dict(report["oc_dfg"])
+    enriched_oc_dfg["edges"] = [_enrich_focus(r) for r in report["oc_dfg"]["edges"]]
+    enriched_oc_dfg["bottlenecks"] = [_enrich_focus(r) for r in report["oc_dfg"]["bottlenecks"]]
+
+    enriched_variants = [_enrich_focus(v) for v in report["variants"]]
+
+    core: dict[str, Any] = {
+        "schema": report["schema"],
+        "ocel_version": report["ocel_version"],
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": report["dataset"],
+        "as_of_date": report["as_of_date"],
+        "object_type_filter": report["object_type_filter"],
+        "company_name": report["company_name"],
+        "ocel_log": report["ocel_log"],
+        "oc_dfg": enriched_oc_dfg,
+        "conformance": enriched_conformance,
+        "variants": enriched_variants,
+        "adapter_hooks": report["adapter_hooks"],
+        "report_sha256": report["report_sha256"],
+        "governance_locks": report["governance_locks"],
+    }
+    return {**core, "projection_sha256": _canonical_sha256(core)}

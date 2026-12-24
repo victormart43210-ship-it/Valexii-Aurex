@@ -26,19 +26,14 @@ import json
 import re
 import zipfile
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
-from decimal import Decimal
+from datetime import UTC, date, datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-import duckdb
-import openpyxl
-
 from aurex.audit_duckdb_reconcile import DUCKDB_SECURITY_CONFIG, cents_to_usd, usd_to_cents
-from aurex.audit_model_registry import route_auesklis_capability
 from aurex.audit_morph_kgc_graph import materialize_dispater_knowledge_graph
 from aurex.audit_skrub_prep import run_skrub_oilfield_preparation
-from aurex.gate_operation_contract import execute_unified_archive_operation
 from aurex.gate_pysmt_policy import run_formal_policy_verification
 from aurex.intake_archive_corpus import validate_safe_inner_path
 from aurex.surface_otel import LocalOTelCollector
@@ -51,6 +46,14 @@ BUSINESS_RECON_SCHEMA = "valexii.audit.business_reconstruction.v2"
 FINANCIAL_LINEAGE_SCHEMA = "valexii.audit.financial_lineage.v2"
 AUDIT_READINESS_SCHEMA = "valexii.audit.readiness_assessment.v2"
 AMELIORATION_REGISTER_SCHEMA = "valexii.audit.amelioration_register.v2"
+PROOF_OF_CASH_SCHEMA = "valexii.audit.proof_of_cash_tie_out.v1"
+DOT_AUDIT_READINESS_SCHEMA = "valexii.audit.dot_49cfr_readiness.v1"
+EQUIPMENT_REGISTRY_SCHEMA = "valexii.audit.equipment_registry.v1"
+IRON_LEDGER_BUNDLE_SCHEMA = "valexii.audit.iron_ledger_bundle.v1"
+OCEL2_PROCESS_MINING_SCHEMA = "valexii.ocel2.process_mining.v1"
+OCEL2_ADAPTER_HOOKS_SCHEMA = "valexii.ocel2.adapter_hooks.v1"
+OCEL2_OBJECT_TYPES: tuple[str, ...] = ("Ticket", "Invoice", "Employee", "Equipment")
+OCEL2_NORMATIVE_STAGES: tuple[str, ...] = ("intake", "audit", "gate", "surface")
 
 COMPANY_NAME = "Basin Ridge Oilfield Services (SYNTHETIC_DEMO)"
 MAX_ARCHIVE_MEMBER_BYTES = 2 * 1024 * 1024  # 2 MiB bounded read per member
@@ -264,6 +267,8 @@ def build_synthetic_business_corpus(*, include_ops_events: bool = False) -> dict
 
 def write_synthetic_business_archive(corpus: Mapping[str, Any], zip_path: Path) -> dict[str, Any]:
     """Package the synthetic business corpus (CSVs + XLSX + metadata + workflow .py) into a bounded ZIP."""
+    import openpyxl
+
     wb = openpyxl.Workbook()
     ws_jobs = wb.active
     ws_jobs.title = "jobs"
@@ -489,42 +494,50 @@ def compute_financial_lineage_duckdb(
     non_usd_quarantined: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Compute financial lineage via locked in-memory DuckDB + independent Python Decimal re-sum."""
-    con = duckdb.connect(":memory:", config=dict(DUCKDB_SECURITY_CONFIG))
+    rows: list[tuple[str, str, int]] = []
+    py_sums: dict[str, int] = {
+        "billable": 0,
+        "invoiced": 0,
+        "cash_in": 0,
+        "credits": 0,
+        "cash_out": 0,
+        "disputed": 0,
+    }
+    for bucket, seq, key in (
+        ("billable", verified_billable_items, "id"),
+        ("invoiced", invoice_items, "id"),
+        ("cash_in", payment_items, "id"),
+        ("credits", credit_items, "id"),
+        ("cash_out", expense_items, "id"),
+        ("disputed", disputed_items, "id"),
+    ):
+        for item in seq:
+            c = usd_to_cents(str(item["amount_usd"]))
+            rows.append((bucket, str(item[key]), c))
+            py_sums[bucket] += c
+
+    duckdb_executed = False
     try:
-        con.execute("SET lock_configuration=true")
-        con.execute("CREATE TABLE lin_entries (bucket VARCHAR, item_id VARCHAR, cents BIGINT)")
-        rows: list[tuple[str, str, int]] = []
-        py_sums: dict[str, int] = {
-            "billable": 0,
-            "invoiced": 0,
-            "cash_in": 0,
-            "credits": 0,
-            "cash_out": 0,
-            "disputed": 0,
-        }
-        for bucket, seq, key in (
-            ("billable", verified_billable_items, "id"),
-            ("invoiced", invoice_items, "id"),
-            ("cash_in", payment_items, "id"),
-            ("credits", credit_items, "id"),
-            ("cash_out", expense_items, "id"),
-            ("disputed", disputed_items, "id"),
-        ):
-            for item in seq:
-                c = usd_to_cents(str(item["amount_usd"]))
-                rows.append((bucket, str(item[key]), c))
-                py_sums[bucket] += c
-        if rows:
-            con.executemany("INSERT INTO lin_entries VALUES (?, ?, ?)", rows)
-        db_rows = con.execute("SELECT bucket, COALESCE(SUM(cents), 0) FROM lin_entries GROUP BY bucket").fetchall()
-        db_sums = {k: 0 for k in py_sums}
-        for b, s in db_rows:
-            db_sums[str(b)] = int(s)
-    finally:
-        con.close()
+        import duckdb
+    except ModuleNotFoundError:
+        db_sums = dict(py_sums)
+    else:
+        con = duckdb.connect(":memory:", config=dict(DUCKDB_SECURITY_CONFIG))
+        try:
+            con.execute("SET lock_configuration=true")
+            con.execute("CREATE TABLE lin_entries (bucket VARCHAR, item_id VARCHAR, cents BIGINT)")
+            if rows:
+                con.executemany("INSERT INTO lin_entries VALUES (?, ?, ?)", rows)
+            db_rows = con.execute("SELECT bucket, COALESCE(SUM(cents), 0) FROM lin_entries GROUP BY bucket").fetchall()
+            db_sums = {k: 0 for k in py_sums}
+            for b, s in db_rows:
+                db_sums[str(b)] = int(s)
+            duckdb_executed = True
+        finally:
+            con.close()
 
     mismatches = {k: {"duckdb_cents": db_sums[k], "decimal_cents": py_sums[k]} for k in py_sums if db_sums[k] != py_sums[k]}
-    # Genuine DuckDB authority: compute category sums & AR from DuckDB sums; flag DISPUTED_FINDING on mismatch
+    # Genuine DuckDB authority when available; honest Decimal fallback when DuckDB absent
     auth_sums = db_sums
     potential_unbilled_cents = (
         int(unbilled_cents_override)
@@ -537,7 +550,12 @@ def compute_financial_lineage_duckdb(
     return {
         "schema": FINANCIAL_LINEAGE_SCHEMA,
         "reconciliation_status": reconciled_status,
-        "authority_engine": "DUCKDB_PRIMARY_WITH_DECIMAL_RECHECK",
+        "authority_engine": (
+            "DUCKDB_PRIMARY_WITH_DECIMAL_RECHECK"
+            if duckdb_executed
+            else "DECIMAL_PRIMARY_DUCKDB_UNAVAILABLE"
+        ),
+        "duckdb_executed": duckdb_executed,
         "duckdb_decimal_mismatches": mismatches,
         "non_usd_quarantined": dict(non_usd_quarantined or {}),
         "categories": {
@@ -1704,6 +1722,9 @@ def execute_business_reconstruction_end_to_end(
     execution_receipts: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """F1: Full single-admitted-archive pipeline preserving lineage digests across ALL engines."""
+    from aurex.audit_model_registry import route_auesklis_capability
+    from aurex.gate_operation_contract import execute_unified_archive_operation
+
     root = target_root if target_root is not None else Path(__file__).resolve().parents[1]
     work_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1944,3 +1965,2398 @@ def execute_business_reconstruction_end_to_end(
         },
     }
     return {**trace_core, "trace_sha256": _canonical_sha256(trace_core)}
+
+
+# ---------------------------------------------------------------------------
+# V33A: Operation Iron Ledger — Proof-of-Cash, DOT 49 CFR, Obsidian Equipment
+# ---------------------------------------------------------------------------
+
+_STRICT_USD_RE = re.compile(r"^-?[0-9]{1,12}\.[0-9]{2}$")
+_STRICT_HOURS_RE = re.compile(r"^[0-9]{1,4}(?:\.[0-9]{1,2})?$")
+_SAFE_SLUG_RE = re.compile(r"[^a-z0-9]+")
+
+IRON_LEDGER_ALLOWED_DATASETS: tuple[str, ...] = (
+    "basin_ridge",
+    "mesa_october",
+    "mesa_revised",
+    "iron_ledger_clean",
+)
+
+DOT_PILLAR_DEFS: tuple[tuple[str, str, str], ...] = (
+    ("PART_391", "49 CFR Part 391", "Driver Qualification (DQ) files & Medical Examiner Certificates"),
+    ("PART_382", "49 CFR Part 382", "Drug & Alcohol Clearinghouse compliance"),
+    ("PART_395", "49 CFR Part 395", "Hours of Service (HOS / ELD) & approaching-overtime risk"),
+    ("PART_396_17", "49 CFR 396.17", "Annual Periodic Vehicle Inspections"),
+    ("PART_396_11", "49 CFR 396.11", "Daily Vehicle Inspection Reports (DVIRs) & defect sign-off"),
+    ("PART_393_396", "49 CFR Parts 393 & 396", "Equipment/Load Securement & Pressure-Iron certification"),
+)
+
+_CANONICAL_OEM_CATALOG: dict[tuple[str, str], dict[str, Any]] = {
+    ("JLG", "1055"): {
+        "asset_class": "TELEHANDLER",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P0_BLOCKING_HOLD", "OSHA 1926.1430 / OEM Operating Baseline"),
+            ("OEM_SERVICE_MANUAL", "P1_HIGH", "OEM Preventive Maintenance & Service Baseline"),
+            ("LOAD_CHART", "P0_BLOCKING_HOLD", "ANSI/ITSDF B56.6 / Load-Chart Capacity Requirement"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "OEM Preventive Maintenance Interval Schedule"),
+        ),
+        "query_terms": ("JLG 1055 telehandler operator safety manual PDF", "JLG 1055 load chart specification PDF", "JLG 1055 service maintenance manual PDF"),
+    },
+    ("KENWORTH", "T880"): {
+        "asset_class": "HEAVY_HAUL_TRACTOR",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P1_HIGH", "OEM Heavy-Haul Tractor Operating Baseline"),
+            ("OEM_SERVICE_MANUAL", "P1_HIGH", "OEM Maintenance & Diagnostics Baseline"),
+            ("DOT_396_17_ANNUAL_INSPECTION", "P0_BLOCKING_HOLD", "FMCSA 49 CFR 396.17 Annual Periodic Inspection"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "49 CFR 396.3 Systematic Inspection & Maintenance"),
+        ),
+        "query_terms": ("Kenworth T880 operator manual PDF", "Kenworth T880 maintenance schedule service manual PDF", "FMCSA 49 CFR 396.17 annual inspection checklist"),
+    },
+    ("PETERBILT", "389"): {
+        "asset_class": "HEAVY_HAUL_TRACTOR",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P1_HIGH", "OEM Heavy-Haul Tractor Operating Baseline"),
+            ("OEM_SERVICE_MANUAL", "P1_HIGH", "OEM Maintenance & Diagnostics Baseline"),
+            ("DOT_396_17_ANNUAL_INSPECTION", "P0_BLOCKING_HOLD", "FMCSA 49 CFR 396.17 Annual Periodic Inspection"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "49 CFR 396.3 Systematic Inspection & Maintenance"),
+        ),
+        "query_terms": ("Peterbilt 389 operator manual PDF", "Peterbilt 389 service maintenance schedule PDF", "FMCSA 49 CFR 396.17 annual inspection form"),
+    },
+    ("FONTAINE", "MAGNITUDE 55"): {
+        "asset_class": "HEAVY_HAUL_TRAILER",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P1_HIGH", "OEM Lowboy Trailer Operation & Deck Rating Baseline"),
+            ("LOAD_CHART", "P0_BLOCKING_HOLD", "49 CFR 393.100-136 Cargo Securement & Axle Rating"),
+            ("DOT_396_17_ANNUAL_INSPECTION", "P0_BLOCKING_HOLD", "FMCSA 49 CFR 396.17 Annual Periodic Inspection"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "49 CFR 396.3 Trailer PM Schedule"),
+        ),
+        "query_terms": ("Fontaine Magnitude 55 lowboy operator manual PDF", "Fontaine Magnitude 55 load distribution chart PDF", "FMCSA 49 CFR 396.17 trailer annual inspection"),
+    },
+    ("TRAIL KING", "TK110HDG"): {
+        "asset_class": "HEAVY_HAUL_TRAILER",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P1_HIGH", "OEM Lowboy Trailer Operation Baseline"),
+            ("LOAD_CHART", "P0_BLOCKING_HOLD", "49 CFR 393.100-136 Load Capacity & Securement"),
+            ("DOT_396_17_ANNUAL_INSPECTION", "P0_BLOCKING_HOLD", "FMCSA 49 CFR 396.17 Annual Periodic Inspection"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "49 CFR 396.3 Trailer PM Schedule"),
+        ),
+        "query_terms": ("Trail King TK110HDG operator manual PDF", "Trail King TK110HDG load chart PDF"),
+    },
+    ("SPM", "QWS 2500"): {
+        "asset_class": "FRAC_PUMP",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P0_BLOCKING_HOLD", "OEM High-Pressure Frac Pump Safety Manual"),
+            ("OEM_SERVICE_MANUAL", "P1_HIGH", "OEM Fluid-End & Power-End Service Manual"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "OEM Hour-Based Valve/Seal PM Schedule"),
+            ("PRESSURE_NDT_CERT", "P0_BLOCKING_HOLD", "API / Pressure-Test & NDT Integrity Certification"),
+        ),
+        "query_terms": ("SPM QWS 2500 frac pump operation maintenance manual PDF", "SPM QWS 2500 fluid end NDT pressure test procedure"),
+    },
+    ("HALLIBURTON", "HT-400"): {
+        "asset_class": "ACID_PUMP",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P0_BLOCKING_HOLD", "OEM Acid Pump Operation & Chemical Safety Baseline"),
+            ("OEM_SERVICE_MANUAL", "P1_HIGH", "OEM Triplex Pump Service Manual"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "OEM Hour-Based Acid Service PM Schedule"),
+            ("PRESSURE_NDT_CERT", "P0_BLOCKING_HOLD", "API / Hydrostatic Pressure & NDT Certification"),
+        ),
+        "query_terms": ("Halliburton HT-400 pump service maintenance manual PDF", "HT-400 acid pump pressure test NDT standard"),
+    },
+    ("FMC", "1502 IRON"): {
+        "asset_class": "PRESSURE_IRON",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P1_HIGH", "OEM Treating Iron Handling & Safety Manual"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "OEM Recertification & Inspection Interval"),
+            ("PRESSURE_NDT_CERT", "P0_BLOCKING_HOLD", "API Spec 6A / 1502 Hydrostatic & NDT Wall-Thickness Cert"),
+        ),
+        "query_terms": ("FMC 1502 treating iron inspection maintenance manual PDF", "1502 hammer union NDT hydrostatic certification requirements"),
+    },
+    ("DRAGON", "130BBL VAC"): {
+        "asset_class": "VACUUM_TRUCK",
+        "required_docs": (
+            ("OEM_OPERATOR_MANUAL", "P1_HIGH", "OEM Vacuum Tank Operation & Venting Manual"),
+            ("DOT_396_17_ANNUAL_INSPECTION", "P0_BLOCKING_HOLD", "FMCSA 49 CFR 396.17 Annual Periodic Inspection"),
+            ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "49 CFR 396.3 Vacuum Pump & Chassis PM Schedule"),
+            ("PRESSURE_NDT_CERT", "P0_BLOCKING_HOLD", "49 CFR 180.407 Cargo Tank Pressure/Leak Test Cert"),
+        ),
+        "query_terms": ("Dragon 130 BBL vacuum tank operator manual PDF", "49 CFR 180.407 cargo tank inspection certification"),
+    },
+}
+
+
+def _iron_ledger_governance_locks() -> dict[str, str]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "PERMITTED_EFFECT": "NONE",
+        "STATUS": "ADVISORY_ONLY",
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def _strict_usd_to_cents(value: Any, *, field_name: str = "amount_usd") -> int:
+    """Parse exact 2-dp USD string or Decimal into integer cents (rejects float/bool/NaN/Inf)."""
+    if isinstance(value, (bool, float)):
+        raise ValueError(f"FLOAT_OR_BOOL_FORBIDDEN:{field_name}:{type(value).__name__}")
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError(f"NON_FINITE_DECIMAL_FORBIDDEN:{field_name}")
+        quant = value.quantize(Decimal("0.01"))
+        if quant != value:
+            raise ValueError(f"SUB_CENT_PRECISION_FORBIDDEN:{field_name}:{value}")
+        return int((quant * 100).to_integral_exact())
+    if not isinstance(value, str):
+        raise ValueError(f"INVALID_USD_TYPE:{field_name}:{type(value).__name__}")
+    raw = value.strip()
+    if _STRICT_USD_RE.fullmatch(raw) is None:
+        raise ValueError(f"MALFORMED_USD_STRING:{field_name}:{value!r}")
+    try:
+        dec = Decimal(raw)
+    except InvalidOperation as exc:
+        raise ValueError(f"INVALID_USD_DECIMAL:{field_name}:{value!r}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"NON_FINITE_DECIMAL_FORBIDDEN:{field_name}")
+    return int((dec * 100).to_integral_exact())
+
+
+def _strict_hours_to_hundredths(value: Any, *, field_name: str = "hours") -> int:
+    """Parse exact hours (str, int, or finite Decimal <=2 dp) into integer hundredths of an hour."""
+    if isinstance(value, (bool, float)):
+        raise ValueError(f"FLOAT_OR_BOOL_FORBIDDEN:{field_name}:{type(value).__name__}")
+    if isinstance(value, int):
+        if value < 0:
+            raise ValueError(f"NEGATIVE_HOURS_FORBIDDEN:{field_name}:{value}")
+        return value * 100
+    if isinstance(value, Decimal):
+        if not value.is_finite() or value < 0:
+            raise ValueError(f"INVALID_DECIMAL_HOURS:{field_name}:{value}")
+        quant = value.quantize(Decimal("0.01"))
+        if quant != value:
+            raise ValueError(f"EXCESS_HOUR_PRECISION:{field_name}:{value}")
+        return int((quant * 100).to_integral_exact())
+    if not isinstance(value, str):
+        raise ValueError(f"INVALID_HOURS_TYPE:{field_name}:{type(value).__name__}")
+    raw = value.strip()
+    if _STRICT_HOURS_RE.fullmatch(raw) is None:
+        raise ValueError(f"MALFORMED_HOURS_STRING:{field_name}:{value!r}")
+    dec = Decimal(raw)
+    if not dec.is_finite() or dec < 0:
+        raise ValueError(f"INVALID_DECIMAL_HOURS:{field_name}:{value!r}")
+    return int((dec * 100).to_integral_exact())
+
+
+def _hundredths_to_hours_str(hundredths: int) -> str:
+    return f"{Decimal(hundredths) / Decimal(100):.2f}"
+
+
+def _parse_strict_iso_date(raw: Any, *, field_name: str = "as_of_date") -> date:
+    if not isinstance(raw, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw.strip()):
+        raise ValueError(f"INVALID_ISO_DATE:{field_name}:{raw!r}")
+    return date.fromisoformat(raw.strip())
+
+
+def _slugify(value: str) -> str:
+    cleaned = _SAFE_SLUG_RE.sub("-", str(value or "").strip().lower()).strip("-")
+    return cleaned or "unknown"
+
+
+def _sha256_file_contained(vault_root: Path, rel_path: str) -> tuple[str | None, str]:
+    """Safely read and SHA-256 a non-symlink file strictly inside vault_root."""
+    safe_rel = validate_safe_inner_path(rel_path)
+    root_resolved = vault_root.resolve()
+    candidate = root_resolved / safe_rel
+    if candidate.is_symlink():
+        return None, "SYMLINK_REJECTED_HOLD"
+    if not candidate.exists():
+        return None, "MISSING_LOCAL_FILE"
+    if not candidate.is_file():
+        return None, "NOT_A_FILE_HOLD"
+    resolved = candidate.resolve()
+    if root_resolved not in resolved.parents:
+        return None, "PATH_ESCAPE_REJECTED_HOLD"
+    raw = resolved.read_bytes()
+    return hashlib.sha256(raw).hexdigest(), "VERIFIED_SHA256"
+
+
+def build_proof_of_cash_tie_out(
+    corpus: Mapping[str, Any],
+    *,
+    lineage: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Workstream 1: Deterministic Proof-of-Cash & REA Source-to-Ledger Tie-Out.
+
+    Links:
+      Field Tickets -> Labor/Standby -> Equipment Rental/Mobilization
+      -> Invoices -> Payments/Receivables
+
+    All math uses strict integer cents converted from exact Decimal/USD strings.
+    Rejects Python floats, bools, NaN, and Infinity fail-closed.
+    """
+    missing_link_ledger: list[dict[str, Any]] = []
+
+    # 1. Active tickets (highest active revision per ticket_id)
+    tickets_by_id: dict[str, list[dict[str, Any]]] = {}
+    for ft in corpus.get("field_tickets") or []:
+        tickets_by_id.setdefault(str(ft["ticket_id"]).strip(), []).append(dict(ft))
+
+    verified_tickets: dict[str, dict[str, Any]] = {}
+    verified_ticket_total_cents = 0
+    for tid, revs in sorted(tickets_by_id.items()):
+        revs_sorted = sorted(revs, key=lambda r: int(r.get("revision") or 1))
+        chosen = next((r for r in reversed(revs_sorted) if _parse_bool(r.get("is_active"))), None)
+        if chosen is None:
+            continue
+        amt_c = _strict_usd_to_cents(chosen.get("amount_usd"), field_name=f"field_ticket.{tid}.amount_usd")
+        status = str(chosen.get("status") or "").strip().upper()
+        src_id = str(chosen.get("source_record_id") or f"field_tickets.csv:{tid}:r{chosen.get('revision', 1)}")
+        if status in ALLOWED_TICKET_DISPUTED_STATUSES:
+            missing_link_ledger.append(
+                {
+                    "stage": "FIELD_TICKET",
+                    "gap_kind": "DISPUTED_RATE",
+                    "source_record_id": src_id,
+                    "ticket_id": tid,
+                    "job_id": str(chosen.get("job_id") or ""),
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Ticket {tid} has status={status}; excluded from verified billable base pending rate amendment.",
+                }
+            )
+            continue
+        if status not in ALLOWED_TICKET_VERIFIED_STATUSES:
+            missing_link_ledger.append(
+                {
+                    "stage": "FIELD_TICKET",
+                    "gap_kind": "UNVERIFIED_TICKET_STATUS",
+                    "source_record_id": src_id,
+                    "ticket_id": tid,
+                    "job_id": str(chosen.get("job_id") or ""),
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Ticket {tid} has non-verified status={status or 'EMPTY'}; cannot pass tie-out.",
+                }
+            )
+            continue
+        verified_tickets[tid] = {**chosen, "_cents": amt_c, "_src_id": src_id}
+        verified_ticket_total_cents += amt_c
+
+    # 2. Labor/Standby lines linked to Field Tickets
+    labor_lines = list(corpus.get("labor_standby_lines") or [])
+    labor_by_ticket: dict[str, int] = {}
+    labor_standby_total_cents = 0
+    for line in labor_lines:
+        lid = str(line.get("line_id") or line.get("labor_id") or "UNKNOWN").strip()
+        tid = str(line.get("ticket_id") or "").strip()
+        amt_c = _strict_usd_to_cents(line.get("amount_usd"), field_name=f"labor.{lid}.amount_usd")
+        src_id = str(line.get("source_record_id") or f"labor_standby.csv:{lid}")
+        if "hours" in line and line.get("hours") not in (None, ""):
+            _strict_hours_to_hundredths(line.get("hours"), field_name=f"labor.{lid}.hours")
+        labor_standby_total_cents += amt_c
+        if not tid or tid not in verified_tickets:
+            missing_link_ledger.append(
+                {
+                    "stage": "LABOR_STANDBY",
+                    "gap_kind": "MISSING_LABOR_BACKUP",
+                    "source_record_id": src_id,
+                    "ticket_id": tid,
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Labor/standby line {lid} references missing or unverified ticket '{tid}'.",
+                }
+            )
+            continue
+        labor_by_ticket[tid] = labor_by_ticket.get(tid, 0) + amt_c
+
+    # 3. Equipment Rental/Mobilization lines linked to Field Tickets
+    equip_lines = list(corpus.get("equipment_rental_lines") or [])
+    equip_by_ticket: dict[str, int] = {}
+    equipment_mobilization_total_cents = 0
+    for line in equip_lines:
+        eid = str(line.get("line_id") or line.get("rental_id") or "UNKNOWN").strip()
+        tid = str(line.get("ticket_id") or "").strip()
+        unit_id = str(line.get("unit_id") or line.get("equipment_id") or "").strip()
+        amt_c = _strict_usd_to_cents(line.get("amount_usd"), field_name=f"equipment_rental.{eid}.amount_usd")
+        src_id = str(line.get("source_record_id") or f"equipment_rentals.csv:{eid}")
+        equipment_mobilization_total_cents += amt_c
+        if not tid or tid not in verified_tickets:
+            missing_link_ledger.append(
+                {
+                    "stage": "EQUIPMENT_MOBILIZATION",
+                    "gap_kind": "MISSING_EQUIPMENT_BACKUP",
+                    "source_record_id": src_id,
+                    "ticket_id": tid,
+                    "equipment_id": unit_id,
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Equipment rental/mobilization line {eid} references missing or unverified ticket '{tid}'.",
+                }
+            )
+            continue
+        equip_by_ticket[tid] = equip_by_ticket.get(tid, 0) + amt_c
+
+    # If labor/equipment sub-ledgers are supplied, verify every verified ticket has backing links
+    if labor_lines or equip_lines:
+        for tid, ft in sorted(verified_tickets.items()):
+            backed_c = labor_by_ticket.get(tid, 0) + equip_by_ticket.get(tid, 0)
+            if backed_c != ft["_cents"]:
+                gap_c = abs(ft["_cents"] - backed_c)
+                missing_link_ledger.append(
+                    {
+                        "stage": "LABOR_AND_EQUIPMENT_TO_TICKET",
+                        "gap_kind": "MISSING_LABOR_BACKUP" if tid not in labor_by_ticket else "MISSING_EQUIPMENT_BACKUP",
+                        "source_record_id": ft["_src_id"],
+                        "ticket_id": tid,
+                        "job_id": str(ft.get("job_id") or ""),
+                        "exposure_usd": cents_to_usd(gap_c),
+                        "reason": (
+                            f"Ticket {tid} billable (${cents_to_usd(ft['_cents'])}) != "
+                            f"linked labor+equipment backup (${cents_to_usd(backed_c)})."
+                        ),
+                    }
+                )
+
+    # 4. Invoices -> Field Tickets (strict duplicate exclusion, zero silent cross-job offset)
+    billed_total_cents = 0
+    matched_invoice_total_cents = 0
+    unmatched_invoice_cents = 0
+    matched_by_ticket: dict[str, int] = {}
+    valid_invoice_cents: dict[str, int] = {}
+    valid_invoice_src: dict[str, str] = {}
+    seen_inv_ids: set[str] = set()
+
+    for inv in corpus.get("invoices") or []:
+        iid = str(inv.get("invoice_id") or "").strip()
+        tid = str(inv.get("ticket_id") or "").strip()
+        jid = str(inv.get("job_id") or "").strip()
+        status = str(inv.get("status") or "").strip().upper()
+        dup_of = str(inv.get("duplicate_of") or "").strip()
+        amt_c = _strict_usd_to_cents(inv.get("amount_usd"), field_name=f"invoice.{iid}.amount_usd")
+        src_id = str(inv.get("source_record_id") or f"invoices.csv:{iid}")
+
+        if dup_of or status in ALLOWED_INVOICE_DUPLICATE_STATUSES or iid in seen_inv_ids:
+            continue
+        if status in ALLOWED_INVOICE_EXCLUDED_STATUSES:
+            continue
+        seen_inv_ids.add(iid)
+        billed_total_cents += amt_c
+
+        if status in ALLOWED_INVOICE_DISPUTED_STATUSES:
+            unmatched_invoice_cents += amt_c
+            missing_link_ledger.append(
+                {
+                    "stage": "INVOICE_TO_TICKET",
+                    "gap_kind": "UNMATCHED_INVOICE",
+                    "source_record_id": src_id,
+                    "invoice_id": iid,
+                    "ticket_id": tid,
+                    "job_id": jid,
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Invoice {iid} is DISPUTED and does not match an active verified ticket.",
+                }
+            )
+            continue
+
+        if status not in ALLOWED_INVOICE_ISSUED_STATUSES or not tid or tid not in verified_tickets:
+            unmatched_invoice_cents += amt_c
+            missing_link_ledger.append(
+                {
+                    "stage": "INVOICE_TO_TICKET",
+                    "gap_kind": "UNMATCHED_INVOICE",
+                    "source_record_id": src_id,
+                    "invoice_id": iid,
+                    "ticket_id": tid,
+                    "job_id": jid,
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Invoice {iid} lacks matching active verified ticket (ticket_id='{tid}', status='{status}').",
+                }
+            )
+            continue
+
+        ft = verified_tickets[tid]
+        ft_job = str(ft.get("job_id") or "").strip()
+        if jid and ft_job and jid != ft_job:
+            unmatched_invoice_cents += amt_c
+            missing_link_ledger.append(
+                {
+                    "stage": "INVOICE_TO_TICKET",
+                    "gap_kind": "UNMATCHED_INVOICE",
+                    "source_record_id": src_id,
+                    "invoice_id": iid,
+                    "ticket_id": tid,
+                    "job_id": jid,
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Invoice {iid} job_id '{jid}' mismatches ticket {tid} job_id '{ft_job}'.",
+                }
+            )
+            continue
+
+        valid_invoice_cents[iid] = amt_c
+        valid_invoice_src[iid] = src_id
+        already_matched = matched_by_ticket.get(tid, 0)
+        remaining_ticket_capacity = max(0, ft["_cents"] - already_matched)
+        matched_part = min(amt_c, remaining_ticket_capacity)
+        overbill_part = amt_c - matched_part
+        matched_by_ticket[tid] = already_matched + matched_part
+        matched_invoice_total_cents += matched_part
+        if overbill_part > 0:
+            unmatched_invoice_cents += overbill_part
+            missing_link_ledger.append(
+                {
+                    "stage": "INVOICE_TO_TICKET",
+                    "gap_kind": "OVERBILLED_TICKET",
+                    "source_record_id": src_id,
+                    "invoice_id": iid,
+                    "ticket_id": tid,
+                    "job_id": jid,
+                    "exposure_usd": cents_to_usd(overbill_part),
+                    "reason": f"Invoice {iid} exceeds verified ticket {tid} billable amount by ${cents_to_usd(overbill_part)}.",
+                }
+            )
+
+    # Unbilled work exposure per verified ticket (NO silent cross-job offset)
+    unbilled_work_exposure_cents = 0
+    for tid, ft in sorted(verified_tickets.items()):
+        matched_c = matched_by_ticket.get(tid, 0)
+        if matched_c < ft["_cents"]:
+            gap_c = ft["_cents"] - matched_c
+            unbilled_work_exposure_cents += gap_c
+            missing_link_ledger.append(
+                {
+                    "stage": "TICKET_TO_INVOICE",
+                    "gap_kind": "UNBILLED_WORK_EXPOSURE",
+                    "source_record_id": ft["_src_id"],
+                    "ticket_id": tid,
+                    "job_id": str(ft.get("job_id") or ""),
+                    "exposure_usd": cents_to_usd(gap_c),
+                    "reason": f"Verified ticket {tid} (${cents_to_usd(ft['_cents'])}) has ${cents_to_usd(gap_c)} unbilled exposure.",
+                }
+            )
+
+    # 5. Payments & Credits -> Invoices / Receivables
+    payments_applied_cents = 0
+    payments_by_inv: dict[str, int] = {}
+    seen_pay_ids: set[str] = set()
+    for pay in corpus.get("payments") or []:
+        pid = str(pay.get("payment_id") or "").strip()
+        iid = str(pay.get("invoice_id") or "").strip()
+        kind = str(pay.get("kind") or "").strip().upper()
+        dup_of = str(pay.get("duplicate_of") or "").strip()
+        amt_c = _strict_usd_to_cents(pay.get("amount_usd"), field_name=f"payment.{pid}.amount_usd")
+        src_id = str(pay.get("source_record_id") or f"payments.csv:{pid}")
+        if dup_of or kind in ALLOWED_PAYMENT_DUPLICATE_KINDS or pid in seen_pay_ids:
+            continue
+        seen_pay_ids.add(pid)
+        if kind in ALLOWED_PAYMENT_UNAPPLIED_KINDS or not iid or iid not in valid_invoice_cents:
+            missing_link_ledger.append(
+                {
+                    "stage": "PAYMENT_TO_INVOICE",
+                    "gap_kind": "UNAPPLIED_PAYMENT",
+                    "source_record_id": src_id,
+                    "payment_id": pid,
+                    "invoice_id": iid,
+                    "exposure_usd": cents_to_usd(amt_c),
+                    "reason": f"Payment {pid} (${cents_to_usd(amt_c)}) is unapplied or references missing/unmatched invoice '{iid}'.",
+                }
+            )
+            continue
+        payments_applied_cents += amt_c
+        payments_by_inv[iid] = payments_by_inv.get(iid, 0) + amt_c
+
+    credits_total_cents = 0
+    credits_by_inv: dict[str, int] = {}
+    for cr in corpus.get("credits") or []:
+        cid = str(cr.get("credit_id") or "").strip()
+        iid = str(cr.get("invoice_id") or "").strip()
+        amt_c = _strict_usd_to_cents(cr.get("amount_usd"), field_name=f"credit.{cid}.amount_usd")
+        if iid and iid in valid_invoice_cents:
+            credits_total_cents += amt_c
+            credits_by_inv[iid] = credits_by_inv.get(iid, 0) + amt_c
+
+    open_receivables_cents = 0
+    for iid in sorted(valid_invoice_cents):
+        bal_c = valid_invoice_cents[iid] - credits_by_inv.get(iid, 0) - payments_by_inv.get(iid, 0)
+        if bal_c > 0:
+            open_receivables_cents += bal_c
+            missing_link_ledger.append(
+                {
+                    "stage": "INVOICE_TO_PAYMENT",
+                    "gap_kind": "OPEN_RECEIVABLE_UNSETTLED",
+                    "source_record_id": valid_invoice_src[iid],
+                    "invoice_id": iid,
+                    "exposure_usd": cents_to_usd(bal_c),
+                    "reason": f"Issued invoice {iid} retains open receivable balance ${cents_to_usd(bal_c)}; bank receipt required.",
+                }
+            )
+
+    # Exact Proof-of-Cash tie-out delta:
+    # (verified_tickets - unbilled_exposure) MUST equal (billed_total - unmatched_invoices)
+    left_side_cents = verified_ticket_total_cents - unbilled_work_exposure_cents
+    right_side_cents = billed_total_cents - unmatched_invoice_cents
+    reconciled_tie_out_delta_cents = left_side_cents - right_side_cents
+
+    missing_link_ledger.sort(key=lambda r: (r["stage"], r["gap_kind"], r["source_record_id"]))
+
+    if reconciled_tie_out_delta_cents != 0:
+        tie_out_status = "DISPUTED_FINDING"
+    elif missing_link_ledger:
+        tie_out_status = "RECONCILED_WITH_GAPS"
+    else:
+        tie_out_status = "RECONCILED_CLEAN"
+
+    # Optional cross-check against lineage if provided
+    lineage_status = (
+        str((lineage.get("business_corpus") or {}).get("reconciliation_status") or "UNKNOWN")
+        if isinstance(lineage, Mapping)
+        else "NOT_SUPPLIED"
+    )
+
+    core: dict[str, Any] = {
+        "schema": PROOF_OF_CASH_SCHEMA,
+        "tie_out_status": tie_out_status,
+        "has_blocking_gap": any(
+            row["gap_kind"] in ("UNMATCHED_INVOICE", "DISPUTED_RATE", "OVERBILLED_TICKET", "UNBILLED_WORK_EXPOSURE", "MISSING_LABOR_BACKUP", "MISSING_EQUIPMENT_BACKUP", "UNAPPLIED_PAYMENT")
+            for row in missing_link_ledger
+        ) or reconciled_tie_out_delta_cents != 0,
+        "chain_stages": [
+            "FIELD_TICKETS",
+            "LABOR_STANDBY",
+            "EQUIPMENT_RENTAL_MOBILIZATION",
+            "INVOICES",
+            "PAYMENTS_RECEIVABLES",
+        ],
+        "verified_ticket_total_usd": cents_to_usd(verified_ticket_total_cents),
+        "labor_standby_total_usd": cents_to_usd(labor_standby_total_cents),
+        "equipment_mobilization_total_usd": cents_to_usd(equipment_mobilization_total_cents),
+        "billed_total_usd": cents_to_usd(billed_total_cents),
+        "matched_invoice_total_usd": cents_to_usd(matched_invoice_total_cents),
+        "unbilled_work_exposure_usd": cents_to_usd(unbilled_work_exposure_cents),
+        "unmatched_invoice_usd": cents_to_usd(unmatched_invoice_cents),
+        "payments_applied_total_usd": cents_to_usd(payments_applied_cents),
+        "credits_total_usd": cents_to_usd(credits_total_cents),
+        "open_receivables_usd": cents_to_usd(open_receivables_cents),
+        "reconciled_tie_out_delta_usd": cents_to_usd(reconciled_tie_out_delta_cents),
+        "missing_link_count": len(missing_link_ledger),
+        "missing_link_ledger": missing_link_ledger,
+        "lineage_reconciliation_status": lineage_status,
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["tie_out_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def evaluate_dot_audit_readiness(
+    corpus: Mapping[str, Any],
+    *,
+    as_of_date: str = "2026-10-15",
+    expiring_soon_days: int = 30,
+) -> dict[str, Any]:
+    """Workstream 2: Deterministic 49 CFR DOT Audit & Inspection Readiness across 6 FMCSA pillars.
+
+    Strict invariant: UNKNOWN, missing, blank, or unavailable records NEVER pass (`unknown != pass`).
+    HOS hours use exact Decimal hundredths-of-an-hour arithmetic (zero Python floats).
+    """
+    ref_date = _parse_strict_iso_date(as_of_date, field_name="as_of_date")
+    dot_records = list(corpus.get("dot_records") or [])
+
+    # Normalize records per pillar from explicit dot_records (+ certification_events/maintenance_records fallback)
+    by_pillar: dict[str, list[dict[str, Any]]] = {pid: [] for pid, _, _ in DOT_PILLAR_DEFS}
+    for rec in dot_records:
+        if not isinstance(rec, Mapping):
+            continue
+        pid = str(rec.get("pillar_id") or "").strip().upper()
+        if pid in by_pillar:
+            by_pillar[pid].append(dict(rec))
+
+    # Map operational certification_events / maintenance_records if caller did not populate those pillars explicitly
+    if not by_pillar["PART_391"]:
+        for cert in corpus.get("certification_events") or []:
+            if isinstance(cert, Mapping):
+                by_pillar["PART_391"].append(
+                    {
+                        "record_id": str(cert.get("event_id") or "CERT-UNKNOWN"),
+                        "subject_id": str(cert.get("employee_id") or "EMP-UNKNOWN"),
+                        "pillar_id": "PART_391",
+                        "status": str(cert.get("status") or "UNKNOWN"),
+                        "expiry_date": str(cert.get("expiry_date") or ""),
+                        "source_ref": f"certification_events.csv:{cert.get('event_id')}",
+                        "required_artifact": f"Renewed {cert.get('certification') or 'DQ/Medical'} certificate",
+                    }
+                )
+    if not by_pillar["PART_396_17"]:
+        for mnt in corpus.get("maintenance_records") or []:
+            if isinstance(mnt, Mapping):
+                m_status = str(mnt.get("status") or "UNKNOWN").upper()
+                norm_status = "EXPIRED" if m_status in ("OVERDUE", "FAILED", "CRITICAL") else m_status
+                by_pillar["PART_396_17"].append(
+                    {
+                        "record_id": str(mnt.get("record_id") or "MNT-UNKNOWN"),
+                        "subject_id": str(mnt.get("equipment_id") or "EQ-UNKNOWN"),
+                        "pillar_id": "PART_396_17",
+                        "status": norm_status,
+                        "expiry_date": str(mnt.get("due_date") or ""),
+                        "source_ref": f"maintenance_records.csv:{mnt.get('record_id')}",
+                        "required_artifact": f"Completed FMCSA 396.17 annual inspection for {mnt.get('equipment_id')}",
+                    }
+                )
+
+    total_verified = 0
+    total_expiring_soon = 0
+    total_expired_or_missing = 0
+    total_unknown = 0
+    has_missing_or_unknown = False
+    has_deficient = False
+    pillars_out: list[dict[str, Any]] = []
+
+    for pid, cfr, title in DOT_PILLAR_DEFS:
+        recs = by_pillar[pid]
+        p_verified = 0
+        p_expiring = 0
+        p_expired_missing = 0
+        p_unknown = 0
+        p_findings: list[dict[str, Any]] = []
+        p_refs: list[str] = []
+
+        if not recs:
+            # Strict unknown != pass: an empty pillar is MISSING_EVIDENCE_HOLD
+            p_expired_missing += 1
+            p_unknown += 1
+            has_missing_or_unknown = True
+            p_findings.append(
+                {
+                    "record_id": f"{pid}:NO_RECORDS",
+                    "subject_id": pid,
+                    "status": "MISSING",
+                    "summary": f"No admitted records supplied for {cfr} ({title}); unknown != pass.",
+                    "required_artifact": f"Primary {cfr} compliance roster/evidence pack",
+                    "evidence_refs": [f"dot_records:{pid}:MISSING"],
+                }
+            )
+        else:
+            for rec in sorted(recs, key=lambda r: str(r.get("record_id") or "")):
+                rec_id = str(rec.get("record_id") or f"{pid}:UNKNOWN").strip()
+                subj_id = str(rec.get("subject_id") or "UNKNOWN_SUBJECT").strip()
+                src_ref = str(rec.get("source_ref") or f"dot_records:{pid}:{rec_id}")
+                p_refs.append(src_ref)
+                raw_status = str(rec.get("status") or "").strip().upper()
+                req_art = str(rec.get("required_artifact") or f"Verified {cfr} artifact for {subj_id}")
+                summary_extra = ""
+
+                # Exact Decimal HOS check for PART_395
+                if pid == "PART_395" and ("hours_7day" in rec or "hours_daily_driving" in rec):
+                    if rec.get("hours_7day") not in (None, ""):
+                        h7 = _strict_hours_to_hundredths(rec.get("hours_7day"), field_name=f"{rec_id}.hours_7day")
+                        if h7 > 7000:
+                            raw_status = "VIOLATION"
+                            summary_extra = f" (7-day HOS {_hundredths_to_hours_str(h7)}h exceeds 70.00h limit)"
+                        elif h7 >= 6000 and raw_status in ("", "VERIFIED"):
+                            raw_status = "APPROACHING_OVERTIME"
+                            summary_extra = f" (7-day HOS {_hundredths_to_hours_str(h7)}h >= 60.00h warning threshold)"
+                    if rec.get("hours_daily_driving") not in (None, ""):
+                        hd = _strict_hours_to_hundredths(rec.get("hours_daily_driving"), field_name=f"{rec_id}.hours_daily_driving")
+                        if hd > 1100:
+                            raw_status = "VIOLATION"
+                            summary_extra = f" (daily driving {_hundredths_to_hours_str(hd)}h exceeds 11.00h limit)"
+                        elif hd >= 950 and raw_status in ("", "VERIFIED"):
+                            raw_status = "APPROACHING_OVERTIME"
+                            summary_extra = f" (daily driving {_hundredths_to_hours_str(hd)}h >= 9.50h approaching limit)"
+
+                # Expiry-date check when present
+                exp_raw = str(rec.get("expiry_date") or "").strip()
+                if exp_raw and raw_status in ("VERIFIED", ""):
+                    exp_date = _parse_strict_iso_date(exp_raw, field_name=f"{rec_id}.expiry_date")
+                    delta_days = (exp_date - ref_date).days
+                    if delta_days < 0:
+                        raw_status = "EXPIRED"
+                        summary_extra = f" (expired {abs(delta_days)}d prior to {ref_date.isoformat()})"
+                    elif delta_days <= expiring_soon_days:
+                        raw_status = "EXPIRING_SOON"
+                        summary_extra = f" (expires in {delta_days}d on {exp_date.isoformat()})"
+
+                # DVIR open defect check
+                if pid == "PART_396_11" and _parse_bool(rec.get("defect_open")) and not _parse_bool(rec.get("defect_signed_off")):
+                    raw_status = "DEFECT_OPEN"
+                    summary_extra = " (open DVIR defect lacks mechanic/driver sign-off)"
+
+                if raw_status == "VERIFIED":
+                    p_verified += 1
+                elif raw_status in ("EXPIRING_SOON", "APPROACHING_OVERTIME"):
+                    p_expiring += 1
+                    p_findings.append(
+                        {
+                            "record_id": rec_id,
+                            "subject_id": subj_id,
+                            "status": raw_status,
+                            "summary": f"{cfr} item {rec_id} ({subj_id}) flagged {raw_status}{summary_extra}.",
+                            "required_artifact": req_art,
+                            "evidence_refs": [src_ref],
+                        }
+                    )
+                elif raw_status in ("EXPIRED", "FAILED", "VIOLATION", "CRITICAL", "DEFECT_OPEN"):
+                    p_expired_missing += 1
+                    has_deficient = True
+                    p_findings.append(
+                        {
+                            "record_id": rec_id,
+                            "subject_id": subj_id,
+                            "status": raw_status,
+                            "summary": f"{cfr} item {rec_id} ({subj_id}) is {raw_status}{summary_extra}.",
+                            "required_artifact": req_art,
+                            "evidence_refs": [src_ref],
+                        }
+                    )
+                else:
+                    # Blank, UNKNOWN, UNAVAILABLE, MISSING, or unrecognized status -> NEVER PASS
+                    norm_u = raw_status if raw_status in ("MISSING", "UNAVAILABLE") else "UNKNOWN"
+                    p_expired_missing += 1
+                    p_unknown += 1
+                    has_missing_or_unknown = True
+                    p_findings.append(
+                        {
+                            "record_id": rec_id,
+                            "subject_id": subj_id,
+                            "status": norm_u,
+                            "summary": f"{cfr} item {rec_id} ({subj_id}) status={raw_status or 'BLANK'} treated as {norm_u} (unknown != pass).",
+                            "required_artifact": req_art,
+                            "evidence_refs": [src_ref],
+                        }
+                    )
+
+        total_verified += p_verified
+        total_expiring_soon += p_expiring
+        total_expired_or_missing += p_expired_missing
+        total_unknown += p_unknown
+
+        if p_unknown > 0:
+            p_band = "MISSING_EVIDENCE_HOLD"
+        elif p_expired_missing > 0:
+            p_band = "DEFICIENT_HOLD"
+        elif p_verified > 0 or p_expiring > 0:
+            p_band = "AUDIT_READY_CANDIDATE"
+        else:
+            p_band = "MISSING_EVIDENCE_HOLD"
+
+        pillars_out.append(
+            {
+                "pillar_id": pid,
+                "cfr_citation": cfr,
+                "title": title,
+                "readiness_band": p_band,
+                "verified_count": p_verified,
+                "expiring_soon_count": p_expiring,
+                "expired_or_missing_count": p_expired_missing,
+                "unknown_count": p_unknown,
+                "evidence_refs": sorted(set(p_refs)),
+                "findings": p_findings,
+            }
+        )
+
+    if has_missing_or_unknown:
+        overall_band = "MISSING_EVIDENCE_HOLD"
+    elif has_deficient:
+        overall_band = "DEFICIENT_HOLD"
+    elif total_verified > 0:
+        overall_band = "AUDIT_READY_CANDIDATE"
+    else:
+        overall_band = "MISSING_EVIDENCE_HOLD"
+
+    core: dict[str, Any] = {
+        "schema": DOT_AUDIT_READINESS_SCHEMA,
+        "as_of_date": ref_date.isoformat(),
+        "unknown_equals_pass": False,
+        "readiness_band": overall_band,
+        "verified_count": total_verified,
+        "expiring_soon_count": total_expiring_soon,
+        "expired_or_missing_count": total_expired_or_missing,
+        "unknown_count": total_unknown,
+        "pillar_count": len(pillars_out),
+        "pillars": pillars_out,
+        "disclaimer": (
+            "FMCSA 49 CFR preparedness readout only — NOT regulatory certification, "
+            "NOT an official DOT audit determination, and grants ZERO compliance authority."
+        ),
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["readiness_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def build_equipment_registry(
+    corpus: Mapping[str, Any],
+    *,
+    vault_root: Path | None = None,
+) -> dict[str, Any]:
+    """Workstream 3: Obsidian Equipment Make/Model Registry & Worldwide OEM Doc Spec.
+
+    Offline-first: checks local SHA-256 digests strictly when `vault_root` is mounted.
+    Never performs outbound network calls (`network_execution="GATED_OPTIPLEX_ONLY"`,
+    `live_network_executed=False`).
+    """
+    raw_assets = list(corpus.get("equipment_assets") or [])
+    if not raw_assets:
+        # Derive safe asset stubs from legacy corpus["equipment"] rows
+        for eq in corpus.get("equipment") or []:
+            if not isinstance(eq, Mapping):
+                continue
+            raw_assets.append(
+                {
+                    "unit_id": str(eq.get("equipment_id") or "UNIT-UNKNOWN"),
+                    "make": str(eq.get("make") or "UNKNOWN"),
+                    "model": str(eq.get("model") or "UNKNOWN"),
+                    "serial_or_vin": str(eq.get("serial_or_vin") or "UNKNOWN"),
+                    "asset_class": str(eq.get("asset_class") or "UNKNOWN"),
+                    "label": str(eq.get("label") or ""),
+                }
+            )
+
+    vault_mounted = vault_root is not None and Path(vault_root).is_dir()
+    vault_path = Path(vault_root).resolve() if vault_mounted and vault_root is not None else None
+
+    assets_out: list[dict[str, Any]] = []
+    oem_search_manifest: list[dict[str, Any]] = []
+    total_missing_docs = 0
+    total_verified_docs = 0
+
+    for item in sorted(raw_assets, key=lambda r: str(r.get("unit_id") or "")):
+        unit_id = str(item.get("unit_id") or "UNIT-UNKNOWN").strip()
+        make = str(item.get("make") or "UNKNOWN").strip()
+        model = str(item.get("model") or "UNKNOWN").strip()
+        serial_or_vin = str(item.get("serial_or_vin") or "UNKNOWN").strip()
+        key = (make.upper(), model.upper())
+        cat_entry = _CANONICAL_OEM_CATALOG.get(key)
+
+        if cat_entry is not None:
+            asset_class = str(item.get("asset_class") or cat_entry["asset_class"]).strip().upper()
+            req_specs = cat_entry["required_docs"]
+            query_terms = list(cat_entry["query_terms"])
+            catalog_match = "CANONICAL_CATALOG_MATCH"
+        else:
+            asset_class = str(item.get("asset_class") or "UNKNOWN_ASSET_CLASS").strip().upper()
+            req_specs = (
+                ("OEM_OPERATOR_MANUAL", "P0_BLOCKING_HOLD", "OEM Operating & Safety Baseline (Unrecognized Make/Model)"),
+                ("OEM_SERVICE_MANUAL", "P1_HIGH", "OEM Service & Inspection Baseline"),
+                ("PM_HOUR_MILE_SCHEDULE", "P2_PREVENTIVE", "Preventive Maintenance Schedule"),
+            )
+            query_terms = [
+                f"{make} {model} operator safety manual PDF",
+                f"{make} {model} service maintenance manual PDF",
+            ]
+            catalog_match = "UNKNOWN_MAKE_MODEL_HOLD"
+
+        slug = f"{_slugify(make)}-{_slugify(model)}"
+        expected_hashes = item.get("expected_doc_sha256") if isinstance(item.get("expected_doc_sha256"), Mapping) else {}
+        checklist: list[dict[str, Any]] = []
+        obsidian_pointers: list[dict[str, Any]] = []
+        missing_docs: list[dict[str, Any]] = []
+        sha_slots: dict[str, str | None] = {}
+
+        for doc_type, severity, reg_basis in req_specs:
+            rel_path = f"equipment/{slug}/{doc_type.lower()}.pdf"
+            obsidian_uri = f"obsidian://local/equipment/{slug}/{doc_type.lower()}.pdf"
+            expected_sha = str(expected_hashes.get(doc_type) or "").strip().lower() or None
+
+            if not vault_mounted or vault_path is None:
+                actual_sha = None
+                mount_status = "UNMOUNTED_OFFLINE_HOLD"
+            else:
+                actual_sha, file_state = _sha256_file_contained(vault_path, rel_path)
+                if actual_sha is None:
+                    mount_status = file_state
+                elif expected_sha is not None and actual_sha != expected_sha:
+                    mount_status = "DISPUTED_SHA256_MISMATCH"
+                else:
+                    mount_status = "VERIFIED_SHA256"
+
+            doc_verified = mount_status == "VERIFIED_SHA256"
+            if doc_verified:
+                total_verified_docs += 1
+            else:
+                total_missing_docs += 1
+                missing_docs.append(
+                    {
+                        "doc_type": doc_type,
+                        "severity": severity,
+                        "regulatory_basis": reg_basis,
+                        "vault_rel_path": rel_path,
+                        "mount_status": mount_status,
+                        "reason": f"{doc_type} for {unit_id} ({make} {model}) status={mount_status}.",
+                    }
+                )
+
+            checklist.append(
+                {
+                    "doc_type": doc_type,
+                    "required": True,
+                    "severity": severity,
+                    "regulatory_basis": reg_basis,
+                    "verified": doc_verified,
+                    "mount_status": mount_status,
+                    "sha256": actual_sha,
+                }
+            )
+            obsidian_pointers.append(
+                {
+                    "doc_type": doc_type,
+                    "obsidian_uri": obsidian_uri,
+                    "vault_rel_path": rel_path,
+                    "mount_status": mount_status,
+                    "expected_sha256": expected_sha,
+                    "observed_sha256": actual_sha,
+                }
+            )
+            sha_slots[doc_type] = actual_sha
+
+        oem_entry = {
+            "unit_id": unit_id,
+            "make": make,
+            "model": model,
+            "serial_or_vin": serial_or_vin,
+            "asset_class": asset_class,
+            "canonical_query_strings": query_terms,
+            "target_doc_types": [d[0] for d in req_specs],
+            "expected_sha256_verification_slot": sha_slots,
+            "network_execution": "GATED_OPTIPLEX_ONLY",
+            "live_network_executed": False,
+        }
+        oem_search_manifest.append(oem_entry)
+
+        assets_out.append(
+            {
+                "unit_id": unit_id,
+                "make": make,
+                "model": model,
+                "serial_or_vin": serial_or_vin,
+                "asset_class": asset_class,
+                "catalog_match": catalog_match,
+                "required_doc_checklist": checklist,
+                "obsidian_index_pointers": obsidian_pointers,
+                "missing_required_docs": missing_docs,
+                "oem_search_manifest": oem_entry,
+            }
+        )
+
+    core: dict[str, Any] = {
+        "schema": EQUIPMENT_REGISTRY_SCHEMA,
+        "vault_mounted": vault_mounted,
+        "asset_count": len(assets_out),
+        "verified_doc_count": total_verified_docs,
+        "missing_doc_count": total_missing_docs,
+        "network_execution": "GATED_OPTIPLEX_ONLY",
+        "live_network_executed": False,
+        "assets": assets_out,
+        "oem_search_manifest": oem_search_manifest,
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["registry_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def build_iron_ledger_corpus(dataset: str = "basin_ridge") -> dict[str, Any]:
+    """Build deterministic stdlib-only synthetic corpus for Operation Iron Ledger (V33A)."""
+    ds = str(dataset or "").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown Iron Ledger dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+
+    if ds == "iron_ledger_clean":
+        return {
+            "schema": BUSINESS_RECON_SCHEMA,
+            "company_name": "Iron Ledger Clean Reference Corp (SYNTHETIC_DEMO)",
+            "customers": [{"customer_id": "CL-CUST-01", "name": "Clearwater Energy (SYNTH)", "terms": "NET30"}],
+            "vendors": [{"vendor_id": "CL-VEND-01", "name": "Clean Iron Rentals", "canonical_hint": "CL-VEND-01"}],
+            "equipment": [{"equipment_id": "CL-UNIT-01", "label": "JLG 1055 Telehandler", "owner_vendor_id": "CL-VEND-01"}],
+            "rate_cards": [{"rate_card_id": "CL-RC-01", "service_code": "TELE-1055", "daily_rate_usd": "1200.00", "effective_from": "2026-01-01"}],
+            "jobs": [{"job_id": "CL-JOB-01", "customer_id": "CL-CUST-01", "equipment_id": "CL-UNIT-01", "service_code": "TELE-1055", "rate_card_id": "CL-RC-01", "days": 1}],
+            "field_tickets": [
+                {"ticket_id": "CL-FT-01", "revision": 1, "supersedes": "", "is_active": True, "job_id": "CL-JOB-01", "equipment_id": "CL-UNIT-01", "vendor_id": "CL-VEND-01", "amount_usd": "1200.00", "status": "VERIFIED", "source_record_id": "src:cl:ft01:r1"},
+            ],
+            "labor_standby_lines": [
+                {"line_id": "CL-LAB-01", "ticket_id": "CL-FT-01", "hours": "8.00", "amount_usd": "400.00", "source_record_id": "src:cl:lab01"},
+            ],
+            "equipment_rental_lines": [
+                {"line_id": "CL-EQ-01", "ticket_id": "CL-FT-01", "unit_id": "CL-UNIT-01", "amount_usd": "800.00", "source_record_id": "src:cl:eq01"},
+            ],
+            "invoices": [
+                {"invoice_id": "CL-INV-01", "ticket_id": "CL-FT-01", "job_id": "CL-JOB-01", "customer_id": "CL-CUST-01", "amount_usd": "1200.00", "duplicate_of": "", "status": "PAID", "source_record_id": "src:cl:inv01"},
+            ],
+            "payments": [
+                {"payment_id": "CL-PAY-01", "invoice_id": "CL-INV-01", "amount_usd": "1200.00", "kind": "FULL_PAYMENT", "duplicate_of": "", "source_record_id": "src:cl:pay01"},
+            ],
+            "credits": [],
+            "expenses": [],
+            "maintenance_records": [],
+            "certification_events": [],
+            "dot_records": [
+                {"record_id": "CL-391-01", "pillar_id": "PART_391", "subject_id": "DRV-01", "status": "VERIFIED", "expiry_date": "2027-06-01", "source_ref": "dot:391:01"},
+                {"record_id": "CL-382-01", "pillar_id": "PART_382", "subject_id": "DRV-01", "status": "VERIFIED", "expiry_date": "2027-06-01", "source_ref": "dot:382:01"},
+                {"record_id": "CL-395-01", "pillar_id": "PART_395", "subject_id": "DRV-01", "status": "VERIFIED", "hours_7day": "42.50", "hours_daily_driving": "7.25", "source_ref": "dot:395:01"},
+                {"record_id": "CL-39617-01", "pillar_id": "PART_396_17", "subject_id": "CL-UNIT-01", "status": "VERIFIED", "expiry_date": "2027-08-15", "source_ref": "dot:39617:01"},
+                {"record_id": "CL-39611-01", "pillar_id": "PART_396_11", "subject_id": "CL-UNIT-01", "status": "VERIFIED", "defect_open": False, "defect_signed_off": True, "source_ref": "dot:39611:01"},
+                {"record_id": "CL-393-01", "pillar_id": "PART_393_396", "subject_id": "CL-UNIT-01", "status": "VERIFIED", "expiry_date": "2027-09-01", "source_ref": "dot:393:01"},
+            ],
+            "equipment_assets": [
+                {"unit_id": "CL-UNIT-01", "make": "JLG", "model": "1055", "serial_or_vin": "0160099901", "asset_class": "TELEHANDLER"},
+            ],
+        }
+
+    # Base hold corpus (basin_ridge, mesa_october, mesa_revised) with real gaps across all 3 domains
+    base = build_synthetic_business_corpus(include_ops_events=True)
+    if ds == "mesa_revised":
+        base["company_name"] = "Mesa Revised Field Services (SYNTHETIC_DEMO)"
+    elif ds == "mesa_october":
+        base["company_name"] = "Mesa October Field Services (SYNTHETIC_DEMO)"
+
+    base["labor_standby_lines"] = [
+        {"line_id": "LAB-101", "ticket_id": "FT-101", "hours": "10.00", "amount_usd": "400.00", "source_record_id": "src:op:lab101"},
+        {"line_id": "LAB-103", "ticket_id": "FT-103", "hours": "12.50", "amount_usd": "600.00", "source_record_id": "src:op:lab103"},
+    ]
+    base["equipment_rental_lines"] = [
+        {"line_id": "EQR-101", "ticket_id": "FT-101", "unit_id": "EQ-PUMP-25", "amount_usd": "600.00", "source_record_id": "src:op:eqr101"},
+        {"line_id": "EQR-103", "ticket_id": "FT-103", "unit_id": "EQ-PUMP-25B", "amount_usd": "1200.00", "source_record_id": "src:op:eqr103"},
+    ]
+    base["dot_records"] = [
+        {"record_id": "DQ-101", "pillar_id": "PART_391", "subject_id": "EMP-041", "status": "VERIFIED", "expiry_date": "2027-03-01", "source_ref": "dq:EMP-041"},
+        {"record_id": "DQ-102", "pillar_id": "PART_391", "subject_id": "EMP-042", "status": "EXPIRED", "expiry_date": "2026-09-30", "source_ref": "dq:EMP-042", "required_artifact": "Renewed Medical Examiner Certificate for EMP-042"},
+        {"record_id": "CH-101", "pillar_id": "PART_382", "subject_id": "EMP-041", "status": "UNKNOWN", "source_ref": "clearinghouse:EMP-041", "required_artifact": "Annual FMCSA Clearinghouse query receipt for EMP-041"},
+        {"record_id": "HOS-101", "pillar_id": "PART_395", "subject_id": "EMP-041", "status": "VERIFIED", "hours_7day": "63.50", "hours_daily_driving": "9.75", "source_ref": "eld:EMP-041"},
+        {"record_id": "ANN-101", "pillar_id": "PART_396_17", "subject_id": "TRK-201", "status": "EXPIRED", "expiry_date": "2026-08-20", "source_ref": "insp39617:TRK-201", "required_artifact": "Signed 49 CFR 396.17 annual inspection for TRK-201"},
+        {"record_id": "DVIR-101", "pillar_id": "PART_396_11", "subject_id": "TRK-201", "status": "VERIFIED", "defect_open": True, "defect_signed_off": False, "source_ref": "dvir:TRK-201:2026-10-14", "required_artifact": "Signed mechanic repair certification for DVIR-101"},
+        {"record_id": "IRON-101", "pillar_id": "PART_393_396", "subject_id": "IRON-1502-A", "status": "MISSING", "source_ref": "iron_ndt:IRON-1502-A", "required_artifact": "1502 hydrostatic & NDT recertification packet"},
+    ]
+    base["equipment_assets"] = [
+        {"unit_id": "TELE-1055-01", "make": "JLG", "model": "1055", "serial_or_vin": "0160081055", "asset_class": "TELEHANDLER"},
+        {"unit_id": "TRK-201", "make": "Kenworth", "model": "T880", "serial_or_vin": "1XKZD49X1SJ123456", "asset_class": "HEAVY_HAUL_TRACTOR"},
+        {"unit_id": "TRL-301", "make": "Fontaine", "model": "Magnitude 55", "serial_or_vin": "13N15530XS1000301", "asset_class": "HEAVY_HAUL_TRAILER"},
+        {"unit_id": "EQ-PUMP-25", "make": "SPM", "model": "QWS 2500", "serial_or_vin": "SPM-QWS25-001", "asset_class": "FRAC_PUMP"},
+        {"unit_id": "IRON-1502-A", "make": "FMC", "model": "1502 Iron", "serial_or_vin": "FMC-1502-A09", "asset_class": "PRESSURE_IRON"},
+    ]
+    return base
+
+
+def build_iron_ledger_bundle(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    vault_root: Path | None = None,
+    corpus_override: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Assemble the complete V33A Iron Ledger bundle (all 4 workstreams, stdlib-safe)."""
+    from aurex.audit_amelioration_chart import build_closed_loop_amelioration_playbook
+
+    corpus = dict(corpus_override) if corpus_override is not None else build_iron_ledger_corpus(dataset)
+    lineage = evaluate_golden_and_corpus_lineage(corpus)
+    tie_out = build_proof_of_cash_tie_out(corpus, lineage=lineage)
+    dot_readiness = evaluate_dot_audit_readiness(corpus, as_of_date=as_of_date)
+    equipment_registry = build_equipment_registry(corpus, vault_root=vault_root)
+    amelioration_playbook = build_closed_loop_amelioration_playbook(
+        tie_out=tie_out,
+        dot_readiness=dot_readiness,
+        equipment_registry=equipment_registry,
+    )
+
+    hold_present = bool(
+        tie_out["has_blocking_gap"]
+        or dot_readiness["readiness_band"] != "AUDIT_READY_CANDIDATE"
+        or equipment_registry["missing_doc_count"] > 0
+        or amelioration_playbook["amelioration_readiness_delta"]["current_blocking_holds"] > 0
+    )
+
+    core: dict[str, Any] = {
+        "schema": IRON_LEDGER_BUNDLE_SCHEMA,
+        "dataset": str(dataset),
+        "company_name": str(corpus.get("company_name") or "SYNTHETIC_DEMO"),
+        "as_of_date": dot_readiness["as_of_date"],
+        "hold_or_deficiency_present": hold_present,
+        "proof_of_cash_tie_out": tie_out,
+        "dot_audit_readiness": dot_readiness,
+        "equipment_registry": equipment_registry,
+        "amelioration_playbook": amelioration_playbook,
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["bundle_sha256"] = _canonical_sha256(core)
+    return core
+
+
+# ---------------------------------------------------------------------------
+# Operation Process Prism (V34): Clean-Room OCEL 2.0 Object-Centric Process
+# Mining, OC-DFG Discovery, Exact Decimal Conformance & Variant Mining.
+# ZERO AGPL/GPL dependencies (PM4Py explicitly rejected; MIT ocel-rs staged
+# as OptiPlex-only adapter hook).
+# ---------------------------------------------------------------------------
+
+_OCEL2_STAGE_INDEX: dict[str, int] = {st: idx for idx, st in enumerate(OCEL2_NORMATIVE_STAGES)}
+
+_OCEL2_LIFECYCLE_STAGE_MAP: dict[str, str] = {
+    "customer_service_request": "intake",
+    "dispatcher_assignment": "intake",
+    "employee_assignment": "intake",
+    "equipment_assignment": "intake",
+    "job_commencement": "intake",
+    "job_completion": "intake",
+    "field_ticket_signature": "intake",
+    "ticket_revision": "audit",
+    "operating_expense": "audit",
+    "credit_issued": "gate",
+    "gate_clearance": "gate",
+    "compliance_check": "gate",
+    "invoice_issued": "surface",
+    "payment_received": "surface",
+}
+
+
+def _ocel2_focus_entity_id(object_type: str, object_id: str) -> str:
+    oid = str(object_id or "").strip()
+    if object_type == "Employee":
+        return f"intake:employee:{oid}"
+    if object_type == "Equipment":
+        return f"intake:equipment:{oid}"
+    if object_type == "Invoice":
+        return f"audit:receivable:{oid}"
+    return f"audit:finding:{oid}"
+
+
+def _ocel2_parse_date(raw: Any) -> date | None:
+    txt = str(raw or "").strip()
+    if not txt:
+        return None
+    head = txt[:10]
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", head):
+        try:
+            return date.fromisoformat(head)
+        except ValueError:
+            return None
+    return None
+
+
+def _ocel2_quant2(val: Decimal) -> str:
+    from decimal import ROUND_HALF_UP
+
+    if not val.is_finite():
+        return "0.00"
+    return str(val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def build_ocel2_adapter_hooks() -> dict[str, Any]:
+    """Return AGPL-free MIT adapter hook manifest (ocel-rs OptiPlex-only)."""
+    return {
+        "schema": OCEL2_ADAPTER_HOOKS_SCHEMA,
+        "agpl_rejected": True,
+        "rejected_packages": ["pm4py"],
+        "status": "ABSENT_HOOK_ONLY",
+        "hooks": [
+            {
+                "id": "ocel_rs",
+                "label": "ocel-rs (Rust OCEL 2.0 Engine)",
+                "license": "MIT",
+                "agpl_rejected": True,
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            }
+        ],
+    }
+
+
+def build_ocel2_event_log(
+    corpus: Mapping[str, Any],
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+) -> dict[str, Any]:
+    """Synthesize a deterministic clean-room OCEL 2.0 event log from the active corpus."""
+    as_of_parsed = _parse_strict_iso_date(as_of_date, field_name="as_of_date")
+    as_of_iso = as_of_parsed.isoformat()
+
+    objects: dict[tuple[str, str], dict[str, Any]] = {}
+    events: list[dict[str, Any]] = []
+    event_seq = 0
+    seen_event_keys: set[str] = set()
+
+    def _register_object(obj_type: str, obj_id: str, attributes: Mapping[str, Any] | None = None) -> None:
+        oid = str(obj_id or "").strip()
+        if not oid or obj_type not in OCEL2_OBJECT_TYPES:
+            return
+        key = (obj_type, oid)
+        if key not in objects:
+            objects[key] = {
+                "id": oid,
+                "type": obj_type,
+                "attributes": {},
+            }
+        if attributes:
+            for ak, av in attributes.items():
+                if av is not None and av != "" and not isinstance(av, (float, bool)):
+                    objects[key]["attributes"][str(ak)] = str(av)
+                elif isinstance(av, bool):
+                    objects[key]["attributes"][str(ak)] = "true" if av else "false"
+
+    def _emit_event(
+        *,
+        event_key: str,
+        event_type: str,
+        stage: str,
+        event_date_str: str,
+        evidence_state: str,
+        source_ref: str,
+        e2o: Sequence[dict[str, str]],
+        amount_usd: str = "",
+        rework: bool = False,
+        stranded: bool = False,
+        detail: str = "",
+    ) -> None:
+        nonlocal event_seq
+        if event_key in seen_event_keys:
+            return
+        seen_event_keys.add(event_key)
+        event_seq += 1
+        norm_stage = stage if stage in _OCEL2_STAGE_INDEX else "audit"
+        norm_date = str(event_date_str or "").strip()
+        parsed_dt = _ocel2_parse_date(norm_date)
+        time_iso = f"{parsed_dt.isoformat()}T00:00:00Z" if parsed_dt is not None else ""
+        links: list[dict[str, str]] = []
+        seen_link: set[tuple[str, str]] = set()
+        for lnk in e2o:
+            ot = str(lnk.get("objectType") or "")
+            oid = str(lnk.get("objectId") or "").strip()
+            qual = str(lnk.get("qualifier") or "involved")[:40]
+            if ot in OCEL2_OBJECT_TYPES and oid and (ot, oid) not in seen_link:
+                seen_link.add((ot, oid))
+                _register_object(ot, oid)
+                links.append({"objectId": oid, "objectType": ot, "qualifier": qual})
+        events.append(
+            {
+                "id": f"ocel-ev-{event_seq:04d}",
+                "event_key": event_key,
+                "type": str(event_type)[:64],
+                "stage": norm_stage,
+                "time": time_iso,
+                "evidence_state": str(evidence_state)[:32],
+                "amount_usd": str(amount_usd or "")[:32],
+                "source_ref": str(source_ref or "")[:128],
+                "rework": bool(rework),
+                "stranded": bool(stranded),
+                "detail": str(detail or "")[:180],
+                "e2o": links,
+            }
+        )
+
+    # Index lookup maps
+    tickets_by_id: dict[str, list[Mapping[str, Any]]] = {}
+    job_to_ticket: dict[str, str] = {}
+    job_to_equipment: dict[str, str] = {}
+    for j in corpus.get("jobs") or []:
+        if not isinstance(j, Mapping):
+            continue
+        jid = str(j.get("job_id") or "").strip()
+        eqid = str(j.get("equipment_id") or "").strip()
+        if jid and eqid:
+            job_to_equipment[jid] = eqid
+            _register_object("Equipment", eqid, {"job_id": jid})
+
+    for eq in corpus.get("equipment") or []:
+        if isinstance(eq, Mapping):
+            eid = str(eq.get("equipment_id") or "").strip()
+            if eid:
+                _register_object("Equipment", eid, {"label": str(eq.get("label") or "")})
+
+    for ea in corpus.get("equipment_assets") or []:
+        if isinstance(ea, Mapping):
+            uid = str(ea.get("unit_id") or "").strip()
+            if uid:
+                _register_object(
+                    "Equipment",
+                    uid,
+                    {"make": str(ea.get("make") or ""), "model": str(ea.get("model") or ""), "asset_class": str(ea.get("asset_class") or "")},
+                )
+
+    for ft in corpus.get("field_tickets") or []:
+        if not isinstance(ft, Mapping):
+            continue
+        tid = str(ft.get("ticket_id") or "").strip()
+        if not tid:
+            continue
+        tickets_by_id.setdefault(tid, []).append(ft)
+        jid = str(ft.get("job_id") or "").strip()
+        if jid:
+            job_to_ticket[jid] = tid
+        amt = str(ft.get("amount_usd") or "")
+        st = str(ft.get("status") or "UNKNOWN").upper()
+        _register_object("Ticket", tid, {"status": st, "amount_usd": amt, "job_id": jid})
+        eqid = str(ft.get("equipment_id") or "").strip()
+        if eqid:
+            _register_object("Equipment", eqid)
+
+    invoices_by_ticket: dict[str, list[Mapping[str, Any]]] = {}
+    for inv in corpus.get("invoices") or []:
+        if not isinstance(inv, Mapping):
+            continue
+        iid = str(inv.get("invoice_id") or "").strip()
+        tid = str(inv.get("ticket_id") or "").strip()
+        st = str(inv.get("status") or "UNKNOWN").upper()
+        dup = str(inv.get("duplicate_of") or "").strip()
+        if not iid:
+            continue
+        _register_object("Invoice", iid, {"status": st, "ticket_id": tid, "duplicate_of": dup, "amount_usd": str(inv.get("amount_usd") or "")})
+        if tid:
+            invoices_by_ticket.setdefault(tid, []).append(inv)
+
+    # Track which ticket/invoice/object events already arrived from lifecycle_events
+    lifecycle_seen_sigs: set[str] = set()
+    lifecycle_seen_ticket_revs: set[tuple[str, str]] = set()
+    lifecycle_seen_invoices: set[str] = set()
+    lifecycle_seen_gate: set[str] = set()
+
+    for lev in corpus.get("lifecycle_events") or []:
+        if not isinstance(lev, Mapping):
+            continue
+        ev_type = str(lev.get("event_type") or "").strip().lower()
+        ent_id = str(lev.get("entity_id") or "").strip()
+        ev_state_raw = str(lev.get("event_state") or "UNKNOWN").upper()
+        ev_date = str(lev.get("event_date") or "").strip()
+        rev = str(lev.get("revision") or "1").strip()
+        sup_by = str(lev.get("superseded_by") or "").strip()
+        src_ref = str(lev.get("source_ref") or f"lifecycle_events:{lev.get('event_id') or ent_id}")
+        amt = str(lev.get("amount_usd") or "").strip()
+        stage = _OCEL2_LIFECYCLE_STAGE_MAP.get(ev_type, "audit")
+
+        is_missing = ev_state_raw in ("MISSING_RECORD", "UNKNOWN", "UNAVAILABLE")
+        is_disputed = ev_state_raw in ("DISPUTED_EVENT", "DISPUTED")
+        is_rework = bool(sup_by) or (ev_type == "ticket_revision" and rev not in ("", "1"))
+        ev_class = "UNKNOWN_EVIDENCE" if is_missing else ("OBSERVED_DEFECT" if is_disputed else "OBSERVED_ARTIFACT")
+
+        e2o: list[dict[str, str]] = []
+        if ev_type == "employee_assignment":
+            e2o.append({"objectType": "Employee", "objectId": ent_id, "qualifier": "assigned"})
+        elif ev_type == "equipment_assignment":
+            e2o.append({"objectType": "Equipment", "objectId": ent_id, "qualifier": "assigned"})
+        elif ent_id in tickets_by_id:
+            e2o.append({"objectType": "Ticket", "objectId": ent_id, "qualifier": "subject"})
+            if ev_type == "field_ticket_signature":
+                lifecycle_seen_sigs.add(ent_id)
+            if ev_type == "ticket_revision":
+                lifecycle_seen_ticket_revs.add((ent_id, rev))
+            for ft_row in tickets_by_id[ent_id]:
+                eqid = str(ft_row.get("equipment_id") or "").strip()
+                if eqid:
+                    e2o.append({"objectType": "Equipment", "objectId": eqid, "qualifier": "utilized"})
+        elif ev_type == "invoice_issued":
+            lifecycle_seen_invoices.add(ent_id)
+            e2o.append({"objectType": "Invoice", "objectId": ent_id, "qualifier": "billed"})
+            for inv in corpus.get("invoices") or []:
+                if isinstance(inv, Mapping) and str(inv.get("invoice_id") or "") == ent_id:
+                    tid = str(inv.get("ticket_id") or "").strip()
+                    if tid:
+                        e2o.append({"objectType": "Ticket", "objectId": tid, "qualifier": "invoiced_from"})
+        elif ev_type == "payment_received":
+            for p in corpus.get("payments") or []:
+                if isinstance(p, Mapping) and str(p.get("payment_id") or "") == ent_id:
+                    inv_id = str(p.get("invoice_id") or "").strip()
+                    if inv_id:
+                        e2o.append({"objectType": "Invoice", "objectId": inv_id, "qualifier": "paid_against"})
+        elif ev_type == "credit_issued":
+            for cr in corpus.get("credits") or []:
+                if isinstance(cr, Mapping) and str(cr.get("credit_id") or "") == ent_id:
+                    inv_id = str(cr.get("invoice_id") or "").strip()
+                    if inv_id:
+                        e2o.append({"objectType": "Invoice", "objectId": inv_id, "qualifier": "credit_gate"})
+                        lifecycle_seen_gate.add(inv_id)
+                        for inv in corpus.get("invoices") or []:
+                            if isinstance(inv, Mapping) and str(inv.get("invoice_id") or "") == inv_id:
+                                tid = str(inv.get("ticket_id") or "").strip()
+                                if tid:
+                                    e2o.append({"objectType": "Ticket", "objectId": tid, "qualifier": "credit_gate"})
+                                    lifecycle_seen_gate.add(tid)
+        elif ent_id in job_to_ticket:
+            tid = job_to_ticket[ent_id]
+            e2o.append({"objectType": "Ticket", "objectId": tid, "qualifier": "job_context"})
+            eqid = job_to_equipment.get(ent_id, "")
+            if eqid:
+                e2o.append({"objectType": "Equipment", "objectId": eqid, "qualifier": "job_equipment"})
+
+        if not e2o:
+            continue
+
+        _emit_event(
+            event_key=f"lev:{lev.get('event_id') or ev_type}:{ent_id}:r{rev}",
+            event_type=ev_type,
+            stage=stage,
+            event_date_str=ev_date,
+            evidence_state=ev_class,
+            source_ref=src_ref,
+            e2o=e2o,
+            amount_usd=amt,
+            rework=is_rework,
+            stranded=is_missing or is_disputed,
+            detail=str(lev.get("summary") or ""),
+        )
+
+    # Ensure tickets without lifecycle_events (e.g. iron_ledger_clean or minimal fixtures)
+    # emit deterministic intake -> audit -> gate events strictly from observed statuses.
+    base_day = 1
+    for tid in sorted(tickets_by_id.keys()):
+        rows = sorted(tickets_by_id[tid], key=lambda r: int(str(r.get("revision") or 1)))
+        for idx, ft in enumerate(rows):
+            rev_str = str(ft.get("revision") or 1)
+            st = str(ft.get("status") or "UNKNOWN").upper()
+            is_active = _parse_bool(ft.get("is_active", True))
+            eqid = str(ft.get("equipment_id") or "").strip()
+            e2o = [{"objectType": "Ticket", "objectId": tid, "qualifier": "subject"}]
+            if eqid:
+                e2o.append({"objectType": "Equipment", "objectId": eqid, "qualifier": "utilized"})
+            ev_date = str(ft.get("event_date") or "").strip() or f"2026-10-{min(28, base_day + idx):02d}"
+            src_ref = str(ft.get("source_record_id") or f"field_tickets:{tid}:r{rev_str}")
+
+            if idx == 0 and tid not in lifecycle_seen_sigs:
+                _emit_event(
+                    event_key=f"ft:intake:{tid}",
+                    event_type="field_ticket_intake",
+                    stage="intake",
+                    event_date_str=ev_date,
+                    evidence_state="UNKNOWN_EVIDENCE" if st in ("UNKNOWN", "MISSING") else "OBSERVED_ARTIFACT",
+                    source_ref=src_ref,
+                    e2o=e2o,
+                    stranded=st in ("UNKNOWN", "MISSING"),
+                    detail=f"Ticket {tid} intake record status={st}.",
+                )
+            if (tid, rev_str) not in lifecycle_seen_ticket_revs:
+                is_sup = st in ALLOWED_TICKET_SUPERSEDED_STATUSES or not is_active
+                is_disp = st in ALLOWED_TICKET_DISPUTED_STATUSES
+                is_unk = st not in ALLOWED_TICKET_VERIFIED_STATUSES and not is_sup and not is_disp
+                _emit_event(
+                    event_key=f"ft:audit:{tid}:r{rev_str}",
+                    event_type="ticket_revision",
+                    stage="audit",
+                    event_date_str=ev_date,
+                    evidence_state="OBSERVED_DEFECT" if is_disp else ("UNKNOWN_EVIDENCE" if is_unk else "OBSERVED_ARTIFACT"),
+                    source_ref=src_ref,
+                    e2o=e2o,
+                    amount_usd=str(ft.get("amount_usd") or ""),
+                    rework=is_sup or (rev_str != "1"),
+                    stranded=is_disp or is_unk,
+                    detail=f"Ticket {tid} rev {rev_str} audit status={st}.",
+                )
+
+        # Gate clearance emitted ONLY when ticket has an active VERIFIED status, is not disputed,
+        # and has an active non-duplicate non-disputed invoice (never invent gate pass for holds).
+        active_verified = any(
+            _parse_bool(r.get("is_active", True)) and str(r.get("status") or "").upper() in ALLOWED_TICKET_VERIFIED_STATUSES
+            for r in rows
+        )
+        linked_invs = invoices_by_ticket.get(tid, [])
+        clean_inv = any(
+            not str(inv.get("duplicate_of") or "").strip()
+            and str(inv.get("status") or "").upper() in ALLOWED_INVOICE_ISSUED_STATUSES
+            for inv in linked_invs
+        )
+        if active_verified and clean_inv and tid not in lifecycle_seen_gate:
+            inv_ref = next(
+                str(inv.get("invoice_id") or "")
+                for inv in linked_invs
+                if not str(inv.get("duplicate_of") or "").strip()
+                and str(inv.get("status") or "").upper() in ALLOWED_INVOICE_ISSUED_STATUSES
+            )
+            _emit_event(
+                event_key=f"ft:gate:{tid}",
+                event_type="gate_clearance",
+                stage="gate",
+                event_date_str="2026-10-14",
+                evidence_state="OBSERVED_ARTIFACT",
+                source_ref=f"gate:clearance:{tid}:{inv_ref}",
+                e2o=[
+                    {"objectType": "Ticket", "objectId": tid, "qualifier": "cleared"},
+                    {"objectType": "Invoice", "objectId": inv_ref, "qualifier": "approved_to_bill"},
+                ],
+                detail=f"Ticket {tid} verified before invoice {inv_ref}.",
+            )
+        base_day = min(20, base_day + 2)
+
+    # Emit invoice events not already in lifecycle_events (duplicates & disputed flagged)
+    for inv in corpus.get("invoices") or []:
+        if not isinstance(inv, Mapping):
+            continue
+        iid = str(inv.get("invoice_id") or "").strip()
+        tid = str(inv.get("ticket_id") or "").strip()
+        st = str(inv.get("status") or "UNKNOWN").upper()
+        dup = str(inv.get("duplicate_of") or "").strip()
+        if not iid or iid in lifecycle_seen_invoices:
+            continue
+        e2o = [{"objectType": "Invoice", "objectId": iid, "qualifier": "billed"}]
+        if tid:
+            e2o.append({"objectType": "Ticket", "objectId": tid, "qualifier": "invoiced_from"})
+        is_dup = bool(dup) or st in ALLOWED_INVOICE_DUPLICATE_STATUSES
+        is_disp = st in ALLOWED_INVOICE_DISPUTED_STATUSES
+        is_unk = st in ("UNKNOWN", "MISSING")
+        _emit_event(
+            event_key=f"inv:emit:{iid}",
+            event_type="duplicate_invoice_excluded" if is_dup else "invoice_issued",
+            stage="gate" if is_dup else "surface",
+            event_date_str=str(inv.get("event_date") or "").strip() or "2026-10-15",
+            evidence_state="OBSERVED_DEFECT" if (is_dup or is_disp) else ("UNKNOWN_EVIDENCE" if is_unk else "OBSERVED_ARTIFACT"),
+            source_ref=str(inv.get("source_record_id") or f"invoices:{iid}"),
+            e2o=e2o,
+            amount_usd=str(inv.get("amount_usd") or ""),
+            rework=is_dup,
+            stranded=is_disp or is_unk,
+            detail=f"Invoice {iid} status={st}" + (f" duplicate_of={dup}" if dup else ""),
+        )
+
+    # Payments for invoices (ensure clean fixtures reach surface cleanly)
+    for pay in corpus.get("payments") or []:
+        if not isinstance(pay, Mapping):
+            continue
+        pid = str(pay.get("payment_id") or "").strip()
+        iid = str(pay.get("invoice_id") or "").strip()
+        if not pid or not iid:
+            continue
+        _emit_event(
+            event_key=f"pay:emit:{pid}",
+            event_type="payment_received",
+            stage="surface",
+            event_date_str=str(pay.get("event_date") or "").strip() or "2026-10-15",
+            evidence_state="OBSERVED_ARTIFACT",
+            source_ref=str(pay.get("source_record_id") or f"payments:{pid}"),
+            e2o=[{"objectType": "Invoice", "objectId": iid, "qualifier": "paid_against"}],
+            amount_usd=str(pay.get("amount_usd") or ""),
+            detail=f"Payment {pid} applied to {iid}.",
+        )
+
+    # DOT & compliance records (Employee / Equipment) — strict unknown != pass
+    for rec in corpus.get("dot_records") or []:
+        if not isinstance(rec, Mapping):
+            continue
+        rid = str(rec.get("record_id") or "").strip()
+        pillar = str(rec.get("pillar_id") or "").strip().upper()
+        subj = str(rec.get("subject_id") or "").strip()
+        st = str(rec.get("status") or "UNKNOWN").strip().upper()
+        defect_open = bool(rec.get("defect_open")) and not bool(rec.get("defect_signed_off"))
+        if not rid or not subj:
+            continue
+        obj_type = "Employee" if pillar in ("PART_391", "PART_382", "PART_395") else "Equipment"
+        _register_object(obj_type, subj, {"last_pillar": pillar})
+        is_bad = st in ("EXPIRED", "DEFICIENT", "FAILED") or defect_open
+        is_unk = st in ("UNKNOWN", "MISSING", "UNAVAILABLE", "")
+        ev_state = "UNKNOWN_EVIDENCE" if is_unk else ("OBSERVED_DEFECT" if is_bad else "OBSERVED_ARTIFACT")
+        _emit_event(
+            event_key=f"dot:{rid}",
+            event_type=f"dot_check_{pillar.lower()}",
+            stage="gate",
+            event_date_str=as_of_iso,
+            evidence_state=ev_state,
+            source_ref=str(rec.get("source_ref") or f"dot:{rid}"),
+            e2o=[{"objectType": obj_type, "objectId": subj, "qualifier": "compliance_gate"}],
+            stranded=is_bad or is_unk,
+            detail=f"DOT {pillar} {rid} status={st}" + (" (open defect)" if defect_open else ""),
+        )
+
+    # Maintenance records (Equipment)
+    for mnt in corpus.get("maintenance_records") or []:
+        if not isinstance(mnt, Mapping):
+            continue
+        mid = str(mnt.get("record_id") or "").strip()
+        eqid = str(mnt.get("equipment_id") or "").strip()
+        st = str(mnt.get("status") or "UNKNOWN").upper()
+        if not mid or not eqid:
+            continue
+        is_bad = st in ("OVERDUE", "FAILED", "OPEN_DEFECT")
+        is_unk = st in ("UNKNOWN", "MISSING", "UNAVAILABLE", "")
+        _emit_event(
+            event_key=f"mnt:{mid}",
+            event_type="equipment_maintenance_check",
+            stage="audit",
+            event_date_str=str(mnt.get("due_date") or "").strip(),
+            evidence_state="UNKNOWN_EVIDENCE" if is_unk else ("OBSERVED_DEFECT" if is_bad else "OBSERVED_ARTIFACT"),
+            source_ref=f"maintenance_records:{mid}",
+            e2o=[{"objectType": "Equipment", "objectId": eqid, "qualifier": "maintenance"}],
+            stranded=is_bad or is_unk,
+            detail=str(mnt.get("summary") or f"Maintenance {mid} status={st}"),
+        )
+
+    # Deterministic chronological sort (dated events first, undated keep deterministic tie-break)
+    events.sort(key=lambda e: (e["time"] == "", e["time"], _OCEL2_STAGE_INDEX.get(e["stage"], 9), e["event_key"]))
+    # Re-index IDs cleanly after sort
+    for idx, ev in enumerate(events, start=1):
+        ev["id"] = f"ocel-ev-{idx:04d}"
+
+    object_list = sorted(objects.values(), key=lambda o: (o["type"], o["id"]))
+    type_counts: dict[str, int] = {t: 0 for t in OCEL2_OBJECT_TYPES}
+    for obj in object_list:
+        type_counts[obj["type"]] = type_counts.get(obj["type"], 0) + 1
+    e2o_count = sum(len(ev["e2o"]) for ev in events)
+
+    return {
+        "schema": OCEL2_PROCESS_MINING_SCHEMA,
+        "ocel_version": "2.0",
+        "dataset": str(dataset),
+        "as_of_date": as_of_iso,
+        "objectTypes": [
+            {"name": t, "attributes": [], "count": type_counts[t]}
+            for t in OCEL2_OBJECT_TYPES
+        ],
+        "objects": object_list,
+        "events": events,
+        "summary": {
+            "object_type_counts": type_counts,
+            "object_count": len(object_list),
+            "event_count": len(events),
+            "e2o_link_count": e2o_count,
+        },
+    }
+
+
+def build_ocel2_process_mining_report(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    object_type: str = "all",
+    corpus_override: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compute clean-room OCEL 2.0 OC-DFG, exact Decimal conformance fitness, and variants."""
+    ot_filter = str(object_type or "all").strip()
+    allowed_ot = ("all", *OCEL2_OBJECT_TYPES)
+    if ot_filter not in allowed_ot:
+        raise ValueError(f"Unknown object_type '{ot_filter}'; allowed: {', '.join(allowed_ot)}")
+
+    corpus = dict(corpus_override) if corpus_override is not None else build_iron_ledger_corpus(dataset)
+    ocel_log = build_ocel2_event_log(corpus, dataset=dataset, as_of_date=as_of_date)
+
+    # Filter objects & events by object_type when requested
+    if ot_filter == "all":
+        active_objects = list(ocel_log["objects"])
+    else:
+        active_objects = [o for o in ocel_log["objects"] if o["type"] == ot_filter]
+    active_obj_keys = {(o["type"], o["id"]) for o in active_objects}
+
+    traces: dict[tuple[str, str], list[dict[str, Any]]] = {k: [] for k in active_obj_keys}
+    stage_stats: dict[str, dict[str, int]] = {
+        st: {"event_count": 0, "hold_count": 0, "unknown_count": 0}
+        for st in OCEL2_NORMATIVE_STAGES
+    }
+    stage_objects: dict[str, set[tuple[str, str]]] = {st: set() for st in OCEL2_NORMATIVE_STAGES}
+
+    for ev in ocel_log["events"]:
+        matched_links = [lnk for lnk in ev["e2o"] if (lnk["objectType"], lnk["objectId"]) in active_obj_keys]
+        if not matched_links:
+            continue
+        st = ev["stage"]
+        if st in stage_stats:
+            stage_stats[st]["event_count"] += 1
+            if ev["stranded"] or ev["evidence_state"] == "OBSERVED_DEFECT":
+                stage_stats[st]["hold_count"] += 1
+            if ev["evidence_state"] == "UNKNOWN_EVIDENCE":
+                stage_stats[st]["unknown_count"] += 1
+        for lnk in matched_links:
+            key = (lnk["objectType"], lnk["objectId"])
+            traces[key].append(ev)
+            if st in stage_objects:
+                stage_objects[st].add(key)
+
+    # OC-DFG edge discovery & sojourn computation (exact integer seconds -> Decimal hours)
+    edge_agg: dict[tuple[str, str], dict[str, Any]] = {}
+    bypassed_approvals: list[dict[str, Any]] = []
+    rework_loops: list[dict[str, Any]] = []
+    stranded_cases: list[dict[str, Any]] = []
+    variant_buckets: dict[str, dict[str, Any]] = {}
+    trace_fitness_scores: list[Decimal] = []
+
+    for obj_key in sorted(traces.keys()):
+        ot, oid = obj_key
+        evs = traces[obj_key]
+        focus_id = _ocel2_focus_entity_id(ot, oid)
+        if not evs:
+            stranded_cases.append(
+                {
+                    "object_type": ot,
+                    "object_id": oid,
+                    "evidence_state": "UNKNOWN_EVIDENCE",
+                    "reason": f"No observed OCEL 2.0 events for {ot} {oid} (unknown != pass).",
+                    "focus_entity_id": focus_id,
+                }
+            )
+            trace_fitness_scores.append(Decimal("0.00"))
+            sig = "NO_EVENTS"
+            vb = variant_buckets.setdefault(
+                sig,
+                {"stages": [], "count": 0, "object_types": set(), "conformant": False, "flags": set(), "sample_object_id": oid, "focus_entity_id": focus_id},
+            )
+            vb["count"] += 1
+            vb["object_types"].add(ot)
+            vb["flags"].add("STRANDED")
+            continue
+
+        # Collapse consecutive identical stages for clean variant signature while preserving rework check
+        raw_stages = [e["stage"] for e in evs]
+        seen_stage_counts: dict[str, int] = {}
+        for s in raw_stages:
+            seen_stage_counts[s] = seen_stage_counts.get(s, 0) + 1
+        collapsed: list[str] = []
+        for s in raw_stages:
+            if not collapsed or collapsed[-1] != s:
+                collapsed.append(s)
+        sig = " -> ".join(collapsed)
+
+        obj_bypass = False
+        obj_rework = any(e["rework"] for e in evs)
+        obj_stranded = any(e["stranded"] or e["evidence_state"] in ("UNKNOWN_EVIDENCE", "OBSERVED_DEFECT") for e in evs)
+        flags: set[str] = set()
+
+        # Check directly-follows edges along this object's trace
+        for idx in range(len(evs) - 1):
+            a = evs[idx]
+            b = evs[idx + 1]
+            sf = a["stage"]
+            st = b["stage"]
+            ek = (sf, st)
+            agg = edge_agg.setdefault(
+                ek,
+                {
+                    "from": sf,
+                    "to": st,
+                    "frequency": 0,
+                    "object_types": set(),
+                    "sojourn_seconds_sum": 0,
+                    "sojourn_seconds_max": 0,
+                    "sojourn_known_count": 0,
+                    "sojourn_unknown_count": 0,
+                    "sample_focus_id": focus_id,
+                },
+            )
+            agg["frequency"] += 1
+            agg["object_types"].add(ot)
+            dt_a = _ocel2_parse_date(a["time"])
+            dt_b = _ocel2_parse_date(b["time"])
+            if dt_a is not None and dt_b is not None:
+                delta_sec = max(0, (dt_b - dt_a).days * 86_400)
+                agg["sojourn_seconds_sum"] += delta_sec
+                if delta_sec > agg["sojourn_seconds_max"]:
+                    agg["sojourn_seconds_max"] = delta_sec
+                agg["sojourn_known_count"] += 1
+            else:
+                agg["sojourn_unknown_count"] += 1
+
+            # Bypassed approval: jumping over audit or gate (e.g., intake -> gate, intake -> surface, audit -> surface)
+            if (_OCEL2_STAGE_INDEX[st] - _OCEL2_STAGE_INDEX[sf]) > 1:
+                obj_bypass = True
+                flags.add("BYPASSED_APPROVAL")
+                bypassed_approvals.append(
+                    {
+                        "object_type": ot,
+                        "object_id": oid,
+                        "transition": f"{sf} -> {st}",
+                        "reason": f"Transition skipped required intermediate stage between {sf} and {st}.",
+                        "focus_entity_id": focus_id,
+                    }
+                )
+            elif sf == st and (a["rework"] or b["rework"]):
+                obj_rework = True
+
+        if obj_rework:
+            flags.add("REWORK_LOOP")
+            rev_count = max(2, seen_stage_counts.get("audit", 0))
+            rework_loops.append(
+                {
+                    "object_type": ot,
+                    "object_id": oid,
+                    "stage": "audit" if seen_stage_counts.get("audit", 0) > 0 else raw_stages[0],
+                    "revision_count": rev_count,
+                    "reason": f"Observed repeated revision/rework activity on {ot} {oid}.",
+                    "focus_entity_id": focus_id,
+                }
+            )
+
+        if obj_stranded:
+            flags.add("STRANDED")
+            bad_ev = next(
+                (e for e in evs if e["evidence_state"] in ("UNKNOWN_EVIDENCE", "OBSERVED_DEFECT") or e["stranded"]),
+                evs[0],
+            )
+            stranded_cases.append(
+                {
+                    "object_type": ot,
+                    "object_id": oid,
+                    "evidence_state": bad_ev["evidence_state"],
+                    "reason": bad_ev["detail"] or f"Stranded {ot} {oid} at stage={bad_ev['stage']}.",
+                    "focus_entity_id": focus_id,
+                }
+            )
+
+        # Exact Decimal conformance fitness per object (0.00..1.00)
+        # Ticket normative expectation spans all 4 stages; Invoice/Equipment/Employee
+        # are scored against the stages applicable to their observed lifecycle with strict
+        # penalties for bypass, rework, and stranded/unknown states (unknown != pass).
+        if ot == "Ticket":
+            covered = len(set(raw_stages) & set(OCEL2_NORMATIVE_STAGES))
+            base_fit = Decimal(covered) / Decimal(len(OCEL2_NORMATIVE_STAGES))
+        else:
+            if obj_stranded:
+                base_fit = Decimal("0.50")
+            else:
+                base_fit = Decimal("1.00")
+
+        penalty = Decimal("0.00")
+        if obj_bypass:
+            penalty += Decimal("0.30")
+        if obj_rework:
+            penalty += Decimal("0.15")
+        if obj_stranded:
+            penalty += Decimal("0.25")
+        fit = base_fit - penalty
+        if fit < Decimal("0.00"):
+            fit = Decimal("0.00")
+        if fit > Decimal("1.00"):
+            fit = Decimal("1.00")
+        trace_fitness_scores.append(fit)
+
+        is_conformant = (not obj_bypass) and (not obj_rework) and (not obj_stranded) and (ot != "Ticket" or len(set(raw_stages)) == len(OCEL2_NORMATIVE_STAGES))
+        vb = variant_buckets.setdefault(
+            sig,
+            {
+                "stages": collapsed,
+                "count": 0,
+                "object_types": set(),
+                "conformant": is_conformant,
+                "flags": set(),
+                "sample_object_id": oid,
+                "focus_entity_id": focus_id,
+            },
+        )
+        vb["count"] += 1
+        vb["object_types"].add(ot)
+        vb["flags"].update(flags)
+        if not is_conformant:
+            vb["conformant"] = False
+
+    # Build OC-DFG edge list + bottlenecks
+    canonical_pairs = [("intake", "audit"), ("audit", "gate"), ("gate", "surface")]
+    edges: list[dict[str, Any]] = []
+    bottlenecks: list[dict[str, Any]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+
+    def _finalize_edge(sf: str, st: str, agg: Mapping[str, Any] | None, *, canonical: bool) -> None:
+        freq = int(agg["frequency"]) if agg else 0
+        known_n = int(agg["sojourn_known_count"]) if agg else 0
+        unk_n = int(agg["sojourn_unknown_count"]) if agg else 0
+        if known_n > 0:
+            avg_hrs = _ocel2_quant2(Decimal(int(agg["sojourn_seconds_sum"])) / (Decimal(known_n) * Decimal(3600)))
+            max_hrs = _ocel2_quant2(Decimal(int(agg["sojourn_seconds_max"])) / Decimal(3600))
+            sojourn_status = "OBSERVED"
+        else:
+            avg_hrs = "0.00"
+            max_hrs = "0.00"
+            sojourn_status = "UNKNOWN_TIMESTAMP" if freq > 0 else "NO_OBSERVED_EDGE"
+
+        is_bypass = (_OCEL2_STAGE_INDEX[st] - _OCEL2_STAGE_INDEX[sf]) > 1
+        is_rework = sf == st and freq > 0
+        if freq == 0:
+            edge_status = "NO_OBSERVED_EDGE"
+        elif is_bypass:
+            edge_status = "BYPASSED_PATH"
+        elif is_rework:
+            edge_status = "REWORK_LOOP"
+        elif stage_stats[sf]["hold_count"] > 0:
+            edge_status = "STALLED_HOLD"
+        else:
+            edge_status = "FLOWING"
+
+        focus_eid = str(agg["sample_focus_id"]) if agg else ""
+        edges.append(
+            {
+                "from": sf,
+                "to": st,
+                "frequency": freq,
+                "object_types": sorted(agg["object_types"]) if agg else [],
+                "canonical": canonical,
+                "bypassed": is_bypass,
+                "rework": is_rework,
+                "avg_sojourn_hours": avg_hrs,
+                "max_sojourn_hours": max_hrs,
+                "sojourn_known_count": known_n,
+                "sojourn_unknown_count": unk_n,
+                "sojourn_status": sojourn_status,
+                "status": edge_status,
+                "focus_entity_id": focus_eid,
+            }
+        )
+        if edge_status in ("STALLED_HOLD", "BYPASSED_PATH", "REWORK_LOOP", "NO_OBSERVED_EDGE"):
+            reason_map = {
+                "STALLED_HOLD": f"{stage_stats[sf]['hold_count']} HOLD/stranded event(s) at {sf}.",
+                "BYPASSED_PATH": f"Transition skips governance stage between {sf} and {st}.",
+                "REWORK_LOOP": f"Repeated self-loop rework events inside {sf}.",
+                "NO_OBSERVED_EDGE": f"Zero directly-follows transitions recorded for {sf} -> {st}.",
+            }
+            bottlenecks.append(
+                {
+                    "path": f"{sf} -> {st}",
+                    "status": edge_status,
+                    "frequency": freq,
+                    "avg_sojourn_hours": avg_hrs,
+                    "reason": reason_map[edge_status],
+                    "focus_entity_id": focus_eid,
+                }
+            )
+
+    for sf, st in canonical_pairs:
+        seen_pairs.add((sf, st))
+        _finalize_edge(sf, st, edge_agg.get((sf, st)), canonical=True)
+
+    for (sf, st), agg in sorted(edge_agg.items()):
+        if (sf, st) in seen_pairs:
+            continue
+        _finalize_edge(sf, st, agg, canonical=False)
+
+    # Overall exact Decimal fitness (0.00..1.00)
+    if trace_fitness_scores:
+        mean_fit = sum(trace_fitness_scores, Decimal("0.00")) / Decimal(len(trace_fitness_scores))
+        fitness_str = _ocel2_quant2(max(Decimal("0.00"), min(Decimal("1.00"), mean_fit)))
+        has_flags = bool(bypassed_approvals or rework_loops or stranded_cases)
+        conf_status = "CONFORMANT_CANDIDATE" if (fitness_str == "1.00" and not has_flags) else "NON_CONFORMANT_HOLD"
+    else:
+        fitness_str = "0.00"
+        conf_status = "NO_OBSERVED_EVENTS"
+
+    total_traces = len(traces)
+    variants: list[dict[str, Any]] = []
+    for idx, (sig, vb) in enumerate(
+        sorted(variant_buckets.items(), key=lambda item: (-item[1]["count"], item[0])),
+        start=1,
+    ):
+        share_pct = (
+            _ocel2_quant2((Decimal(vb["count"]) * Decimal(100)) / Decimal(total_traces))
+            if total_traces > 0
+            else "0.00"
+        )
+        variants.append(
+            {
+                "variant_id": f"VAR-{idx:02d}",
+                "signature": sig,
+                "stages": vb["stages"],
+                "count": vb["count"],
+                "share_pct": share_pct,
+                "object_types": sorted(vb["object_types"]),
+                "conformant": bool(vb["conformant"]),
+                "flags": sorted(vb["flags"]),
+                "sample_object_id": vb["sample_object_id"],
+                "focus_entity_id": vb["focus_entity_id"],
+            }
+        )
+
+    core: dict[str, Any] = {
+        "schema": OCEL2_PROCESS_MINING_SCHEMA,
+        "ocel_version": "2.0",
+        "dataset": str(dataset),
+        "as_of_date": ocel_log["as_of_date"],
+        "object_type_filter": ot_filter,
+        "company_name": str(corpus.get("company_name") or "SYNTHETIC_DEMO"),
+        "ocel_log": {
+            "objectTypes": ocel_log["objectTypes"],
+            "object_count": len(active_objects),
+            "event_count": sum(stage_stats[s]["event_count"] for s in OCEL2_NORMATIVE_STAGES),
+            "e2o_link_count": sum(
+                sum(1 for lnk in ev["e2o"] if (lnk["objectType"], lnk["objectId"]) in active_obj_keys)
+                for ev in ocel_log["events"]
+            ),
+            "objects": active_objects,
+            "events": [
+                ev
+                for ev in ocel_log["events"]
+                if any((lnk["objectType"], lnk["objectId"]) in active_obj_keys for lnk in ev["e2o"])
+            ],
+        },
+        "oc_dfg": {
+            "nodes": [
+                {
+                    "stage": s,
+                    "event_count": stage_stats[s]["event_count"],
+                    "object_count": len(stage_objects[s]),
+                    "hold_count": stage_stats[s]["hold_count"],
+                    "unknown_count": stage_stats[s]["unknown_count"],
+                }
+                for s in OCEL2_NORMATIVE_STAGES
+            ],
+            "edges": edges,
+            "bottlenecks": bottlenecks,
+            "total_transitions": sum(e["frequency"] for e in edges),
+        },
+        "conformance": {
+            "normative_path": list(OCEL2_NORMATIVE_STAGES),
+            "fitness": fitness_str,
+            "fitness_scale": "0.00_TO_1.00_EXACT_DECIMAL",
+            "status": conf_status,
+            "unknown_equals_pass": False,
+            "evaluated_object_count": total_traces,
+            "bypassed_approval_count": len(bypassed_approvals),
+            "rework_loop_count": len(rework_loops),
+            "stranded_case_count": len(stranded_cases),
+            "bypassed_approvals": bypassed_approvals,
+            "rework_loops": rework_loops,
+            "stranded_cases": stranded_cases,
+        },
+        "variants": variants,
+        "adapter_hooks": build_ocel2_adapter_hooks(),
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["report_sha256"] = _canonical_sha256(core)
+    return core
+
+
+# ---------------------------------------------------------------------------
+# Operation Enterprise Shield (V35): Monday-Morning Actionable Exception
+# Packet + Offline-Compilable Typst (.typ) Document Generator (Apache-2.0).
+# Exact Decimal / integer-cents arithmetic ONLY; ZERO external imports/fonts.
+# ---------------------------------------------------------------------------
+
+MONDAY_PACKET_SCHEMA = "valexii.audit.monday_morning_action_packet.v1"
+MONDAY_PACKET_ADAPTERS_SCHEMA = "valexii.audit.monday_packet_adapter_hooks.v1"
+
+
+def build_monday_packet_adapter_hooks() -> dict[str, Any]:
+    """Return Apache-2.0 OptiPlex-only adapter hook manifest for Typst CLI."""
+    return {
+        "schema": MONDAY_PACKET_ADAPTERS_SCHEMA,
+        "status": "ABSENT_HOOK_ONLY",
+        "agpl_rejected": True,
+        "hooks": [
+            {
+                "id": "typst",
+                "label": "Typst CLI (Offline Typesetting Engine)",
+                "license": "Apache-2.0",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            }
+        ],
+    }
+
+
+def _typst_escape(val: Any) -> str:
+    """Escape Typst markup metacharacters so untrusted text cannot inject code/imports."""
+    text = str(val if val is not None else "")
+    for ch in ("\\", "#", "[", "]", "$", "*", "_", "<", ">", "@", "~", "`"):
+        text = text.replace(ch, f"\\{ch}")
+    return text.replace("\r", " ").replace("\n", " ")
+
+
+def render_monday_packet_typst(packet: Mapping[str, Any]) -> str:
+    """Render an offline-compilable Typst (.typ) Monday-Morning 10-Minute Action Sheet.
+
+    ZERO external @import/#import, ZERO URLs, ZERO external fonts.
+    """
+    billing = packet["checklists"]["billing_manager"]
+    safety = packet["checklists"]["safety_dot_director"]
+    owner = packet["owner_summary"]
+    locks = packet["governance_locks"]
+
+    lines: list[str] = [
+        "// VALEXII / DISPATER — Monday-Morning 10-Minute Action Sheet (OFFLINE TYPST)",
+        "// Zero external imports, zero remote fonts, zero URLs.",
+        '#set page(paper: "us-letter", margin: 0.6in)',
+        "#set text(size: 9.5pt)",
+        "#set heading(numbering: none)",
+        "",
+        f"= {_typst_escape('DISPATER — Monday-Morning 10-Minute Action Sheet')}",
+        f"*Company:* {_typst_escape(packet['company_name'])} | *Dataset:* {_typst_escape(packet['dataset'])} | *As-Of:* {_typst_escape(packet['as_of_date'])}",
+        "",
+        f"*Governance Locks:* PRODUCTION={_typst_escape(locks['PRODUCTION'])} | FINANCIAL\\_AUTHORITY={_typst_escape(locks['FINANCIAL_AUTHORITY'])} | COMPLIANCE\\_AUTHORITY={_typst_escape(locks['COMPLIANCE_AUTHORITY'])} | STATUS={_typst_escape(locks['STATUS'])} | RECOVERY=\\${_typst_escape(locks['CONFIRMED_RECOVERY_USD'])}",
+        "",
+        "== Owner Summary",
+        "#rect(width: 100%, inset: 8pt)[",
+        f"  *Status:* {_typst_escape(owner['status'])} | *Total CANDIDATE\\_EXPOSURE:* \\${_typst_escape(owner['total_candidate_exposure_usd'])} | *Confirmed Recovery:* \\${_typst_escape(owner['confirmed_recovery_usd'])} | *Blocking HOLDs:* {int(owner['blocking_hold_count'])}",
+        "]",
+        "",
+        "*Top 3 Priority Actions:*",
+    ]
+    top_actions = owner.get("top_3_priority_actions") or []
+    if top_actions:
+        for idx, act in enumerate(top_actions, start=1):
+            lines.append(
+                f"{idx}. [{_typst_escape(act['priority'])}] [{_typst_escape(act['owner_role'])}] {_typst_escape(act['summary'])} (Ref: {_typst_escape(act['ref_id'])})"
+            )
+    else:
+        lines.append("- None — zero blocking HOLDs or candidate exceptions observed.")
+
+    lines.extend([
+        "",
+        "== Checklist 1: Billing Manager",
+        f"*Exposure Label:* {_typst_escape(billing['exposure_label'])} | *Total Candidate Exposure:* \\${_typst_escape(billing['total_candidate_exposure_usd'])} | *Confirmed Recovery:* \\${_typst_escape(billing['confirmed_recovery_usd'])}",
+        "",
+    ])
+    billing_items = billing.get("items") or []
+    if billing_items:
+        lines.append("#table(columns: (auto, auto, 1fr, auto), inset: 5pt, [*Category*], [*Ref*], [*Action*], [*Exposure (USD)*],")
+        for item in billing_items:
+            lines.append(
+                f"  [{_typst_escape(item['category'])}], [{_typst_escape(item['ref_id'])}], [{_typst_escape(item['action'])}], [\\${_typst_escape(item['candidate_exposure_usd'])}],"
+            )
+        lines.append(")")
+    else:
+        lines.append("- No unbilled tickets, duplicate invoices, or rate-creep items detected.")
+
+    lines.extend([
+        "",
+        "== Checklist 2: Safety / DOT Director",
+        f"*Readiness Band:* {_typst_escape(safety['dot_readiness_band'])} | *Open Items:* {int(safety['open_item_count'])}",
+        "",
+    ])
+    safety_items = safety.get("items") or []
+    if safety_items:
+        lines.append("#table(columns: (auto, auto, auto, 1fr), inset: 5pt, [*Category*], [*Subject*], [*Status*], [*Required Artifact / Action*],")
+        for item in safety_items:
+            lines.append(
+                f"  [{_typst_escape(item['category'])}], [{_typst_escape(item['subject_id'])}], [{_typst_escape(item['status'])}], [{_typst_escape(item['action'])}],"
+            )
+        lines.append(")")
+    else:
+        lines.append("- No expiring medical cards, overdue 396.17 inspections, open DVIRs, or missing OEM manuals.")
+
+    lines.extend([
+        "",
+        f"*Packet Status:* {_typst_escape(owner['status'])} | *Advisory Only — Human Review Required Before Any Action.*",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def build_monday_morning_action_packet(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    corpus_override: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Generate deterministic Monday-Morning 10-Minute Action Sheet (JSON + offline Typst .typ)."""
+    corpus = dict(corpus_override) if corpus_override is not None else build_iron_ledger_corpus(dataset)
+    bundle = build_iron_ledger_bundle(dataset=dataset, as_of_date=as_of_date, corpus_override=corpus)
+    lineage = evaluate_golden_and_corpus_lineage(corpus)
+    tie_out = bundle["proof_of_cash_tie_out"]
+    dot_res = bundle["dot_audit_readiness"]
+    eq_res = bundle["equipment_registry"]
+
+    # --- Checklist 1: Billing Manager (exact integer-cents -> Decimal USD) ---
+    billing_items: list[dict[str, Any]] = []
+    unbilled_cents = 0
+    dup_cents = 0
+    rate_creep_cents = 0
+
+    for entry in tie_out.get("missing_link_ledger") or []:
+        if not isinstance(entry, Mapping):
+            continue
+        gap_type = str(entry.get("gap_kind") or entry.get("gap_type") or entry.get("issue_type") or "").upper()
+        ref_id = str(
+            entry.get("ticket_id")
+            or entry.get("invoice_id")
+            or entry.get("record_id")
+            or entry.get("source_record_id")
+            or "UNKNOWN"
+        )
+        amt_raw = str(entry.get("exposure_usd") or entry.get("amount_usd") or "0.00")
+        try:
+            amt_c = usd_to_cents(amt_raw)
+        except Exception:
+            amt_c = 0
+        if "UNBILLED" in gap_type:
+            unbilled_cents += amt_c
+            billing_items.append(
+                {
+                    "category": "UNBILLED_TICKET",
+                    "priority": "P1_HIGH",
+                    "ref_id": ref_id,
+                    "candidate_exposure_usd": cents_to_usd(amt_c),
+                    "candidate_exposure_cents": amt_c,
+                    "action": str(entry.get("reason") or entry.get("summary") or f"Review unbilled ticket {ref_id} for invoicing."),
+                    "source_ref": str(entry.get("source_record_id") or ref_id),
+                }
+            )
+        elif "RATE" in gap_type or "DISPUTED" in gap_type:
+            rate_creep_cents += amt_c
+            billing_items.append(
+                {
+                    "category": "RATE_CREEP_OR_DISPUTE",
+                    "priority": "P0_BLOCKING_HOLD",
+                    "ref_id": ref_id,
+                    "candidate_exposure_usd": cents_to_usd(amt_c),
+                    "candidate_exposure_cents": amt_c,
+                    "action": str(entry.get("reason") or entry.get("summary") or f"Reconcile disputed rate on {ref_id} against master rate card."),
+                    "source_ref": str(entry.get("source_record_id") or ref_id),
+                }
+            )
+
+    for inv in corpus.get("invoices") or []:
+        if not isinstance(inv, Mapping):
+            continue
+        dup_of = str(inv.get("duplicate_of") or "").strip()
+        inv_st = str(inv.get("status") or "").strip().upper()
+        if dup_of or inv_st == "DUPLICATE_EXCLUDED":
+            iid = str(inv.get("invoice_id") or "UNKNOWN")
+            try:
+                amt_c = usd_to_cents(str(inv.get("amount_usd") or "0.00"))
+            except Exception:
+                amt_c = 0
+            dup_cents += amt_c
+            billing_items.append(
+                {
+                    "category": "DISGUISED_DUPLICATE",
+                    "priority": "P0_BLOCKING_HOLD",
+                    "ref_id": iid,
+                    "candidate_exposure_usd": cents_to_usd(amt_c),
+                    "candidate_exposure_cents": amt_c,
+                    "action": f"Verify exclusion of duplicate invoice {iid} (duplicate of {dup_of or 'ORIGINAL'}).",
+                    "source_ref": str(inv.get("source_record_id") or f"invoices:{iid}"),
+                }
+            )
+
+    # Also surface unmatched/disputed rate_conflicts if no rate dispute line captured above
+    unmatched_c = usd_to_cents(str(tie_out.get("unmatched_invoice_usd") or "0.00"))
+    if rate_creep_cents == 0 and unmatched_c > 0:
+        rate_creep_cents = unmatched_c
+        billing_items.append(
+            {
+                "category": "RATE_CREEP_OR_DISPUTE",
+                "priority": "P0_BLOCKING_HOLD",
+                "ref_id": "UNMATCHED_INVOICE_POOL",
+                "candidate_exposure_usd": cents_to_usd(unmatched_c),
+                "candidate_exposure_cents": unmatched_c,
+                "action": "Resolve unmatched/disputed invoices against signed field tickets and rate cards.",
+                "source_ref": "proof_of_cash_tie_out",
+            }
+        )
+
+    total_billing_exposure_cents = unbilled_cents + dup_cents + rate_creep_cents
+    billing_items.sort(key=lambda x: (0 if x["priority"] == "P0_BLOCKING_HOLD" else 1, x["category"], x["ref_id"]))
+
+    # --- Checklist 2: Safety / DOT Director ---
+    safety_items: list[dict[str, Any]] = []
+    med_card_count = 0
+    annual_39617_count = 0
+    open_dvir_count = 0
+    missing_manual_count = 0
+
+    for pillar in dot_res.get("pillars") or []:
+        pid = str(pillar.get("pillar_id") or "")
+        for finding in pillar.get("findings") or []:
+            st = str(finding.get("status") or "UNKNOWN").upper()
+            subj = str(finding.get("subject_id") or "UNKNOWN")
+            rid = str(finding.get("record_id") or "UNKNOWN")
+            req_art = str(finding.get("required_artifact") or finding.get("summary") or f"Resolve {pid} finding {rid}.")
+            if pid == "PART_391":
+                cat = "MEDICAL_CARD_OR_DQ"
+                med_card_count += 1
+            elif pid == "PART_396_17":
+                cat = "OVERDUE_396_17_ANNUAL"
+                annual_39617_count += 1
+            elif pid == "PART_396_11":
+                cat = "OPEN_DVIR_DEFECT"
+                open_dvir_count += 1
+            else:
+                cat = f"DOT_{pid}"
+            safety_items.append(
+                {
+                    "category": cat,
+                    "priority": "P0_BLOCKING_HOLD",
+                    "ref_id": rid,
+                    "subject_id": subj,
+                    "status": st,
+                    "action": req_art,
+                }
+            )
+
+    for asset in eq_res.get("assets") or []:
+        uid = str(asset.get("unit_id") or "UNKNOWN")
+        missing_docs = asset.get("missing_required_docs") or []
+        for doc in missing_docs:
+            if not isinstance(doc, Mapping):
+                continue
+            dst = str(doc.get("mount_status") or doc.get("status") or "MISSING").upper()
+            dtype = str(doc.get("doc_type") or doc.get("document_type") or "DOC")
+            sev = str(doc.get("severity") or "").upper()
+            if "MANUAL" in dtype.upper():
+                missing_manual_count += 1
+                cat = "MISSING_OEM_MANUAL"
+            else:
+                cat = f"MISSING_EQUIP_DOC:{dtype}"
+            priority = sev if sev in ("P0_BLOCKING_HOLD", "P1_HIGH", "P2_PREVENTIVE") else (
+                "P0_BLOCKING_HOLD" if any(k in dtype.upper() for k in ("INSPECTION", "NDT", "LOAD_CHART")) else "P1_HIGH"
+            )
+            safety_items.append(
+                {
+                    "category": cat,
+                    "priority": priority,
+                    "ref_id": f"{uid}:{dtype}",
+                    "subject_id": uid,
+                    "status": dst,
+                    "action": str(doc.get("reason") or f"Obtain and verify SHA-256 of {dtype} for unit {uid}."),
+                }
+            )
+
+    safety_items.sort(key=lambda x: (0 if x["priority"] == "P0_BLOCKING_HOLD" else 1, x["category"], x["ref_id"]))
+
+    # --- Owner Summary ---
+    blocking_hold_count = sum(1 for i in billing_items if i["priority"] == "P0_BLOCKING_HOLD") + sum(
+        1 for i in safety_items if i["priority"] == "P0_BLOCKING_HOLD"
+    )
+    priority_pool: list[dict[str, str]] = []
+    for item in billing_items:
+        priority_pool.append(
+            {
+                "priority": item["priority"],
+                "owner_role": "billing_clerk",
+                "ref_id": item["ref_id"],
+                "summary": f"{item['category']} (${item['candidate_exposure_usd']}): {item['action']}",
+            }
+        )
+    for item in safety_items:
+        priority_pool.append(
+            {
+                "priority": item["priority"],
+                "owner_role": "safety_dot_director",
+                "ref_id": item["ref_id"],
+                "summary": f"{item['category']} ({item['subject_id']}): {item['action']}",
+            }
+        )
+    priority_pool.sort(key=lambda x: (0 if x["priority"] == "P0_BLOCKING_HOLD" else 1, x["owner_role"], x["ref_id"]))
+    top_3 = priority_pool[:3]
+    owner_status = "ACTION_REQUIRED_HOLD" if (blocking_hold_count > 0 or total_billing_exposure_cents > 0 or len(safety_items) > 0) else "CLEAN_CANDIDATE"
+
+    core: dict[str, Any] = {
+        "schema": MONDAY_PACKET_SCHEMA,
+        "dataset": str(dataset),
+        "company_name": str(corpus.get("company_name") or "SYNTHETIC_DEMO"),
+        "as_of_date": dot_res["as_of_date"],
+        "checklists": {
+            "billing_manager": {
+                "exposure_label": "CANDIDATE_EXPOSURE",
+                "confirmed_recovery_usd": "0.00",
+                "unbilled_tickets_usd": cents_to_usd(unbilled_cents),
+                "disguised_duplicates_usd": cents_to_usd(dup_cents),
+                "rate_creep_or_disputes_usd": cents_to_usd(rate_creep_cents),
+                "total_candidate_exposure_usd": cents_to_usd(total_billing_exposure_cents),
+                "total_candidate_exposure_cents": total_billing_exposure_cents,
+                "item_count": len(billing_items),
+                "items": billing_items,
+            },
+            "safety_dot_director": {
+                "dot_readiness_band": dot_res["readiness_band"],
+                "medical_card_or_dq_count": med_card_count,
+                "overdue_396_17_count": annual_39617_count,
+                "open_dvir_count": open_dvir_count,
+                "missing_oem_manual_count": missing_manual_count,
+                "open_item_count": len(safety_items),
+                "items": safety_items,
+            },
+        },
+        "owner_summary": {
+            "status": owner_status,
+            "total_candidate_exposure_usd": cents_to_usd(total_billing_exposure_cents),
+            "total_candidate_exposure_cents": total_billing_exposure_cents,
+            "confirmed_recovery_usd": "0.00",
+            "blocking_hold_count": blocking_hold_count,
+            "top_3_priority_actions": top_3,
+            "rate_conflict_count": len(lineage.get("validation_issues", {}).get("rate_conflicts") or []),
+            "action_required": owner_status != "CLEAN_CANDIDATE",
+        },
+        "adapter_hooks": build_monday_packet_adapter_hooks(),
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["typst_document"] = render_monday_packet_typst(core)
+    core["packet_sha256"] = _canonical_sha256(core)
+    return core

@@ -1,0 +1,28 @@
+# Dell OptiPlex Linux Bring-Up Dependencies (DISPATER / VALEXII V31)
+# Do NOT install on Chromebook. Use inside isolated .venv-optiplex on OptiPlex Linux.
+#
+# Repo-aligned pins (verified in pyproject.toml / scripts/portable/build_portable_package.py):
+#   openpyxl==3.1.5, pytest==8.4.2, cryptography==46.0.5
+# Baseline pins below require wheel/hash verification on OptiPlex Python 3.12+/3.13
+# (or when preparing --offline-wheelhouse), as Chromebook sandbox has no PyPI/network access.
+
+duckdb==1.1.3
+openpyxl==3.1.5
+cryptography==46.0.5
+pytest==8.4.2
+ruptures==1.1.9
+stumpy==1.13.0
+outlines==0.1.11
+splink==4.0.5
+rapidfuzz==3.10.1
+pyod==2.0.2
+
+# Operation Enterprise Shield (V35) — OptiPlex Linux ONLY (do NOT install on Chromebook).
+# Baseline pins require wheel/hash verification on OptiPlex Python 3.12+/3.13.
+docling==2.15.1
+frictionless==5.18.0
+pycasbin==1.36.3
+tuf==5.1.0
+# System binaries (install via OS package manager or verified offline tarball on OptiPlex):
+#   typst  (Apache-2.0) — offline PDF rendering of Monday-Morning .typ action packets
+#   restic (BSD-2-Clause) — encrypted backup snapshot & restore-drill verification

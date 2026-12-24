@@ -1,0 +1,8 @@
+vendor/VERIFIED_VENDOR_MANIFEST.json
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+scripts/dispater_explain_unix.py
+demo/dispater_surface_visual.html
+tests/test_comprehension_rtk_v32.py
+docs/COMPREHENSION_RTK_V32_AGENT_HANDOFF.md
+docs/COMPREHENSION_RTK_V32_CHANGED_SOURCE_PATHS.txt

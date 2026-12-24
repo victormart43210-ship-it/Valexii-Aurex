@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/vendor/uPlot.min.css">
 <script src="/vendor/echarts.min.js" defer></script>
 <script src="/vendor/uPlot.iife.min.js" defer></script>
+<script src="/vendor/redux-toolkit.umd.min.js" defer></script>
 <style>
 :root{
   color-scheme:dark;
@@ -548,6 +549,39 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .v30-leakage-row-amt{font-variant-numeric:tabular-nums;color:#F59E0B;font-weight:700;white-space:nowrap}
 .v30-leakage-row-amt.zero{color:#64748B;font-weight:400}
 .v30-leakage-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v32-explain-card{border:1px solid var(--hairline-hi);border-top:2px solid #38BDF8;background:var(--bg);padding:7px 8px;margin-top:7px;margin-bottom:7px;border-radius:var(--radius)}
+.v32-explain-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.v32-explain-title{font-size:9.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase}
+.v32-explain-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.v32-explain-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer;border-radius:var(--radius)}
+.v32-explain-tab[aria-pressed="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
+.v32-slice-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.v32-slice-btn{padding:2px 6px;font-size:8.5px;border:1px solid var(--hairline-hi);background:var(--panel-elev);color:var(--text);cursor:pointer;border-radius:var(--radius);font-variant-numeric:tabular-nums}
+.v32-slice-btn[aria-pressed="true"]{border-color:#F59E0B;background:#1f2414;color:#F59E0B;font-weight:700}
+.v32-tree-box{border-left:2px solid #38BDF8;padding:4px 0 4px 7px;margin:4px 0;font-size:9px;color:var(--text);line-height:1.35}
+.v32-tree-node{margin:2px 0;font-variant-numeric:tabular-nums}
+.v32-tree-node.lvl2{padding-left:10px;color:#cbd5e1}
+.v32-tree-node.lvl3{padding-left:20px;color:#94a3b8}
+.v32-trace-list{display:flex;flex-direction:column;gap:2px;font-size:8.5px;color:#94a3b8;font-variant-numeric:tabular-nums}
+.v32-trace-row{display:flex;justify-content:space-between;gap:6px;padding:2px 5px;background:var(--panel);border:1px solid var(--hairline);border-radius:var(--radius)}
+.v32-explain-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v34-pm-card{border:1px solid var(--hairline-hi);border-top:2px solid #22C55E;background:var(--bg);padding:7px 8px;margin-top:7px;margin-bottom:7px;border-radius:var(--radius)}
+.v34-pm-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.v34-pm-title{font-size:9.5px;letter-spacing:.07em;color:#22C55E;font-weight:700;text-transform:uppercase}
+.v34-pm-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.v34-pm-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer;border-radius:var(--radius)}
+.v34-pm-tab[aria-pressed="true"]{border-color:#22C55E;color:#070B12;background:#22C55E;font-weight:700}
+.v34-pm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.v34-pm-kpi{background:var(--panel);border:1px solid var(--hairline);padding:4px 5px;border-radius:var(--radius);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.v34-pm-kpi b{display:block;font-size:11px;color:var(--text);font-variant-numeric:tabular-nums;margin-top:1px}
+.v34-pm-kpi b.ok{color:#22C55E}
+.v34-pm-kpi b.warn{color:#F59E0B}
+.v34-pm-kpi b.bad{color:#EF4444}
+.v34-pm-list{display:flex;flex-direction:column;gap:3px;margin:4px 0}
+.v34-pm-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--text);padding:4px 6px;font-size:9px;cursor:pointer;text-align:left;border-radius:var(--radius);font-variant-numeric:tabular-nums}
+.v34-pm-row:hover,.v34-pm-row:focus-visible{border-color:#22C55E;background:#0e1f1c}
+.v34-pm-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v29-render-btn.clarity[aria-pressed="true"]{color:#070B12;background:#22C55E;font-weight:700}
 .legend{display:flex;gap:10px;flex-wrap:nowrap;align-items:center;font-size:9.5px;color:var(--dim);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.28)}
 .sw.dashed{border-style:dashed;background:transparent}
@@ -802,6 +836,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <div id="renderer-toggle-group" class="v29-render-group" role="group" aria-label="Viewport Renderer">
       <button type="button" id="btn-render-webgl" class="v29-render-btn" data-renderer-mode="webgl" aria-pressed="true" title="Three.js WebGL hardware-accelerated 3D viewport">WebGL</button>
       <button type="button" id="btn-render-canvas2d" class="v29-render-btn" data-renderer-mode="canvas2d" aria-pressed="false" title="Canvas2D orthographic fallback viewport">2D</button>
+      <button type="button" id="btn-clarity-4k" class="v29-render-btn clarity" aria-pressed="false" title="Toggle HiDPI 4K clarity scaling (up to 2.5x DPR)">4K Clarity</button>
     </div>
     <button id="xaeli-orb-btn" type="button" aria-expanded="false" aria-controls="xaeli-drawer" title="Open XAELI advisory intelligence and model panel">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -1398,7 +1433,9 @@ function normalizeTerm(val) {
 }
 
 function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = typeof getTargetPixelRatio === 'function'
+    ? getTargetPixelRatio()
+    : Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(window.innerWidth * dpr);
   canvas.height = Math.floor(window.innerHeight * dpr);
   canvas.style.width = window.innerWidth + 'px';
@@ -1517,6 +1554,9 @@ function evidenceEncodingFor(obj) {
 
 function setSceneStatus(status, message) {
   state.sceneStatus = status;
+  if (typeof rtkDispatchWorkspaceStatus === 'function') {
+    rtkDispatchWorkspaceStatus(status, message);
+  }
   const banner = document.getElementById('scene-state-banner');
   if (!banner) return;
   banner.className = status;
@@ -2627,6 +2667,7 @@ function distToSegment(px, py, a, b) {
 // ---------------------------------------------------------------------------
 const webglState = {
   mode: 'webgl',
+  clarity4k: false,
   ready: false,
   loading: false,
   failed: false,
@@ -2646,6 +2687,55 @@ const webglState = {
   lastSceneKey: ''
 };
 
+function getTargetPixelRatio() {
+  const raw = (typeof window !== 'undefined' && Number(window.devicePixelRatio)) || 1;
+  const maxDpr = webglState.clarity4k ? 2.5 : 2.0;
+  return Math.max(1, Math.min(raw, maxDpr));
+}
+
+function getZoomTier() {
+  const z = (typeof state !== 'undefined' && Number(state.zoom)) || 1;
+  return z < 0.78 ? 'MACRO' : (z < 1.38 ? 'MESO' : 'MICRO');
+}
+
+function classifySemanticEntityModel(ent) {
+  const txt = [
+    ent && ent.id,
+    ent && ent.kind,
+    ent && ent.label,
+    ent && ent.entity_type,
+    ent && ent.style && ent.style.role
+  ].filter(Boolean).join(' ').toLowerCase();
+  const hasWord = (words) => words.some((w) => {
+    if (w.includes(':')) return txt.includes(w);
+    return new RegExp(`(?:^|[^a-z0-9])${w}(?:[^a-z0-9]|$)`, 'i').test(txt);
+  });
+  if (hasWord(['gate', 'hold', 'quarantine', 'emet', 'latch', 'interlock', 'audit:finding', 'dispute', 'disputed'])) {
+    return 'gate';
+  }
+  if (hasWord(['equipment', 'pump', 'iron', 'telehandler', 'truck', 'rig', 'vac', 'tractor', 'trailer', 'jlg', 'kenworth', 'spm'])) {
+    return 'equipment';
+  }
+  if (hasWord(['employee', 'driver', 'labor', 'crew', 'hos', 'dot', 'cert', 'dq', 'overtime', 'payroll'])) {
+    return 'compliance';
+  }
+  if (hasWord(['ticket', 'invoice', 'billing', 'receivable', 'ap', 'ar', 'payment', 'credit', 'ledger', 'revenue', 'unbilled'])) {
+    return 'ledger';
+  }
+  return 'prism';
+}
+
+function toggleClarity4K() {
+  webglState.clarity4k = !webglState.clarity4k;
+  const dpr = getTargetPixelRatio();
+  if (webglState.ready && webglState.renderer) {
+    webglState.renderer.setPixelRatio(dpr);
+    webglState.renderer.setSize(window.innerWidth, window.innerHeight, false);
+  }
+  updateRendererToggleUI();
+  resize();
+}
+
 const v29Charts = {
   sankey: null,
   otBar: null,
@@ -2656,6 +2746,7 @@ const v29Charts = {
 function updateRendererToggleUI() {
   const wBtn = document.getElementById('btn-render-webgl');
   const cBtn = document.getElementById('btn-render-canvas2d');
+  const kBtn = document.getElementById('btn-clarity-4k');
   const activeWebGL = webglState.mode === 'webgl' && webglState.ready;
   if (wBtn) {
     wBtn.setAttribute('aria-pressed', activeWebGL ? 'true' : 'false');
@@ -2666,6 +2757,10 @@ function updateRendererToggleUI() {
   }
   if (cBtn) {
     cBtn.setAttribute('aria-pressed', activeWebGL ? 'false' : 'true');
+  }
+  if (kBtn) {
+    kBtn.setAttribute('aria-pressed', webglState.clarity4k ? 'true' : 'false');
+    kBtn.textContent = webglState.clarity4k ? '4K ON' : '4K Clarity';
   }
   if (webglCanvas) {
     webglCanvas.classList.toggle('active', activeWebGL);
@@ -2734,24 +2829,35 @@ async function initWebGLRenderer() {
       alpha: false,
       powerPreference: 'default'
     });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getTargetPixelRatio();
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.setClearColor(0x070b12, 1);
+    if (THREE.ACESFilmicToneMapping !== undefined) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+    }
+    if (THREE.SRGBColorSpace !== undefined) {
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+    }
     webglCanvas.style.width = window.innerWidth + 'px';
     webglCanvas.style.height = window.innerHeight + 'px';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070b12);
+    if (typeof THREE.FogExp2 === 'function') {
+      scene.fog = new THREE.FogExp2(0x070b12, 0.011);
+    }
 
     const camera = new THREE.OrthographicCamera(-12, 12, 8, -8, -120, 180);
-    const hemi = new THREE.HemisphereLight(0xcbd5e1, 0x070b12, 0.9);
+    // 3-point calibrated obsidian studio lighting (subtle hemisphere + key + cool rim)
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x070b12, 0.78);
     scene.add(hemi);
-    const keyLight = new THREE.DirectionalLight(0xf1f5f9, 1.15);
+    const keyLight = new THREE.DirectionalLight(0xf8fafc, 1.28);
     keyLight.position.set(16, 26, 18);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.62);
-    rimLight.position.set(-16, 12, -14);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimLight.position.set(-18, 13, -15);
     scene.add(rimLight);
 
     const rootGroup = new THREE.Group();
@@ -2761,19 +2867,74 @@ async function initWebGLRenderer() {
     rootGroup.add(gridGroup, entityGroup, filamentGroup);
     scene.add(rootGroup);
 
-    const grid = new THREE.GridHelper(34, 34, 0x334155, 0x132033);
-    grid.position.y = -2.35;
-    gridGroup.add(grid);
+    // Dual-layer precision coordinate floor grid with radial fade backdrop (zero neon blobs)
+    const fineGrid = new THREE.GridHelper(36, 36, 0x1e2c44, 0x0f1a2c);
+    fineGrid.position.y = -2.36;
+    if (fineGrid.material) {
+      fineGrid.material.transparent = true;
+      fineGrid.material.opacity = 0.58;
+    }
+    gridGroup.add(fineGrid);
+
+    const majorGrid = new THREE.GridHelper(36, 9, 0x334155, 0x1e2d44);
+    majorGrid.position.y = -2.34;
+    if (majorGrid.material) {
+      majorGrid.material.transparent = true;
+      majorGrid.material.opacity = 0.85;
+    }
+    gridGroup.add(majorGrid);
+
+    if (typeof THREE.CanvasTexture === 'function' && typeof THREE.PlaneGeometry === 'function') {
+      const fadeCanvas = document.createElement('canvas');
+      fadeCanvas.width = 256;
+      fadeCanvas.height = 256;
+      const fctx = fadeCanvas.getContext('2d');
+      if (fctx) {
+        const grad = fctx.createRadialGradient(128, 128, 22, 128, 128, 126);
+        grad.addColorStop(0.0, 'rgba(7,11,18,0.0)');
+        grad.addColorStop(0.68, 'rgba(7,11,18,0.42)');
+        grad.addColorStop(1.0, 'rgba(7,11,18,1.0)');
+        fctx.fillStyle = grad;
+        fctx.fillRect(0, 0, 256, 256);
+        const fadeTex = new THREE.CanvasTexture(fadeCanvas);
+        const fadePlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(46, 46),
+          new THREE.MeshBasicMaterial({ map: fadeTex, transparent: true, depthWrite: false })
+        );
+        fadePlane.rotation.x = -Math.PI / 2;
+        fadePlane.position.y = -2.32;
+        gridGroup.add(fadePlane);
+      }
+    }
 
     const borderPts = [
-      new THREE.Vector3(-17, -2.34, -17),
-      new THREE.Vector3(17, -2.34, -17),
-      new THREE.Vector3(17, -2.34, 17),
-      new THREE.Vector3(-17, -2.34, 17)
+      new THREE.Vector3(-18, -2.33, -18),
+      new THREE.Vector3(18, -2.33, -18),
+      new THREE.Vector3(18, -2.33, 18),
+      new THREE.Vector3(-18, -2.33, 18)
     ];
     const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
     const borderMat = new THREE.LineBasicMaterial({ color: 0x1f2d45, transparent: true, opacity: 0.9 });
     gridGroup.add(new THREE.LineLoop(borderGeo, borderMat));
+
+    // Faint architectural elevation horizon ticks along corner verticals
+    const tickMat = new THREE.LineBasicMaterial({ color: 0x263852, transparent: true, opacity: 0.45 });
+    const tickCoords = [[-18, -18], [18, -18], [18, 18], [-18, 18]];
+    for (const [cx, cz] of tickCoords) {
+      const colPts = [new THREE.Vector3(cx, -2.33, cz), new THREE.Vector3(cx, 5.2, cz)];
+      gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(colPts), tickMat));
+      for (const ty of [0, 2.5, 5.0]) {
+        const ix = cx < 0 ? 1 : -1;
+        const iz = cz < 0 ? 1 : -1;
+        const tPts = [
+          new THREE.Vector3(cx, ty, cz),
+          new THREE.Vector3(cx + ix * 0.7, ty, cz),
+          new THREE.Vector3(cx, ty, cz),
+          new THREE.Vector3(cx, ty, cz + iz * 0.7)
+        ];
+        gridGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(tPts), tickMat));
+      }
+    }
 
     webglCanvas.addEventListener('webglcontextlost', e => {
       e.preventDefault();
@@ -2849,6 +3010,261 @@ function webglSemanticHexFor(ent) {
   return 0x38bdf8;
 }
 
+function addSemanticPickable(group, pickList, mesh, ent) {
+  mesh.userData = { entityId: ent.id, obj: ent };
+  group.add(mesh);
+  if (pickList) pickList.push(mesh);
+  return mesh;
+}
+
+function addCrispBevelEdges(THREE, group, geo, colorHex, opacity) {
+  if (typeof THREE.EdgesGeometry !== 'function' || typeof THREE.LineSegments !== 'function') return;
+  const eGeo = new THREE.EdgesGeometry(geo);
+  const eMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+  group.add(new THREE.LineSegments(eGeo, eMat));
+}
+
+function buildPrismLODMesh(THREE, sx, sy, sz, accentHex, bodyColor, opacity, active, isSel, isHov, focusScale, ent, pickList) {
+  const grp = new THREE.Group();
+  grp.userData = { modelKind: 'prism', lodTier: 'MACRO' };
+  const bodyGeo = new THREE.BoxGeometry(sx, sy, sz);
+  const isChamber = String(ent.id || '').includes('chamber') || String(ent.id || '').includes('chassis');
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyColor,
+    emissive: accentHex,
+    emissiveIntensity: isSel ? 0.44 : isHov ? 0.32 : (active ? (isChamber ? 0.10 : 0.22) : 0.04),
+    roughness: isChamber ? 0.50 : 0.34,
+    metalness: isChamber ? 0.42 : 0.32,
+    transparent: opacity < 0.98,
+    opacity
+  });
+  addSemanticPickable(grp, pickList, new THREE.Mesh(bodyGeo, bodyMat), ent);
+
+  const capGeo = new THREE.BoxGeometry(Math.max(0.14, sx - 0.12), 0.05, Math.max(0.14, sz - 0.12));
+  const capMat = new THREE.MeshStandardMaterial({
+    color: accentHex,
+    emissive: accentHex,
+    emissiveIntensity: isSel ? 0.55 : isHov ? 0.38 : 0.20,
+    roughness: 0.26,
+    metalness: 0.46,
+    transparent: opacity < 0.98,
+    opacity: Math.min(1, opacity * 0.94)
+  });
+  const capMesh = new THREE.Mesh(capGeo, capMat);
+  capMesh.position.y = sy * 0.5 + 0.025;
+  grp.add(capMesh);
+
+  const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
+  const edgeOp = active ? (isSel ? 1.0 : isHov ? 0.95 : Math.max(0.32, 0.88 * focusScale)) : 0.14;
+  addCrispBevelEdges(THREE, grp, bodyGeo, edgeColor, edgeOp);
+  return grp;
+}
+
+function buildEquipmentModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, pickList) {
+  const grp = new THREE.Group();
+  grp.userData = { modelKind: 'equipment', lodTier: 'DETAIL' };
+  const s = Math.max(0.45, Math.min(sx, sz) * 0.85);
+  const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
+  const edgeOp = active ? (isSel ? 1.0 : Math.max(0.35, 0.85 * focusScale)) : 0.16;
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x162235, emissive: accentHex, emissiveIntensity: isSel ? 0.34 : 0.14,
+    roughness: 0.32, metalness: 0.72, transparent: opacity < 0.98, opacity
+  });
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b, roughness: 0.28, metalness: 0.84, transparent: opacity < 0.98, opacity
+  });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: accentHex, emissive: accentHex, emissiveIntensity: isSel ? 0.60 : 0.28,
+    roughness: 0.24, metalness: 0.45, transparent: opacity < 0.98, opacity: Math.min(1, opacity * 0.96)
+  });
+  // Chassis base
+  const chassisGeo = new THREE.BoxGeometry(s * 1.15, Math.max(0.16, sy * 0.30), s * 0.68);
+  const chassis = addSemanticPickable(grp, pickList, new THREE.Mesh(chassisGeo, frameMat), ent);
+  chassis.position.y = -sy * 0.18;
+  addCrispBevelEdges(THREE, grp, chassisGeo, edgeColor, edgeOp);
+  // Wheels / skids
+  const wheelGeo = new THREE.CylinderGeometry(s * 0.16, s * 0.16, s * 0.12, 12);
+  wheelGeo.rotateX(Math.PI / 2);
+  for (const wx of [-s * 0.38, s * 0.38]) {
+    for (const wz of [-s * 0.38, s * 0.38]) {
+      const wheel = new THREE.Mesh(wheelGeo, steelMat);
+      wheel.position.set(wx, -sy * 0.34, wz);
+      grp.add(wheel);
+    }
+  }
+  // Manifold cylinder stack
+  const cylGeo = new THREE.CylinderGeometry(s * 0.13, s * 0.15, Math.max(0.24, sy * 0.56), 14);
+  const cylA = addSemanticPickable(grp, pickList, new THREE.Mesh(cylGeo, steelMat), ent);
+  cylA.position.set(-s * 0.24, sy * 0.14, 0);
+  const cylB = new THREE.Mesh(cylGeo, steelMat);
+  cylB.position.set(-s * 0.02, sy * 0.14, 0);
+  grp.add(cylB);
+  // Angled boom arm
+  const boomGeo = new THREE.BoxGeometry(s * 0.88, s * 0.11, s * 0.13);
+  const boom = new THREE.Mesh(boomGeo, accentMat);
+  boom.position.set(s * 0.26, sy * 0.34, 0);
+  boom.rotation.z = 0.42;
+  grp.add(boom);
+  // Gauge cap
+  const gauge = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.11, s * 0.11, s * 0.07, 12), accentMat);
+  gauge.position.set(-s * 0.13, sy * 0.45, 0);
+  grp.add(gauge);
+  return grp;
+}
+
+function buildLedgerModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, pickList) {
+  const grp = new THREE.Group();
+  grp.userData = { modelKind: 'ledger', lodTier: 'DETAIL' };
+  const w = Math.max(0.42, sx * 0.86);
+  const d = Math.max(0.42, sz * 0.86);
+  const slabH = Math.max(0.09, sy * 0.22);
+  const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
+  const edgeOp = active ? (isSel ? 1.0 : Math.max(0.35, 0.86 * focusScale)) : 0.15;
+  const slabMat = new THREE.MeshStandardMaterial({
+    color: 0x111a2b, emissive: accentHex, emissiveIntensity: isSel ? 0.28 : 0.11,
+    roughness: 0.38, metalness: 0.28, transparent: opacity < 0.98, opacity
+  });
+  const sealMat = new THREE.MeshStandardMaterial({
+    color: accentHex, emissive: accentHex, emissiveIntensity: isSel ? 0.62 : 0.32,
+    roughness: 0.24, metalness: 0.44, transparent: opacity < 0.98, opacity: Math.min(1, opacity * 0.98)
+  });
+  for (let i = 0; i < 3; i++) {
+    const scale = 1 - i * 0.05;
+    const sGeo = new THREE.BoxGeometry(w * scale, slabH, d * scale);
+    const slab = addSemanticPickable(grp, pickList, new THREE.Mesh(sGeo, slabMat), ent);
+    slab.position.y = -sy * 0.28 + i * (slabH + 0.06);
+    addCrispBevelEdges(THREE, grp, sGeo, edgeColor, edgeOp);
+    if (i === 2) {
+      const hdrGeo = new THREE.BoxGeometry(w * scale * 0.94, 0.05, d * 0.18);
+      const hdr = new THREE.Mesh(hdrGeo, sealMat);
+      hdr.position.set(0, slab.position.y + slabH * 0.5 + 0.03, -d * scale * 0.32);
+      grp.add(hdr);
+    }
+  }
+  const sealGeo = new THREE.BoxGeometry(w * 0.14, sy * 0.64, d * 0.14);
+  const seal = new THREE.Mesh(sealGeo, sealMat);
+  seal.position.set(w * 0.38, 0.02, d * 0.38);
+  grp.add(seal);
+  return grp;
+}
+
+function buildComplianceModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, pickList) {
+  const grp = new THREE.Group();
+  grp.userData = { modelKind: 'compliance', lodTier: 'DETAIL' };
+  const r = Math.max(0.30, Math.min(sx, sz) * 0.46);
+  const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
+  const edgeOp = active ? (isSel ? 1.0 : Math.max(0.36, 0.88 * focusScale)) : 0.16;
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0x101928, emissive: accentHex, emissiveIntensity: isSel ? 0.26 : 0.10,
+    roughness: 0.40, metalness: 0.52, transparent: opacity < 0.98, opacity
+  });
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: accentHex, emissive: accentHex, emissiveIntensity: isSel ? 0.72 : 0.40,
+    roughness: 0.20, metalness: 0.40, transparent: opacity < 0.98, opacity: Math.min(1, opacity * 0.98)
+  });
+  // Hexagonal compliance pedestal
+  const pedGeo = new THREE.CylinderGeometry(r * 0.92, r, Math.max(0.18, sy * 0.32), 6);
+  const ped = addSemanticPickable(grp, pickList, new THREE.Mesh(pedGeo, baseMat), ent);
+  ped.position.y = -sy * 0.22;
+  addCrispBevelEdges(THREE, grp, pedGeo, edgeColor, edgeOp);
+  // Upright shield / badge monolith
+  const shieldGeo = new THREE.BoxGeometry(r * 0.95, Math.max(0.38, sy * 0.72), r * 0.24);
+  const shield = addSemanticPickable(grp, pickList, new THREE.Mesh(shieldGeo, baseMat), ent);
+  shield.position.y = sy * 0.22;
+  addCrispBevelEdges(THREE, grp, shieldGeo, edgeColor, edgeOp);
+  // Shield crest
+  if (typeof THREE.OctahedronGeometry === 'function') {
+    const crest = new THREE.Mesh(new THREE.OctahedronGeometry(r * 0.22, 0), ringMat);
+    crest.position.set(0, sy * 0.58, 0);
+    grp.add(crest);
+  }
+  // Glowing status ring around pedestal
+  const ringGeo = new THREE.TorusGeometry(r * 1.06, Math.max(0.025, r * 0.06), 8, 24);
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = -sy * 0.08;
+  grp.add(ring);
+  return grp;
+}
+
+function buildGateArchModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, pickList) {
+  const grp = new THREE.Group();
+  grp.userData = { modelKind: 'gate', lodTier: 'DETAIL' };
+  const r = Math.max(0.34, Math.min(sx, sz) * 0.50);
+  const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
+  const edgeOp = active ? (isSel ? 1.0 : Math.max(0.40, 0.92 * focusScale)) : 0.16;
+  const vaultMat = new THREE.MeshStandardMaterial({
+    color: 0x0f1726, emissive: accentHex, emissiveIntensity: isSel ? 0.34 : 0.16,
+    roughness: 0.36, metalness: 0.68, transparent: opacity < 0.98, opacity
+  });
+  const barMat = new THREE.MeshStandardMaterial({
+    color: accentHex, emissive: accentHex, emissiveIntensity: isSel ? 0.66 : 0.34,
+    roughness: 0.22, metalness: 0.50, transparent: opacity < 0.98, opacity: Math.min(1, opacity * 0.96)
+  });
+  // Octagonal containment base ring
+  const baseGeo = new THREE.CylinderGeometry(r * 1.05, r * 1.12, Math.max(0.10, sy * 0.18), 8);
+  const base = addSemanticPickable(grp, pickList, new THREE.Mesh(baseGeo, vaultMat), ent);
+  base.position.y = -sy * 0.30;
+  addCrispBevelEdges(THREE, grp, baseGeo, edgeColor, edgeOp);
+  // Twin vault arch pillars & overhead beam
+  const pilGeo = new THREE.BoxGeometry(r * 0.28, Math.max(0.42, sy * 0.86), r * 0.34);
+  const pL = addSemanticPickable(grp, pickList, new THREE.Mesh(pilGeo, vaultMat), ent);
+  pL.position.set(-r * 0.66, sy * 0.12, 0);
+  const pR = addSemanticPickable(grp, pickList, new THREE.Mesh(pilGeo, vaultMat), ent);
+  pR.position.set(r * 0.66, sy * 0.12, 0);
+  addCrispBevelEdges(THREE, grp, pilGeo, edgeColor, edgeOp);
+  const topGeo = new THREE.BoxGeometry(r * 1.72, Math.max(0.14, sy * 0.22), r * 0.42);
+  const topBeam = new THREE.Mesh(topGeo, vaultMat);
+  topBeam.position.set(0, sy * 0.52, 0);
+  grp.add(topBeam);
+  addCrispBevelEdges(THREE, grp, topGeo, edgeColor, edgeOp);
+  // Interlocking containment bars
+  for (const bx of [-r * 0.28, 0, r * 0.28]) {
+    const bMesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.045, r * 0.045, Math.max(0.36, sy * 0.72), 8), barMat);
+    bMesh.position.set(bx, sy * 0.12, 0);
+    grp.add(bMesh);
+  }
+  const sealRing = new THREE.Mesh(new THREE.TorusGeometry(r * 0.74, Math.max(0.025, r * 0.055), 8, 8), barMat);
+  sealRing.rotation.x = Math.PI / 2;
+  sealRing.position.y = sy * 0.06;
+  grp.add(sealRing);
+  return grp;
+}
+
+function buildSemanticLODAssembly(THREE, modelKind, sx, sy, sz, accentHex, bodyColor, opacity, active, isSel, isHov, focusScale, ent, zoomTier, pickList) {
+  const isMacro = zoomTier === 'MACRO';
+  const macroPick = (active && isMacro) ? pickList : null;
+  const detailPick = (active && !isMacro) ? pickList : null;
+  const macroNode = buildPrismLODMesh(THREE, sx, sy, sz, accentHex, bodyColor, opacity, active, isSel, isHov, focusScale, ent, macroPick);
+  let detailNode = macroNode;
+  if (modelKind === 'equipment') {
+    detailNode = buildEquipmentModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
+  } else if (modelKind === 'ledger') {
+    detailNode = buildLedgerModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
+  } else if (modelKind === 'compliance') {
+    detailNode = buildComplianceModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
+  } else if (modelKind === 'gate') {
+    detailNode = buildGateArchModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
+  } else if (active && !isMacro) {
+    // Generic prism remains pickable at MESO/MICRO too
+    for (const ch of macroNode.children) {
+      if (ch && ch.userData && ch.userData.entityId) pickList.push(ch);
+    }
+  }
+  if (typeof THREE.LOD === 'function' && detailNode !== macroNode) {
+    const lod = new THREE.LOD();
+    lod.userData = { modelKind, zoomTier, entityId: ent.id };
+    lod.addLevel(detailNode, 0);
+    lod.addLevel(macroNode, 60);
+    // Sync orthographic zoom tier explicitly (OrthographicCamera uses fixed orbit distance)
+    detailNode.visible = !isMacro;
+    macroNode.visible = isMacro;
+    return lod;
+  }
+  macroNode.userData = { modelKind, zoomTier, entityId: ent.id };
+  return macroNode;
+}
+
 function syncWebGLScene(entityCenters, effectiveChain) {
   if (!webglState.ready || !state.scene) return;
   const THREE = webglState.THREE;
@@ -2860,6 +3276,7 @@ function syncWebGLScene(entityCenters, effectiveChain) {
   const hasFocusChain = effectiveChain && effectiveChain.size > 0;
   const quarantineFocus = state.teardownStage === 'HOLD_QUARANTINE';
   const ghostMode = state.obsidianMode === '3.75D' || state.obsidianMode === '4D';
+  const zoomTier = getZoomTier();
 
   for (const ent of (state.scene.entities || [])) {
     const active = state.activeLayers.has(ent.layer);
@@ -2877,67 +3294,32 @@ function syncWebGLScene(entityCenters, effectiveChain) {
     const baseOpacity = ent.style && ent.style.wireframe ? 0.24 : Math.max(0.25, Math.min(1.0, Number(ent.style && ent.style.opacity) || 0.92));
     const opacity = active ? baseOpacity * focusScale : 0.08;
 
-    const group = new THREE.Group();
-    group.position.set(center[0], center[1], center[2]);
-
-    const bodyGeo = new THREE.BoxGeometry(sx, sy, sz);
     const isChamber = String(ent.id || '').includes('chamber') || String(ent.id || '').includes('chassis');
     const bodyColor = isChamber ? 0x0d131f : 0x121b2b;
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: bodyColor,
-      emissive: accentHex,
-      emissiveIntensity: isSel ? 0.42 : isHov ? 0.30 : (active ? (isChamber ? 0.10 : 0.22) : 0.04),
-      roughness: isChamber ? 0.52 : 0.36,
-      metalness: isChamber ? 0.38 : 0.28,
-      transparent: opacity < 0.98,
-      opacity
-    });
-    const mesh = new THREE.Mesh(bodyGeo, bodyMat);
-    mesh.userData = { entityId: ent.id, obj: ent };
-    group.add(mesh);
-    if (active) webglState.pickables.push(mesh);
+    const modelKind = isChamber ? 'prism' : classifySemanticEntityModel(ent);
 
-    // Chamfered architectural cap plate for crisp light catch
-    const capGeo = new THREE.BoxGeometry(Math.max(0.14, sx - 0.12), 0.05, Math.max(0.14, sz - 0.12));
-    const capMat = new THREE.MeshStandardMaterial({
-      color: accentHex,
-      emissive: accentHex,
-      emissiveIntensity: isSel ? 0.55 : isHov ? 0.38 : 0.18,
-      roughness: 0.28,
-      metalness: 0.42,
-      transparent: opacity < 0.98,
-      opacity: Math.min(1, opacity * 0.92)
-    });
-    const capMesh = new THREE.Mesh(capGeo, capMat);
-    capMesh.position.y = sy * 0.5 + 0.025;
-    group.add(capMesh);
-
-    const edgesGeo = new THREE.EdgesGeometry(bodyGeo);
-    const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
-    const edgeMat = new THREE.LineBasicMaterial({
-      color: edgeColor,
-      transparent: true,
-      opacity: active ? (isSel ? 1.0 : isHov ? 0.95 : Math.max(0.32, 0.85 * focusScale)) : 0.14
-    });
-    group.add(new THREE.LineSegments(edgesGeo, edgeMat));
+    const group = new THREE.Group();
+    group.position.set(center[0], center[1], center[2]);
+    const lodObj = buildSemanticLODAssembly(
+      THREE, modelKind, sx, sy, sz, accentHex, bodyColor, opacity,
+      active, isSel, isHov, focusScale, ent, zoomTier, webglState.pickables
+    );
+    group.add(lodObj);
 
     if (ghostMode && active && (isChamber || isHoldQuarantineEntity(ent) || isSel)) {
       const ghostGeo = new THREE.BoxGeometry(sx + 0.22, sy + 0.18, sz + 0.22);
       const ghostMat = new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x38bdf8,
-        emissiveIntensity: 0.22,
+        emissiveIntensity: 0.24,
         roughness: 0.18,
         metalness: 0.1,
         transparent: true,
         opacity: isSel ? 0.20 : 0.10,
         depthWrite: false
       });
-      const ghostMesh = new THREE.Mesh(ghostGeo, ghostMat);
-      group.add(ghostMesh);
-      const gEdgeGeo = new THREE.EdgesGeometry(ghostGeo);
-      const gEdgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
-      group.add(new THREE.LineSegments(gEdgeGeo, gEdgeMat));
+      group.add(new THREE.Mesh(ghostGeo, ghostMat));
+      addCrispBevelEdges(THREE, group, ghostGeo, 0x38bdf8, 0.45);
     }
 
     webglState.entityGroup.add(group);
@@ -4082,6 +4464,9 @@ function setObsidianViewMode(mode) {
   if (next !== '4D' && state.obsidianPlaying) {
     stopObsidianPlayback();
   }
+  if (typeof rtkDispatchTimeline === 'function') {
+    rtkDispatchTimeline('setViewMode', { viewMode: next });
+  }
   updateObsidianControls();
   state.dirty = true;
   scheduleRender();
@@ -4094,6 +4479,9 @@ function stopObsidianPlayback() {
   }
   state.obsidianPlaying = false;
   state.obsidianAnchorCamera = null;
+  if (typeof rtkDispatchTimeline === 'function') {
+    rtkDispatchTimeline('setPlaying', { playing: false });
+  }
   updateObsidianControls();
 }
 
@@ -4110,6 +4498,9 @@ function applyObsidianStep(stepIdx) {
     state.target = [...state.obsidianAnchorCamera.target];
     state.panX = state.obsidianAnchorCamera.panX;
     state.panY = state.obsidianAnchorCamera.panY;
+  }
+  if (typeof rtkDispatchTimeline === 'function') {
+    rtkDispatchTimeline('setStageIndex', { stageIndex: clamped, cameraAnchored: true });
   }
   const rangeEl = document.getElementById('replay-range');
   if (rangeEl && !rangeEl.disabled) rangeEl.value = String(clamped);
@@ -4142,6 +4533,10 @@ function startObsidianPlayback() {
   };
   state.obsidianMode = '4D';
   state.obsidianPlaying = true;
+  if (typeof rtkDispatchTimeline === 'function') {
+    rtkDispatchTimeline('setViewMode', { viewMode: '4D' });
+    rtkDispatchTimeline('setPlaying', { playing: true });
+  }
   // Rewind selected item (or scene) to t0 (1.intake) with camera anchored (no skydive).
   applyObsidianStep(0);
   if (prefersReducedMotion() || document.hidden) {
@@ -4369,6 +4764,9 @@ function selectById(selectionId, focusCamera) {
   }
 
   state.selectedId = obj.id;
+  if (typeof rtkDispatchSelectFinding === 'function') {
+    rtkDispatchSelectFinding(obj.id);
+  }
   const sEntry = state.searchEntryById.get(obj.id);
   const chain = new Set([obj.id]);
   if (sEntry && Array.isArray(sEntry.related_selection_ids)) {
@@ -4971,6 +5369,12 @@ function openOwnerFlowInspector() {
   // V30 Operation Golden Catch: Customer First-Look Executive Leakage & Value Discovery card
   renderLeakageDiscoveryCard(hub, state.dataset || 'mesa_october');
 
+  // V32 Operation Clarity Engine: 5-Model Explain This Drawer + Live RTK Action Trace
+  renderExplainWorkbenchCard(hub, state.dataset || 'mesa_october');
+
+  // V34 Operation Process Prism: OCEL 2.0 Object-Centric Process Mining Card
+  renderProcessMiningCard(hub, state.dataset || 'mesa_october');
+
   const kpiGrid = el('div', null, 'v27-hub-grid');
   const kpiSpecs = [
     ['compliance', `Employee Compliance`, `V:${hubData.verifiedCount} H:${hubData.holdCount} U:${hubData.unknownCount}`],
@@ -5275,6 +5679,792 @@ function renderLeakageDiscoveryCard(parent, dataset) {
     })
     .catch(() => {
       // Fail-safe: keep deterministic scene-derived CANDIDATE_EXPOSURE summary displayed.
+    });
+}
+
+// ---------------------------------------------------------------------------
+// V32: Redux Toolkit Deterministic Store + "Explain This" Drawer (Safe DOM)
+// ---------------------------------------------------------------------------
+const RTK_ACTION_LOG_LIMIT = 30;
+let v32ExplainAbort = null;
+let v32ExplainSeq = 0;
+let v32ExplainTab = 'proof';
+let v32ExplainCardEl = null;
+
+function createDispaterRtkStore(rtkGlobal) {
+  const rtk = rtkGlobal || (typeof window !== 'undefined' ? window.RTK : null);
+  const clampStage = (v) => Math.max(0, Math.min(3, Number(v) || 0));
+  const pushLog = (arr, entry) => {
+    const next = Array.isArray(arr) ? arr.slice() : [];
+    next.push(entry);
+    return next.length > RTK_ACTION_LOG_LIMIT ? next.slice(next.length - RTK_ACTION_LOG_LIMIT) : next;
+  };
+  const summarizeAction = (action) => {
+    const t = String((action && action.type) || 'unknown');
+    const p = action && action.payload;
+    let detail = '';
+    if (typeof p === 'string') detail = p.slice(0, 48);
+    else if (p && typeof p === 'object') {
+      if (p.viewMode) detail = String(p.viewMode);
+      else if (p.stageIndex !== undefined) detail = `t${clampStage(p.stageIndex)}`;
+      else if (p.playing !== undefined) detail = p.playing ? 'PLAY' : 'PAUSE';
+      else if (p.dataset) detail = String(p.dataset).slice(0, 32);
+      else if (p.findingId) detail = String(p.findingId).slice(0, 40);
+      else if (p.sliceId) detail = String(p.sliceId).slice(0, 40);
+      else if (p.error) detail = String(p.error).slice(0, 36);
+    }
+    return { type: t, detail, ts: Date.now() };
+  };
+
+  if (rtk && typeof rtk.createSlice === 'function' && typeof rtk.configureStore === 'function') {
+    const timelineSlice = rtk.createSlice({
+      name: 'timeline',
+      initialState: {
+        viewMode: '3D',
+        stageIndex: 3,
+        playing: false,
+        cameraAnchored: true,
+        actionLog: []
+      },
+      reducers: {
+        setViewMode(s, action) {
+          const next = String(action.payload || '3D');
+          s.viewMode = (next === '3D' || next === '3.75D' || next === '4D') ? next : '3D';
+          s.cameraAnchored = true;
+        },
+        setStageIndex(s, action) {
+          const raw = (action.payload && typeof action.payload === 'object')
+            ? action.payload.stageIndex
+            : action.payload;
+          s.stageIndex = clampStage(raw);
+          s.cameraAnchored = true;
+        },
+        setPlaying(s, action) {
+          const raw = (action.payload && typeof action.payload === 'object')
+            ? action.payload.playing
+            : action.payload;
+          s.playing = Boolean(raw);
+          s.cameraAnchored = true;
+        },
+        recordAction(s, action) {
+          s.actionLog = pushLog(s.actionLog, action.payload);
+        }
+      }
+    });
+
+    const explainSlice = rtk.createSlice({
+      name: 'explain',
+      initialState: {
+        selectedFindingId: null,
+        activeSliceFilter: 'all',
+        workbenchPayload: null
+      },
+      reducers: {
+        selectFinding(s, action) {
+          s.selectedFindingId = action.payload ? String(action.payload) : null;
+        },
+        setSliceFilter(s, action) {
+          s.activeSliceFilter = action.payload ? String(action.payload) : 'all';
+        },
+        setWorkbenchPayload(s, action) {
+          s.workbenchPayload = action.payload || null;
+        },
+        resetExplain(s) {
+          s.selectedFindingId = null;
+          s.activeSliceFilter = 'all';
+          s.workbenchPayload = null;
+        }
+      }
+    });
+
+    const workspaceSlice = rtk.createSlice({
+      name: 'workspace',
+      initialState: {
+        dataset: 'mesa_october',
+        loading: false,
+        error: null
+      },
+      reducers: {
+        switchDataset(s, action) {
+          s.dataset = String(action.payload || 'mesa_october');
+          s.loading = true;
+          s.error = null;
+        },
+        setLoading(s, action) {
+          s.loading = Boolean(action.payload);
+        },
+        setError(s, action) {
+          s.loading = false;
+          s.error = action.payload ? String(action.payload) : null;
+        },
+        resetWorkspace(s, action) {
+          s.dataset = String(action.payload || 'mesa_october');
+          s.loading = false;
+          s.error = null;
+        }
+      }
+    });
+
+    const actionLogMiddleware = (storeApi) => (next) => (action) => {
+      const result = next(action);
+      if (action && typeof action.type === 'string' && action.type !== 'timeline/recordAction') {
+        storeApi.dispatch(timelineSlice.actions.recordAction(summarizeAction(action)));
+      }
+      return result;
+    };
+
+    const store = rtk.configureStore({
+      reducer: {
+        timeline: timelineSlice.reducer,
+        explain: explainSlice.reducer,
+        workspace: workspaceSlice.reducer
+      },
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware({ serializableCheck: false }).concat(actionLogMiddleware)
+    });
+
+    return {
+      engine: 'RTK_1_9_7',
+      store,
+      actions: {
+        timeline: timelineSlice.actions,
+        explain: explainSlice.actions,
+        workspace: workspaceSlice.actions
+      }
+    };
+  }
+
+  // Fail-safe fallback store if /vendor/redux-toolkit.umd.min.js is unavailable
+  const fallbackState = {
+    timeline: { viewMode: '3D', stageIndex: 3, playing: false, cameraAnchored: true, actionLog: [] },
+    explain: { selectedFindingId: null, activeSliceFilter: 'all', workbenchPayload: null },
+    workspace: { dataset: 'mesa_october', loading: false, error: null }
+  };
+  const listeners = new Set();
+  const dispatch = (action) => {
+    if (!action || typeof action.type !== 'string') return action;
+    switch (action.type) {
+      case 'timeline/setViewMode':
+        fallbackState.timeline.viewMode = (action.payload === '3D' || action.payload === '3.75D' || action.payload === '4D') ? action.payload : '3D';
+        fallbackState.timeline.cameraAnchored = true;
+        break;
+      case 'timeline/setStageIndex':
+        fallbackState.timeline.stageIndex = clampStage((action.payload && action.payload.stageIndex !== undefined) ? action.payload.stageIndex : action.payload);
+        fallbackState.timeline.cameraAnchored = true;
+        break;
+      case 'timeline/setPlaying':
+        fallbackState.timeline.playing = Boolean((action.payload && action.payload.playing !== undefined) ? action.payload.playing : action.payload);
+        fallbackState.timeline.cameraAnchored = true;
+        break;
+      case 'explain/selectFinding':
+        fallbackState.explain.selectedFindingId = action.payload ? String(action.payload) : null;
+        break;
+      case 'explain/setSliceFilter':
+        fallbackState.explain.activeSliceFilter = action.payload ? String(action.payload) : 'all';
+        break;
+      case 'explain/setWorkbenchPayload':
+        fallbackState.explain.workbenchPayload = action.payload || null;
+        break;
+      case 'explain/resetExplain':
+        fallbackState.explain.selectedFindingId = null;
+        fallbackState.explain.activeSliceFilter = 'all';
+        fallbackState.explain.workbenchPayload = null;
+        break;
+      case 'workspace/switchDataset':
+        fallbackState.workspace.dataset = String(action.payload || 'mesa_october');
+        fallbackState.workspace.loading = true;
+        fallbackState.workspace.error = null;
+        break;
+      case 'workspace/setLoading':
+        fallbackState.workspace.loading = Boolean(action.payload);
+        break;
+      case 'workspace/setError':
+        fallbackState.workspace.loading = false;
+        fallbackState.workspace.error = action.payload ? String(action.payload) : null;
+        break;
+      case 'workspace/resetWorkspace':
+        fallbackState.workspace.dataset = String(action.payload || 'mesa_october');
+        fallbackState.workspace.loading = false;
+        fallbackState.workspace.error = null;
+        break;
+      default:
+        break;
+    }
+    if (action.type !== 'timeline/recordAction') {
+      fallbackState.timeline.actionLog = pushLog(fallbackState.timeline.actionLog, summarizeAction(action));
+    }
+    for (const fn of listeners) {
+      try { fn(); } catch (_) {}
+    }
+    return action;
+  };
+  return {
+    engine: 'FALLBACK_STORE',
+    store: {
+      getState: () => fallbackState,
+      dispatch,
+      subscribe: (fn) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      }
+    },
+    actions: {
+      timeline: {
+        setViewMode: (p) => ({ type: 'timeline/setViewMode', payload: p }),
+        setStageIndex: (p) => ({ type: 'timeline/setStageIndex', payload: p }),
+        setPlaying: (p) => ({ type: 'timeline/setPlaying', payload: p })
+      },
+      explain: {
+        selectFinding: (p) => ({ type: 'explain/selectFinding', payload: p }),
+        setSliceFilter: (p) => ({ type: 'explain/setSliceFilter', payload: p }),
+        setWorkbenchPayload: (p) => ({ type: 'explain/setWorkbenchPayload', payload: p }),
+        resetExplain: () => ({ type: 'explain/resetExplain' })
+      },
+      workspace: {
+        switchDataset: (p) => ({ type: 'workspace/switchDataset', payload: p }),
+        setLoading: (p) => ({ type: 'workspace/setLoading', payload: p }),
+        setError: (p) => ({ type: 'workspace/setError', payload: p }),
+        resetWorkspace: (p) => ({ type: 'workspace/resetWorkspace', payload: p })
+      }
+    }
+  };
+}
+
+const dispaterRtk = createDispaterRtkStore(typeof window !== 'undefined' ? window.RTK : null);
+
+function rtkDispatchTimeline(kind, payload) {
+  try {
+    if (kind === 'setViewMode') dispaterRtk.store.dispatch(dispaterRtk.actions.timeline.setViewMode(payload.viewMode));
+    else if (kind === 'setStageIndex') dispaterRtk.store.dispatch(dispaterRtk.actions.timeline.setStageIndex(payload));
+    else if (kind === 'setPlaying') dispaterRtk.store.dispatch(dispaterRtk.actions.timeline.setPlaying(payload));
+    refreshV32TraceOnly();
+  } catch (_) {}
+}
+
+function rtkDispatchSelectFinding(id) {
+  try {
+    dispaterRtk.store.dispatch(dispaterRtk.actions.explain.selectFinding(id));
+    if (v32ExplainCardEl && v32ExplainCardEl.isConnected) {
+      paintExplainWorkbenchCard(v32ExplainCardEl, dispaterRtk.store.getState().explain.workbenchPayload || computeExplainFallbackFromScene(state.scene), dispaterRtk.store.getState().explain.workbenchPayload ? 'READONLY_API' : 'SCENE_DERIVED');
+    }
+  } catch (_) {}
+}
+
+function rtkDispatchWorkspaceSwitch(dataset) {
+  try {
+    dispaterRtk.store.dispatch(dispaterRtk.actions.workspace.switchDataset(dataset));
+    dispaterRtk.store.dispatch(dispaterRtk.actions.explain.resetExplain());
+    refreshV32TraceOnly();
+  } catch (_) {}
+}
+
+function rtkDispatchWorkspaceStatus(status, message) {
+  try {
+    if (status === 'loading') dispaterRtk.store.dispatch(dispaterRtk.actions.workspace.setLoading(true));
+    else if (status === 'ready' || status === 'empty') dispaterRtk.store.dispatch(dispaterRtk.actions.workspace.setLoading(false));
+    else if (status === 'error') dispaterRtk.store.dispatch(dispaterRtk.actions.workspace.setError(message || 'error'));
+    refreshV32TraceOnly();
+  } catch (_) {}
+}
+
+function refreshV32TraceOnly() {
+  const host = document.getElementById('v32-rtk-trace-list');
+  if (!host) return;
+  host.replaceChildren();
+  const log = (dispaterRtk.store.getState().timeline.actionLog || []).slice(-10).reverse();
+  if (!log.length) {
+    host.append(el('div', 'No Redux actions dispatched yet.', 'prov-row'));
+    return;
+  }
+  for (const item of log) {
+    const row = el('div', null, 'v32-trace-row');
+    row.append(el('span', String(item.type || 'action')));
+    row.append(el('span', String(item.detail || '')));
+    host.append(row);
+  }
+}
+
+function computeExplainFallbackFromScene(scene) {
+  const ents = (scene && Array.isArray(scene.entities)) ? scene.entities : [];
+  const findings = [];
+  for (const ent of ents) {
+    if (!ent || typeof ent !== 'object') continue;
+    const eid = String(ent.id || '');
+    if (!eid.startsWith('audit:finding:')) continue;
+    const insp = (ent.inspector && typeof ent.inspector === 'object') ? ent.inspector : {};
+    const code = String(insp.code || ent.code || 'CANDIDATE_ANOMALY').toUpperCase();
+    const fid = eid.slice('audit:finding:'.length);
+    const amt = String(insp.exposure_usd || ent.exposure_usd || '0.00');
+    const stage = String(ent.layer || 'audit');
+    findings.push({
+      finding_id: fid,
+      select_id: eid,
+      rule_id: `RULE:${code}`,
+      stage,
+      severity: 'ADVISORY',
+      candidate_exposure_usd: amt,
+      summary: `Why HOLD? ${insp.subject || fid} flagged by ${code} ($${amt} candidate).`,
+      root: {
+        statement: `HOLD: ${insp.subject || fid} ($${amt} CANDIDATE_EXPOSURE; recovery $0.00)`,
+        children: [{
+          statement: `Rule RULE:${code} matched observed evidence`,
+          children: [{ statement: `Source: ${(scene && scene.source_filename) || 'local_scene'} · stage:${stage}`, children: [] }]
+        }]
+      }
+    });
+  }
+  return {
+    schema: 'valexii.surface.explain_workbench.v1',
+    dataset: state.dataset || 'mesa_october',
+    status: 'ADVISORY_ONLY',
+    hold_state: findings.length ? 'HOLD' : 'CLEAN_NO_CANDIDATE_HOLD',
+    confirmed_recovery_usd: '0.00',
+    models: {
+      souffle_proof_trees: findings,
+      prov_dm_lineage: {
+        chains: findings.map((f) => ({
+          finding_id: f.finding_id,
+          entity_source: (scene && scene.source_filename) || 'local_scene',
+          activity: f.rule_id,
+          agent: 'agent:dispater_audit_engine',
+          source_sha256: String((scene && scene.scene_sha256) || 'unknown')
+        }))
+      },
+      bupar_process_map: {
+        stages: ['intake', 'audit', 'gate', 'surface'].map((s) => ({ stage: s, node_count: 0, hold_count: findings.filter((f) => f.stage === s).length })),
+        bottlenecks: findings.length ? [{ path: 'intake -> audit', status: 'STALLED_HOLD', reason: `${findings.length} HOLD finding(s) awaiting human review` }] : []
+      },
+      zeno_cohort_slices: { by_hold_reason: [], by_entity_type: [], by_severity: [] },
+      vega_lite_spec: { schema_version: 'v5', external_schema_url: null, data: { values: [] } }
+    }
+  };
+}
+
+function paintExplainWorkbenchCard(card, payload, originTag) {
+  card.replaceChildren();
+  const safe = payload || computeExplainFallbackFromScene(state.scene);
+  const models = safe.models || {};
+  const trees = Array.isArray(models.souffle_proof_trees) ? models.souffle_proof_trees : [];
+  const provChains = (models.prov_dm_lineage && Array.isArray(models.prov_dm_lineage.chains)) ? models.prov_dm_lineage.chains : [];
+  const procMap = models.bupar_process_map || {};
+  const zeno = models.zeno_cohort_slices || {};
+  const holdSlices = Array.isArray(zeno.by_hold_reason) ? zeno.by_hold_reason : [];
+  const rtkState = dispaterRtk.store.getState();
+  const activeSlice = rtkState.explain.activeSliceFilter || 'all';
+  const selId = rtkState.explain.selectedFindingId || state.selectedId || null;
+
+  const head = el('div', null, 'v32-explain-head');
+  head.append(el('span', 'Explain This · 5-Model Clarity Drawer', 'v32-explain-title'));
+  head.append(el('span', `${dispaterRtk.engine} · ADVISORY_ONLY`, 'sr-pill hold'));
+  card.append(head);
+
+  // Zeno Cohort Slice pills (flat matte-obsidian buttons)
+  const sliceRow = el('div', null, 'v32-slice-row');
+  sliceRow.setAttribute('role', 'group');
+  sliceRow.setAttribute('aria-label', 'Zeno Cohort Slices');
+  const allBtn = el('button', `All (${trees.length})`, 'v32-slice-btn');
+  allBtn.type = 'button';
+  allBtn.setAttribute('aria-pressed', activeSlice === 'all' ? 'true' : 'false');
+  allBtn.addEventListener('click', () => {
+    dispaterRtk.store.dispatch(dispaterRtk.actions.explain.setSliceFilter('all'));
+    paintExplainWorkbenchCard(card, safe, originTag);
+  });
+  sliceRow.append(allBtn);
+  for (const sl of holdSlices.slice(0, 6)) {
+    const sb = el('button', `${sl.key} (${sl.count}) $${sl.candidate_exposure_usd}`, 'v32-slice-btn');
+    sb.type = 'button';
+    sb.setAttribute('aria-pressed', activeSlice === sl.slice_id ? 'true' : 'false');
+    sb.addEventListener('click', () => {
+      dispaterRtk.store.dispatch(dispaterRtk.actions.explain.setSliceFilter(sl.slice_id));
+      paintExplainWorkbenchCard(card, safe, originTag);
+    });
+    sliceRow.append(sb);
+  }
+  card.append(sliceRow);
+
+  // Drawer section tabs
+  const tabs = el('div', null, 'v32-explain-tabs');
+  for (const [key, label] of [
+    ['proof', 'Proof Tree'],
+    ['prov', 'PROV Lineage'],
+    ['process', 'Process Map'],
+    ['trace', 'RTK Trace']
+  ]) {
+    const tb = el('button', label, 'v32-explain-tab');
+    tb.type = 'button';
+    tb.setAttribute('aria-pressed', v32ExplainTab === key ? 'true' : 'false');
+    tb.addEventListener('click', () => {
+      v32ExplainTab = key;
+      paintExplainWorkbenchCard(card, safe, originTag);
+    });
+    tabs.append(tb);
+  }
+  card.append(tabs);
+
+  // Filter findings by Zeno slice or selectedFindingId
+  let activeTrees = trees;
+  if (activeSlice !== 'all') {
+    const slMatch = holdSlices.find((s) => s.slice_id === activeSlice);
+    if (slMatch && Array.isArray(slMatch.finding_ids)) {
+      const allowed = new Set(slMatch.finding_ids);
+      activeTrees = trees.filter((t) => allowed.has(t.finding_id));
+    }
+  }
+  const focusedTree = (selId && activeTrees.find((t) => t.select_id === selId || t.finding_id === selId)) || activeTrees[0] || null;
+
+  if (v32ExplainTab === 'proof') {
+    card.append(el('div', 'Why is this on HOLD? (Souffle-style Proof Tree)', 'v27-hub-sub'));
+    if (!focusedTree) {
+      card.append(el('div', 'No HOLD findings in current cohort slice.', 'prov-row'));
+    } else {
+      const box = el('div', null, 'v32-tree-box');
+      const renderTreeNode = (node, depth) => {
+        if (!node) return;
+        const cls = depth === 1 ? 'v32-tree-node' : (depth === 2 ? 'v32-tree-node lvl2' : 'v32-tree-node lvl3');
+        box.append(el('div', `${depth === 1 ? '⊢ ' : '↳ '}${node.statement || ''}`, cls));
+        if (Array.isArray(node.children)) {
+          for (const ch of node.children) renderTreeNode(ch, depth + 1);
+        }
+      };
+      renderTreeNode(focusedTree.root, 1);
+      card.append(box);
+      if (focusedTree.select_id) {
+        const focusBtn = el('button', `Focus ${focusedTree.finding_id} in Scene`, 'chain-btn');
+        focusBtn.type = 'button';
+        focusBtn.addEventListener('click', () => selectById(focusedTree.select_id, true));
+        card.append(focusBtn);
+      }
+    }
+  } else if (v32ExplainTab === 'prov') {
+    card.append(el('div', 'W3C PROV-DM Causal Lineage (Entity -> Activity -> Agent)', 'v27-hub-sub'));
+    const chain = (focusedTree && provChains.find((c) => c.finding_id === focusedTree.finding_id)) || provChains[0] || null;
+    if (!chain) {
+      card.append(el('div', 'No PROV lineage records available.', 'prov-row'));
+    } else {
+      const dl = el('dl', null, 'kv');
+      addKV(dl, 'Entity (Source)', chain.source_filename || chain.entity_source || 'unknown');
+      addKV(dl, 'Source SHA-256', String(chain.source_sha256 || '').slice(0, 24));
+      addKV(dl, 'Activity (Rule)', chain.rule_id || chain.activity || 'unknown');
+      addKV(dl, 'Agent', chain.agent || 'agent:dispater_audit_engine');
+      addKV(dl, 'Finding', chain.finding_id || 'unknown');
+      card.append(dl);
+    }
+  } else if (v32ExplainTab === 'process') {
+    card.append(el('div', 'Process Bottleneck Summary (bupaR-style DFG)', 'v27-hub-sub'));
+    const bns = Array.isArray(procMap.bottlenecks) ? procMap.bottlenecks : [];
+    const trs = Array.isArray(procMap.transitions) ? procMap.transitions : [];
+    if (!bns.length) {
+      card.append(el('div', 'No stalled or bypassed paths detected.', 'prov-row'));
+    } else {
+      const box = el('div', null, 'v32-tree-box');
+      for (const bn of bns.slice(0, 6)) {
+        box.append(el('div', `[${bn.status}] ${bn.path}: ${bn.reason}`, 'v32-tree-node'));
+      }
+      card.append(box);
+    }
+    if (trs.length) {
+      const dl = el('dl', null, 'kv');
+      for (const t of trs.slice(0, 6)) {
+        addKV(dl, `${t.from} -> ${t.to}`, `${t.count} (${t.status})`);
+      }
+      card.append(dl);
+    }
+  } else {
+    card.append(el('div', 'Live Redux Action Trace (Last 10 Actions)', 'v27-hub-sub'));
+    const traceList = el('div', null, 'v32-trace-list');
+    traceList.id = 'v32-rtk-trace-list';
+    card.append(traceList);
+    refreshV32TraceOnly();
+  }
+
+  const shaShort = safe.workbench_sha256 ? ` · sha256:${String(safe.workbench_sha256).slice(0, 10)}` : '';
+  const meta = el(
+    'div',
+    `Source: ${originTag} · Slices: ${holdSlices.length} · Store: ${dispaterRtk.engine}${shaShort}`,
+    'v32-explain-meta'
+  );
+  meta.id = 'v32-explain-meta';
+  card.append(meta);
+}
+
+function renderExplainWorkbenchCard(parent, dataset) {
+  const card = el('section', null, 'v32-explain-card');
+  card.id = 'v32-explain-card';
+  card.setAttribute('aria-label', 'Explain This 5-Model Comprehension Drawer');
+  v32ExplainCardEl = card;
+  const cached = dispaterRtk.store.getState().explain.workbenchPayload;
+  paintExplainWorkbenchCard(card, cached || computeExplainFallbackFromScene(state.scene), cached ? 'READONLY_API' : 'SCENE_DERIVED');
+  parent.append(card);
+
+  if (v32ExplainAbort) {
+    try { v32ExplainAbort.abort(); } catch (_) {}
+  }
+  const ctrl = new AbortController();
+  v32ExplainAbort = ctrl;
+  const reqSeq = ++v32ExplainSeq;
+  const url = `/api/imperium/explain-workbench?dataset=${encodeURIComponent(dataset || 'mesa_october')}`;
+  fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+    .then(async (res) => {
+      if (ctrl.signal.aborted || reqSeq !== v32ExplainSeq || !res.ok) return;
+      const data = await res.json();
+      if (ctrl.signal.aborted || reqSeq !== v32ExplainSeq) return;
+      if (
+        data &&
+        data.schema === 'valexii.surface.explain_workbench.v1' &&
+        data.confirmed_recovery_usd === '0.00' &&
+        card.isConnected
+      ) {
+        dispaterRtk.store.dispatch(dispaterRtk.actions.explain.setWorkbenchPayload(data));
+        paintExplainWorkbenchCard(card, data, 'READONLY_API');
+      }
+    })
+    .catch(() => {
+      // Fail-safe: retain scene-derived comprehension preview.
+    });
+}
+
+let v34PmTab = 'overview';
+let v34PmAbort = null;
+let v34PmSeq = 0;
+let v34PmCached = null;
+
+function computeProcessMiningFallbackFromScene(scene) {
+  const ents = (scene && Array.isArray(scene.entities)) ? scene.entities : [];
+  const holdEnts = ents.filter((e) => isHoldQuarantineEntity(e) || String(e.id || '').startsWith('audit:finding:'));
+  return {
+    schema: 'valexii.ocel2.process_mining.v1',
+    ocel_version: '2.0',
+    dataset: state.dataset || 'mesa_october',
+    ocel_log: {
+      object_count: ents.length,
+      event_count: 0,
+      e2o_link_count: 0,
+      objectTypes: [
+        { name: 'Ticket', count: 0 },
+        { name: 'Invoice', count: 0 },
+        { name: 'Employee', count: 0 },
+        { name: 'Equipment', count: 0 }
+      ]
+    },
+    oc_dfg: {
+      nodes: [],
+      edges: [],
+      bottlenecks: holdEnts.slice(0, 4).map((e) => ({
+        path: 'audit -> gate',
+        status: 'STALLED_HOLD',
+        frequency: 1,
+        avg_sojourn_hours: '0.00',
+        reason: `Scene entity ${e.id} awaiting review.`,
+        focus_select_id: e.id
+      }))
+    },
+    conformance: {
+      normative_path: ['intake', 'audit', 'gate', 'surface'],
+      fitness: '0.00',
+      status: holdEnts.length ? 'NON_CONFORMANT_HOLD' : 'NO_OBSERVED_EVENTS',
+      bypassed_approval_count: 0,
+      rework_loop_count: 0,
+      stranded_case_count: holdEnts.length,
+      bypassed_approvals: [],
+      rework_loops: [],
+      stranded_cases: holdEnts.slice(0, 6).map((e) => ({
+        object_type: 'Ticket',
+        object_id: e.id,
+        evidence_state: 'UNKNOWN_EVIDENCE',
+        reason: 'Offline scene-derived hold preview (API unavailable).',
+        focus_select_id: e.id
+      }))
+    },
+    variants: [],
+    adapter_hooks: {
+      agpl_rejected: true,
+      rejected_packages: ['pm4py'],
+      hooks: [{ id: 'ocel_rs', license: 'MIT', status: 'ABSENT_HOOK_ONLY', execution_host: 'OPTIPLEX_ONLY' }]
+    }
+  };
+}
+
+function paintProcessMiningCard(card, data, originTag) {
+  card.replaceChildren();
+  const safe = data || computeProcessMiningFallbackFromScene(state.scene);
+  const conf = safe.conformance || {};
+  const ocDfg = safe.oc_dfg || {};
+  const log = safe.ocel_log || {};
+  const variants = Array.isArray(safe.variants) ? safe.variants : [];
+  const bottlenecks = Array.isArray(ocDfg.bottlenecks) ? ocDfg.bottlenecks : [];
+  const edges = Array.isArray(ocDfg.edges) ? ocDfg.edges : [];
+  const hooks = (safe.adapter_hooks && Array.isArray(safe.adapter_hooks.hooks)) ? safe.adapter_hooks.hooks : [];
+  const fitStr = String(conf.fitness || '0.00');
+  const fitCls = fitStr === '1.00' ? 'ok' : (fitStr === '0.00' ? 'bad' : 'warn');
+
+  const head = el('div', null, 'v34-pm-head');
+  head.append(el('span', 'Process Mining (OCEL 2.0)', 'v34-pm-title'));
+  head.append(el('span', `${conf.status || 'UNKNOWN'} · ADVISORY_ONLY`, 'sr-pill hold'));
+  card.append(head);
+
+  const kpis = el('div', null, 'v34-pm-kpis');
+  const kpiSpecs = [
+    ['Fitness', fitStr, fitCls],
+    ['Bypassed', String(conf.bypassed_approval_count ?? 0), (conf.bypassed_approval_count || 0) > 0 ? 'bad' : 'ok'],
+    ['Rework', String(conf.rework_loop_count ?? 0), (conf.rework_loop_count || 0) > 0 ? 'warn' : 'ok'],
+    ['Stranded', String(conf.stranded_case_count ?? 0), (conf.stranded_case_count || 0) > 0 ? 'warn' : 'ok']
+  ];
+  for (const [label, val, cls] of kpiSpecs) {
+    const k = el('div', null, 'v34-pm-kpi');
+    k.append(document.createTextNode(label));
+    k.append(el('b', val, cls));
+    kpis.append(k);
+  }
+  card.append(kpis);
+
+  const tabs = el('div', null, 'v34-pm-tabs');
+  for (const [key, label] of [
+    ['overview', 'Overview'],
+    ['variants', `Variants (${variants.length})`],
+    ['bottlenecks', `Bottlenecks (${bottlenecks.length})`],
+    ['flags', 'Flags']
+  ]) {
+    const tb = el('button', label, 'v34-pm-tab');
+    tb.type = 'button';
+    tb.setAttribute('aria-pressed', v34PmTab === key ? 'true' : 'false');
+    tb.addEventListener('click', () => {
+      v34PmTab = key;
+      paintProcessMiningCard(card, safe, originTag);
+    });
+    tabs.append(tb);
+  }
+  card.append(tabs);
+
+  if (v34PmTab === 'overview') {
+    const dl = el('dl', null, 'kv');
+    addKV(dl, 'Normative Path', (conf.normative_path || ['intake', 'audit', 'gate', 'surface']).join(' -> '));
+    addKV(dl, 'OCEL Objects / Events', `${log.object_count ?? 0} obj · ${log.event_count ?? 0} ev · ${log.e2o_link_count ?? 0} e2o`);
+    const otCounts = Array.isArray(log.objectTypes)
+      ? log.objectTypes.map((o) => `${o.name}:${o.count ?? 0}`).join(' · ')
+      : 'n/a';
+    addKV(dl, 'Object Types', otCounts);
+    const ocelHook = hooks.find((h) => h.id === 'ocel_rs');
+    addKV(dl, 'Adapter Hook', ocelHook ? `${ocelHook.id} (${ocelHook.license}, ${ocelHook.status})` : 'clean-room stdlib');
+    addKV(dl, 'AGPL / PM4Py', safe.adapter_hooks && safe.adapter_hooks.agpl_rejected ? 'REJECTED (clean-room OCEL 2.0)' : 'UNKNOWN');
+    card.append(dl);
+  } else if (v34PmTab === 'variants') {
+    if (!variants.length) {
+      card.append(el('div', 'No process variants observed for active filter.', 'prov-row'));
+    } else {
+      const list = el('div', null, 'v34-pm-list');
+      for (const v of variants.slice(0, 8)) {
+        const btn = el('button', null, 'v34-pm-row');
+        btn.type = 'button';
+        const left = `${v.variant_id}: ${v.signature}`;
+        const flagStr = Array.isArray(v.flags) && v.flags.length ? ` [${v.flags.join(',')}]` : '';
+        btn.append(el('span', `${left}${flagStr}`));
+        btn.append(el('span', `${v.count} (${v.share_pct}%)`, v.conformant ? 'sr-pill ok' : 'sr-pill hold'));
+        btn.addEventListener('click', () => {
+          const targetId = v.focus_select_id || v.focus_entity_id;
+          if (targetId) selectById(targetId, true);
+        });
+        list.append(btn);
+      }
+      card.append(list);
+    }
+  } else if (v34PmTab === 'bottlenecks') {
+    if (!bottlenecks.length && !edges.length) {
+      card.append(el('div', 'No OC-DFG edges observed.', 'prov-row'));
+    } else {
+      const rows = bottlenecks.length ? bottlenecks : edges;
+      const list = el('div', null, 'v34-pm-list');
+      for (const bn of rows.slice(0, 8)) {
+        const btn = el('button', null, 'v34-pm-row');
+        btn.type = 'button';
+        const pathLabel = bn.path || `${bn.from} -> ${bn.to}`;
+        const avgHrs = bn.avg_sojourn_hours ? `${bn.avg_sojourn_hours}h` : '0.00h';
+        btn.append(el('span', `${pathLabel} · n=${bn.frequency ?? 0} · avg=${avgHrs}`));
+        btn.append(el('span', bn.status || 'UNKNOWN', bn.status === 'FLOWING' ? 'sr-pill ok' : 'sr-pill hold'));
+        btn.addEventListener('click', () => {
+          const targetId = bn.focus_select_id || bn.focus_entity_id;
+          if (targetId) selectById(targetId, true);
+        });
+        list.append(btn);
+      }
+      card.append(list);
+    }
+  } else {
+    const flagRows = [];
+    for (const r of (conf.bypassed_approvals || [])) {
+      flagRows.push({ badge: 'BYPASS', label: `${r.object_id}: ${r.transition}`, focus: r.focus_select_id || r.focus_entity_id });
+    }
+    for (const r of (conf.rework_loops || [])) {
+      flagRows.push({ badge: 'REWORK', label: `${r.object_id}: ${r.stage} (x${r.revision_count})`, focus: r.focus_select_id || r.focus_entity_id });
+    }
+    for (const r of (conf.stranded_cases || [])) {
+      flagRows.push({ badge: 'STRANDED', label: `${r.object_id}: ${r.evidence_state}`, focus: r.focus_select_id || r.focus_entity_id });
+    }
+    if (!flagRows.length) {
+      card.append(el('div', 'Zero bypassed approvals, rework loops, or stranded cases.', 'prov-row'));
+    } else {
+      const list = el('div', null, 'v34-pm-list');
+      for (const fr of flagRows.slice(0, 10)) {
+        const btn = el('button', null, 'v34-pm-row');
+        btn.type = 'button';
+        btn.append(el('span', fr.label));
+        btn.append(el('span', fr.badge, 'sr-pill hold'));
+        btn.addEventListener('click', () => {
+          if (fr.focus) selectById(fr.focus, true);
+        });
+        list.append(btn);
+      }
+      card.append(list);
+    }
+  }
+
+  const shaShort = safe.projection_sha256 ? ` · sha256:${String(safe.projection_sha256).slice(0, 10)}` : '';
+  const meta = el(
+    'div',
+    `Source: ${originTag} · RECOVERY=$0.00 · FIN_AUTH=NONE · COMP_AUTH=NONE${shaShort}`,
+    'v34-pm-meta'
+  );
+  meta.id = 'v34-pm-meta';
+  card.append(meta);
+}
+
+function renderProcessMiningCard(parent, dataset) {
+  const card = el('section', null, 'v34-pm-card');
+  card.id = 'v34-process-mining-card';
+  card.setAttribute('aria-label', 'Process Mining OCEL 2.0 Panel');
+  const ds = dataset || 'mesa_october';
+  const reusable = v34PmCached && v34PmCached.dataset === ds ? v34PmCached : null;
+  paintProcessMiningCard(
+    card,
+    reusable || computeProcessMiningFallbackFromScene(state.scene),
+    reusable ? 'READONLY_API' : 'SCENE_DERIVED'
+  );
+  parent.append(card);
+
+  if (v34PmAbort) {
+    try { v34PmAbort.abort(); } catch (_) {}
+  }
+  const ctrl = new AbortController();
+  v34PmAbort = ctrl;
+  const reqSeq = ++v34PmSeq;
+  const url = `/api/imperium/process-mining?dataset=${encodeURIComponent(ds)}`;
+  fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+    .then(async (res) => {
+      if (ctrl.signal.aborted || reqSeq !== v34PmSeq || !res.ok) return;
+      const data = await res.json();
+      if (ctrl.signal.aborted || reqSeq !== v34PmSeq) return;
+      if (
+        data &&
+        data.schema === 'valexii.ocel2.process_mining.v1' &&
+        data.governance_locks &&
+        data.governance_locks.CONFIRMED_RECOVERY_USD === '0.00' &&
+        card.isConnected
+      ) {
+        v34PmCached = data;
+        paintProcessMiningCard(card, data, 'READONLY_API');
+      }
+    })
+    .catch(() => {
+      // Fail-safe: retain scene-derived process mining preview.
     });
 }
 
@@ -5586,6 +6776,9 @@ async function loadDataset(dataset, opts) {
   state.lens = 'dispater';
   state.scenario = null;
   state.dataset = dataset;
+  if (typeof rtkDispatchWorkspaceSwitch === 'function') {
+    rtkDispatchWorkspaceSwitch(dataset);
+  }
   const lensSel = document.getElementById('lens-sel');
   if (lensSel) lensSel.value = 'dispater';
   const dsSel = document.getElementById('dataset-sel');
@@ -6306,8 +7499,10 @@ for (const modeBtn of document.querySelectorAll('#obsidian-mode-group [data-obsi
 }
 const btnRenderWebGL = document.getElementById('btn-render-webgl');
 const btnRenderCanvas2D = document.getElementById('btn-render-canvas2d');
+const btnClarity4K = document.getElementById('btn-clarity-4k');
 if (btnRenderWebGL) btnRenderWebGL.addEventListener('click', () => setRendererMode('webgl'));
 if (btnRenderCanvas2D) btnRenderCanvas2D.addEventListener('click', () => setRendererMode('canvas2d'));
+if (btnClarity4K) btnClarity4K.addEventListener('click', () => toggleClarity4K());
 document.getElementById('insp-close').addEventListener('click', () => {
   disposeConvergenceECharts();
   selectById(null, false);

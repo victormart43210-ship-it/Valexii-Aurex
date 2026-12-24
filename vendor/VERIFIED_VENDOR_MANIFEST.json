@@ -112,6 +112,23 @@
       "enabled": true,
       "integration_kind": "DIRECT_UPSTREAM_REUSE",
       "availability": "LOCAL_VERIFIED_OPT_IN"
+    },
+    {
+      "id": "redux-toolkit",
+      "filename": "redux-toolkit.umd.min.js",
+      "version": "1.9.7",
+      "spdx_license": "MIT",
+      "license_file": "vendor/redux-toolkit.umd.min.js",
+      "source_url": "local://vendor/redux-toolkit.umd.min.js",
+      "sha256": "41ee4300c27775de11f96ecdaa825c7d73ff77440313692ea036e8dc4c531335",
+      "bytes": 43093,
+      "max_bytes": 262144,
+      "runtime_dependencies": {},
+      "eval_count": 0,
+      "new_function_count": 0,
+      "enabled": true,
+      "integration_kind": "DIRECT_UPSTREAM_REUSE",
+      "availability": "LOCAL_VERIFIED_OPT_IN"
     }
   ]
 }

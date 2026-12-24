@@ -47,12 +47,22 @@ from aurex.surface_xaeli_adapter import (
     XaeliAdapterError,
     XaeliModelAdapter,
 )
-from aurex.surface_xaeli_context import (
-    MAX_QUESTION_CHARS as XAELI_MAX_QUESTION_CHARS,
-    build_xaeli_prompt,
-    resolve_scene_context,
-    validate_xaeli_response,
-)
+try:
+    from aurex.surface_xaeli_context import (
+        MAX_QUESTION_CHARS as XAELI_MAX_QUESTION_CHARS,
+        build_xaeli_prompt,
+        resolve_scene_context,
+        validate_xaeli_response,
+    )
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only sandbox fallback
+    XAELI_MAX_QUESTION_CHARS = 2_000
+
+    def _xaeli_context_unavailable(*_args: Any, **_kwargs: Any) -> Any:
+        raise ValueError("surface_xaeli_context unavailable (missing optional workbook dependency)")
+
+    build_xaeli_prompt = _xaeli_context_unavailable  # type: ignore[assignment]
+    resolve_scene_context = _xaeli_context_unavailable  # type: ignore[assignment]
+    validate_xaeli_response = _xaeli_context_unavailable  # type: ignore[assignment]
 from aurex.sax_os_rea_engine import (
     ALLOWED_LENSES as SAX_OS_ALLOWED_LENSES,
     ALLOWED_REA_SCENARIOS,
@@ -73,14 +83,36 @@ from aurex.intake_reconstruction import (
     parse_explicit_as_of_date,
     sha256_bytes,
 )
-from aurex.surface_visual import (
-    ALLOWED_DATASETS,
-    ALLOWED_SCENARIOS,
-    DISPATER_SCENARIOS,
-    load_live_scene,
-    load_scenario_scene,
-    summarize_rea_pathway_graph,
-)
+try:
+    from aurex.surface_visual import (
+        ALLOWED_DATASETS,
+        ALLOWED_SCENARIOS,
+        DISPATER_SCENARIOS,
+        load_live_scene,
+        load_scenario_scene,
+        summarize_rea_pathway_graph,
+    )
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only sandbox fallback
+    ALLOWED_DATASETS = {
+        "mesa_october": "mesa_october.xlsx",
+        "mesa_revised": "mesa_revised.xlsx",
+    }
+    DISPATER_SCENARIOS = frozenset({"permian_iron_hold", "hostile_intake_quarantine"})
+    ALLOWED_SCENARIOS = {
+        "permian_iron_hold": {"lens": "dispater"},
+        "hostile_intake_quarantine": {"lens": "dispater"},
+        "oss_rea_adaptation": {"lens": "generic"},
+        "medaurus_containment": {"lens": "medaurus"},
+    }
+
+    def _surface_visual_unavailable(*_args: Any, **_kwargs: Any) -> Any:
+        raise ValueError("surface_visual workbook engine unavailable (openpyxl/pypdf absent)")
+
+    load_live_scene = _surface_visual_unavailable  # type: ignore[assignment]
+    load_scenario_scene = _surface_visual_unavailable  # type: ignore[assignment]
+
+    def summarize_rea_pathway_graph(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        return {"pool_count": 0, "reaction_count": 0, "inhibitor_count": 0, "distinct_inhibitors": []}
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML_PATH = ROOT / "demo" / "dispater_surface_visual.html"
@@ -137,6 +169,10 @@ _GET_ONLY_ROUTES: frozenset[str] = frozenset(
         "/api/imperium/scene-contract",
         "/api/imperium/obsidian-mirror-export",
         "/api/imperium/leakage-discovery",
+        "/api/imperium/explain-workbench",
+        "/api/imperium/dot-equipment-readiness",
+        "/api/imperium/process-mining",
+        "/api/imperium/enterprise-shield",
         "/api/imperium/visual-routing",
         "/api/imperium/unified-workspace",
         "/api/knowledge/retrieve",
@@ -274,7 +310,11 @@ def _load_verified_vendor_allowlist(
     vendor_dir: Path | None,
     manifest_path: Path,
 ) -> dict[str, dict[str, Any]]:
-    """Build allowlist of explicitly enabled, SHA-256-verified local JS/MJS files."""
+    """Build allowlist of explicitly enabled, SHA-256-verified local JS/MJS/CSS files.
+
+    Includes /vendor/redux-toolkit.umd.min.js (@reduxjs/toolkit 1.9.7, MIT) strictly
+    via manifest SHA-256 + byte-size + non-symlink validation.
+    """
     if vendor_dir is None or not vendor_dir.is_dir() or not manifest_path.is_file():
         return {}
     try:
@@ -1693,6 +1733,367 @@ def make_visual_handler(
                     self.close_connection = True
                 return
 
+            if route == "/api/imperium/explain-workbench":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                for single_param in ("dataset", "as_of_date"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                dataset = (query.get("dataset") or ["mesa_october"])[0]
+                if dataset not in ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown dataset: {dataset}",
+                            "allowed": sorted(ALLOWED_DATASETS.keys()),
+                        },
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0]
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    from aurex.surface_visual_projection import build_explain_workbench
+
+                    live_scene = load_live_scene(
+                        dataset,
+                        csv_snapshots=store.list_snapshots(),
+                        as_of_date=as_of_str,
+                        emet_db_path=emet_db_path,
+                    )
+                    workbench_payload = build_explain_workbench(
+                        live_scene,
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                    )
+                except (IngestError, EmetStoreError, ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                encoded = json.dumps(workbench_payload, indent=2, sort_keys=True, allow_nan=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Export-SHA256", str(workbench_payload["workbench_sha256"]))
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/dot-equipment-readiness":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                for single_param in ("dataset", "as_of_date", "section"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import (
+                    IRON_LEDGER_ALLOWED_DATASETS,
+                    build_iron_ledger_bundle,
+                )
+
+                dataset = (query.get("dataset") or ["basin_ridge"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown dataset: {dataset}",
+                            "allowed": list(IRON_LEDGER_ALLOWED_DATASETS),
+                        },
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                section = (query.get("section") or ["all"])[0].strip().lower()
+                allowed_sections = ("all", "reconstruct", "dot", "equipment", "ameliorate")
+                if section not in allowed_sections:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown section: {section}",
+                            "allowed": list(allowed_sections),
+                        },
+                    )
+                    return
+                try:
+                    bundle = build_iron_ledger_bundle(dataset=dataset, as_of_date=as_of_str)
+                except (ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                if section == "all":
+                    response_payload: dict[str, Any] = bundle
+                else:
+                    section_key = {
+                        "reconstruct": "proof_of_cash_tie_out",
+                        "dot": "dot_audit_readiness",
+                        "equipment": "equipment_registry",
+                        "ameliorate": "amelioration_playbook",
+                    }[section]
+                    response_payload = {
+                        "schema": bundle["schema"],
+                        "dataset": bundle["dataset"],
+                        "as_of_date": bundle["as_of_date"],
+                        "section": section,
+                        "hold_or_deficiency_present": bundle["hold_or_deficiency_present"],
+                        section_key: bundle[section_key],
+                        "bundle_sha256": bundle["bundle_sha256"],
+                        "governance_locks": bundle["governance_locks"],
+                    }
+                encoded = json.dumps(response_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/process-mining":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                for single_param in ("dataset", "as_of_date", "object_type"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import (
+                    IRON_LEDGER_ALLOWED_DATASETS,
+                    OCEL2_OBJECT_TYPES,
+                )
+                from aurex.surface_visual_projection import build_process_mining_projection
+
+                dataset = (query.get("dataset") or ["basin_ridge"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown dataset: {dataset}",
+                            "allowed": list(IRON_LEDGER_ALLOWED_DATASETS),
+                        },
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                object_type = (query.get("object_type") or ["all"])[0].strip()
+                allowed_ot = ("all", *OCEL2_OBJECT_TYPES)
+                if object_type not in allowed_ot:
+                    self._send_json(
+                        400,
+                        {
+                            "error": f"Unknown object_type: {object_type}",
+                            "allowed": list(allowed_ot),
+                        },
+                    )
+                    return
+                try:
+                    pm_payload = build_process_mining_projection(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                        object_type=object_type,
+                    )
+                except (ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                encoded = json.dumps(pm_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/enterprise-shield":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                for single_param in ("dataset", "as_of_date", "role", "mode"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_assurance_registry import (
+                    build_resilience_adapter_hooks,
+                    compute_tuf_role_signature_sha256,
+                    verify_restic_backup_manifest,
+                    verify_tuf_update_metadata,
+                )
+                from aurex.audit_business_reconstruction import (
+                    IRON_LEDGER_ALLOWED_DATASETS,
+                    build_monday_morning_action_packet,
+                )
+                from aurex.gate_operation_contract import (
+                    LOCAL_RBAC_ROLES,
+                    build_local_rbac_matrix,
+                )
+                from aurex.intake_archive_corpus import (
+                    build_intake_shield_adapter_hooks,
+                )
+
+                allowed_modes = ("self-rea", "monday-packet", "rbac-check", "backup-verify", "update-verify", "all")
+                mode = (query.get("mode") or ["all"])[0].strip().lower()
+                if mode not in allowed_modes:
+                    self._send_json(400, {"error": f"Unknown mode: {mode}", "allowed": list(allowed_modes)})
+                    return
+                dataset = (query.get("dataset") or ["basin_ridge"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                role = (query.get("role") or ["owner_admin"])[0].strip().lower()
+                if role not in LOCAL_RBAC_ROLES:
+                    self._send_json(400, {"error": f"Unknown role: {role}", "allowed": list(LOCAL_RBAC_ROLES)})
+                    return
+
+                as_of_ts = f"{as_of_str}T12:00:00Z"
+                try:
+                    sections: dict[str, Any] = {}
+                    if mode in ("self-rea", "all"):
+                        manifest_path = target_root / "docs" / "AUREX_APPROVED_MODULE_MANIFEST.json"
+                        approved_n = 0
+                        actual_n = 0
+                        if manifest_path.is_file():
+                            mdata = json.loads(manifest_path.read_text(encoding="utf-8"))
+                            approved_n = len(mdata.get("approved_modules") or [])
+                            actual_n = sum(
+                                1 for p in (target_root / "aurex").rglob("*.py") if "__pycache__" not in p.parts
+                            )
+                        sections["self_rea"] = {
+                            "approved_module_count": approved_n,
+                            "actual_module_count": actual_n,
+                            "manifest_match": approved_n == actual_n and approved_n == 172,
+                            "dispater_web_allowlist_count": len(_DISPATER_WEB_ALLOWLIST),
+                            "allowlist_locked_3": len(_DISPATER_WEB_ALLOWLIST) == 3,
+                            "status": "CLEAN" if (approved_n == actual_n == 172 and len(_DISPATER_WEB_ALLOWLIST) == 3) else "DRIFT_HOLD",
+                        }
+                    if mode in ("monday-packet", "all"):
+                        pkt = build_monday_morning_action_packet(dataset=dataset, as_of_date=as_of_str)
+                        sections["monday_packet"] = {k: v for k, v in pkt.items() if k != "typst_document"}
+                        sections["monday_packet_typst_length"] = len(pkt["typst_document"])
+                    if mode in ("rbac-check", "all"):
+                        sections["rbac"] = build_local_rbac_matrix(role)
+                    if mode in ("backup-verify", "all"):
+                        sections["backup_verification"] = verify_restic_backup_manifest(
+                            {
+                                "repository_id": "optiplex-local-vault-synth",
+                                "snapshot_sha256": sha256_bytes(f"snapshot:{dataset}:{as_of_str}".encode("utf-8")),
+                                "encrypted": True,
+                                "restore_drill_status": "UNVERIFIED",
+                                "restore_drill_timestamp": "",
+                            },
+                            as_of_timestamp=as_of_ts,
+                        )
+                    if mode in ("update-verify", "all"):
+                        root_payload = {"root_id": "valexii-local-root", "version": 2}
+                        root_sha = canonical_digest(root_payload)
+                        targets_payload = {"root_version": 2, "artifacts": ["dispater-v35"]}
+                        targets_sha = canonical_digest(targets_payload)
+                        snap_payload = {"targets_version": 2, "targets_sha256": targets_sha}
+                        snap_sha = canonical_digest(snap_payload)
+                        ts_payload = {"snapshot_version": 2, "snapshot_sha256": snap_sha}
+                        ts_sha = canonical_digest(ts_payload)
+                        exp_ts = "2027-01-15T12:00:00Z"
+                        key_id = "local-synthetic-key-v1"
+                        sections["update_verification"] = verify_tuf_update_metadata(
+                            {
+                                "root": {"version": 2, "expires_at": exp_ts, "key_id": key_id, "payload": root_payload, "payload_sha256": root_sha, "signature_sha256": compute_tuf_role_signature_sha256(key_id, root_sha)},
+                                "targets": {"version": 2, "expires_at": exp_ts, "key_id": key_id, "payload": targets_payload, "payload_sha256": targets_sha, "signature_sha256": compute_tuf_role_signature_sha256(key_id, targets_sha)},
+                                "snapshot": {"version": 2, "expires_at": exp_ts, "key_id": key_id, "payload": snap_payload, "payload_sha256": snap_sha, "signature_sha256": compute_tuf_role_signature_sha256(key_id, snap_sha)},
+                                "timestamp": {"version": 2, "expires_at": exp_ts, "key_id": key_id, "payload": ts_payload, "payload_sha256": ts_sha, "signature_sha256": compute_tuf_role_signature_sha256(key_id, ts_sha)},
+                            },
+                            current_version=1,
+                            as_of_timestamp=as_of_ts,
+                        )
+                except (ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+
+                shield_payload: dict[str, Any] = {
+                    "schema": "valexii.surface.enterprise_shield.v1",
+                    "mode": mode,
+                    "dataset": dataset,
+                    "as_of_date": as_of_str,
+                    "role": role,
+                    "sections": sections,
+                    "adapter_hooks": {
+                        "intake": build_intake_shield_adapter_hooks()["hooks"],
+                        "resilience": build_resilience_adapter_hooks()["hooks"],
+                    },
+                    "governance_locks": {
+                        "PRODUCTION": "HOLD",
+                        "FINANCIAL_AUTHORITY": "NONE",
+                        "COMPLIANCE_AUTHORITY": "NONE",
+                        "LIVE_INFERENCE": "HOLD",
+                        "MNEMOSYNE_TIER2": "LOCKED",
+                        "PERMITTED_EFFECT": "NONE",
+                        "STATUS": "ADVISORY_ONLY",
+                        "CONFIRMED_RECOVERY_USD": "0.00",
+                    },
+                }
+                shield_payload["payload_sha256"] = canonical_digest(shield_payload)
+                encoded = json.dumps(shield_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
             if route == "/api/imperium/scene-contract":
                 if not self._valid_loopback_origin():
                     self._send_json(403, {"error": "invalid loopback origin"})
@@ -1776,6 +2177,15 @@ def make_visual_handler(
                             "status": "ALL_HOOKS_DISABLED_ABSENT_LOCAL",
                             "ids": ["splink", "rapidfuzz", "followthemoney", "pyod", "benford_law_forensics"],
                             "discovery_endpoint": "/api/imperium/leakage-discovery",
+                            "exposure_label": "CANDIDATE_EXPOSURE",
+                            "confirmed_recovery_usd": "0.00",
+                            "enabled": False,
+                        },
+                        "comprehension_adapters": {
+                            "schema": "valexii.audit.comprehension_adapter_hooks.v1",
+                            "status": "ALL_HOOKS_DISABLED_ABSENT_LOCAL",
+                            "ids": ["souffle", "prov_dm", "bupar", "zeno", "vega_lite"],
+                            "explain_endpoint": "/api/imperium/explain-workbench",
                             "exposure_label": "CANDIDATE_EXPOSURE",
                             "confirmed_recovery_usd": "0.00",
                             "enabled": False,

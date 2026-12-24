@@ -310,3 +310,288 @@ def build_assurance_control_matrix() -> dict[str, Any]:
         },
     }
     return {**core, "matrix_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# Operation Enterprise Shield (V35):
+# - Restic-style Encrypted Backup & Restore-Drill Gate (BSD-2-Clause)
+# - TUF-style Signed Update & Rollback-Protection Gate (MIT OR Apache-2.0)
+# ---------------------------------------------------------------------------
+
+import re as _re
+from collections.abc import Mapping as _Mapping
+from datetime import datetime as _datetime, timedelta as _timedelta, timezone as _timezone
+
+RESTIC_BACKUP_SCHEMA = "valexii.audit.restic_backup_manifest.v1"
+TUF_UPDATE_SCHEMA = "valexii.audit.tuf_update_metadata.v1"
+RESILIENCE_ADAPTERS_SCHEMA = "valexii.audit.resilience_adapter_hooks.v1"
+
+_ASSURANCE_SHA256_RE = _re.compile(r"^[0-9a-fA-F]{64}$")
+_TUF_ROLE_CHAIN: tuple[str, ...] = ("root", "targets", "snapshot", "timestamp")
+
+
+def build_resilience_adapter_hooks() -> dict[str, Any]:
+    """Return OptiPlex-only adapter hooks for Restic (BSD-2-Clause) and TUF (MIT OR Apache-2.0)."""
+    return {
+        "schema": RESILIENCE_ADAPTERS_SCHEMA,
+        "status": "ABSENT_HOOK_ONLY",
+        "agpl_rejected": True,
+        "hooks": [
+            {
+                "id": "restic",
+                "label": "Restic Encrypted Backup CLI",
+                "license": "BSD-2-Clause",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+            {
+                "id": "tuf",
+                "package": "tuf",
+                "label": "python-tuf (The Update Framework)",
+                "license": "MIT OR Apache-2.0",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+        ],
+    }
+
+
+def _resilience_governance_locks() -> dict[str, str]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "PERMITTED_EFFECT": "NONE",
+        "STATUS": "ADVISORY_ONLY",
+        "CONFIRMED_RECOVERY_USD": "0.00",
+        "INDEPENDENT_ACCEPTANCE": "HOLD",
+    }
+
+
+def _parse_iso_utc(raw: Any) -> _datetime | None:
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = _datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(_timezone.utc)
+
+
+def compute_tuf_role_signature_sha256(key_id: str, payload_sha256: str) -> str:
+    """Deterministic stdlib signature digest used for offline TUF metadata verification."""
+    return hashlib.sha256(f"{key_id}:{payload_sha256.lower()}".encode("utf-8")).hexdigest()
+
+
+def verify_restic_backup_manifest(
+    manifest: _Mapping[str, Any],
+    *,
+    as_of_timestamp: str = "2026-10-15T12:00:00Z",
+    max_restore_age_days: int = 30,
+) -> dict[str, Any]:
+    """Verify Restic-style backup snapshot manifest fail-closed.
+
+    Requires ``repository_id``, valid 64-hex ``snapshot_sha256``, ``encrypted=True``,
+    and a recent passing ``restore_drill_timestamp`` (``restore_drill_status == "PASS"``)
+    before reporting ``BACKUP_VERIFIED_CANDIDATE``; otherwise ``BACKUP_UNVERIFIED_HOLD``.
+    """
+    reasons: list[str] = []
+    as_of_dt = _parse_iso_utc(as_of_timestamp)
+    if as_of_dt is None:
+        reasons.append("INVALID_AS_OF_TIMESTAMP")
+
+    repo_id = str(manifest.get("repository_id") or "").strip()
+    if not repo_id:
+        reasons.append("MISSING_REPOSITORY_ID")
+
+    snap_sha = str(manifest.get("snapshot_sha256") or "").strip().lower()
+    if not _ASSURANCE_SHA256_RE.fullmatch(snap_sha):
+        reasons.append("INVALID_SNAPSHOT_SHA256")
+
+    encrypted = manifest.get("encrypted") is True
+    if not encrypted:
+        reasons.append("BACKUP_NOT_ENCRYPTED")
+
+    drill_status = str(manifest.get("restore_drill_status") or "").strip().upper()
+    if drill_status != "PASS":
+        reasons.append(f"RESTORE_DRILL_NOT_PASSING:{drill_status or 'MISSING'}")
+
+    drill_ts_raw = manifest.get("restore_drill_timestamp")
+    drill_dt = _parse_iso_utc(drill_ts_raw)
+    restore_age_hours: int | None = None
+    if drill_dt is None:
+        reasons.append("MISSING_OR_INVALID_RESTORE_DRILL_TIMESTAMP")
+    elif as_of_dt is not None:
+        if drill_dt > as_of_dt:
+            reasons.append("RESTORE_DRILL_TIMESTAMP_IN_FUTURE")
+        elif (as_of_dt - drill_dt) > _timedelta(days=max_restore_age_days):
+            reasons.append(f"RESTORE_DRILL_EXPIRED_OLDER_THAN_{max_restore_age_days}D")
+        else:
+            restore_age_hours = int((as_of_dt - drill_dt).total_seconds() // 3600)
+
+    verified = len(reasons) == 0
+    status = "BACKUP_VERIFIED_CANDIDATE" if verified else "BACKUP_UNVERIFIED_HOLD"
+    core: dict[str, Any] = {
+        "schema": RESTIC_BACKUP_SCHEMA,
+        "repository_id": repo_id,
+        "snapshot_sha256": snap_sha,
+        "encrypted": encrypted,
+        "restore_drill_status": drill_status or "MISSING",
+        "restore_drill_timestamp": str(drill_ts_raw or ""),
+        "restore_age_hours": restore_age_hours,
+        "max_restore_age_days": int(max_restore_age_days),
+        "as_of_timestamp": str(as_of_timestamp),
+        "verified": verified,
+        "status": status,
+        "reasons": reasons,
+        "unknown_equals_pass": False,
+        "adapter_hooks": build_resilience_adapter_hooks(),
+        "governance_locks": _resilience_governance_locks(),
+    }
+    core["manifest_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def verify_tuf_update_metadata(
+    metadata: _Mapping[str, Any],
+    *,
+    current_version: int = 1,
+    as_of_timestamp: str = "2026-10-15T12:00:00Z",
+    trusted_key_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Verify TUF-style ``root -> targets -> snapshot -> timestamp`` metadata fail-closed.
+
+    Rejects version rollback (``new_version <= current_version``), expired timestamps,
+    cross-role hash/version breaks, and SHA-256 or signature mismatches.
+    """
+    if isinstance(current_version, bool) or not isinstance(current_version, int) or current_version < 0:
+        raise ValueError("current_version must be a non-negative integer")
+
+    reasons: list[str] = []
+    as_of_dt = _parse_iso_utc(as_of_timestamp)
+    if as_of_dt is None:
+        reasons.append("INVALID_AS_OF_TIMESTAMP")
+
+    role_checks: list[dict[str, Any]] = []
+    parsed_roles: dict[str, _Mapping[str, Any]] = {}
+    role_versions: dict[str, int] = {}
+    role_payload_shas: dict[str, str] = {}
+
+    for role_name in _TUF_ROLE_CHAIN:
+        role_obj = metadata.get(role_name)
+        if not isinstance(role_obj, _Mapping):
+            reasons.append(f"MISSING_ROLE_METADATA:{role_name}")
+            role_checks.append({"role": role_name, "verified": False, "reasons": ["MISSING_ROLE_METADATA"]})
+            continue
+
+        parsed_roles[role_name] = role_obj
+        r_reasons: list[str] = []
+
+        raw_ver = role_obj.get("version")
+        if isinstance(raw_ver, bool) or not isinstance(raw_ver, int) or raw_ver < 1:
+            r_reasons.append(f"INVALID_VERSION:{role_name}")
+        else:
+            role_versions[role_name] = raw_ver
+            if raw_ver <= current_version:
+                r_reasons.append(f"ROLLBACK_REJECTED:{role_name}:{raw_ver}<={current_version}")
+
+        exp_dt = _parse_iso_utc(role_obj.get("expires_at"))
+        if exp_dt is None:
+            r_reasons.append(f"INVALID_EXPIRES_AT:{role_name}")
+        elif as_of_dt is not None and exp_dt <= as_of_dt:
+            r_reasons.append(f"EXPIRED_TIMESTAMP:{role_name}")
+
+        payload_obj = role_obj.get("payload")
+        declared_sha = str(role_obj.get("payload_sha256") or "").strip().lower()
+        if not _ASSURANCE_SHA256_RE.fullmatch(declared_sha):
+            r_reasons.append(f"INVALID_PAYLOAD_SHA256:{role_name}")
+        elif payload_obj is not None:
+            actual_sha = _canonical_sha256(payload_obj)
+            if actual_sha != declared_sha:
+                r_reasons.append(f"SHA256_MISMATCH:{role_name}")
+            else:
+                role_payload_shas[role_name] = declared_sha
+        else:
+            r_reasons.append(f"MISSING_PAYLOAD:{role_name}")
+
+        key_id = str(role_obj.get("key_id") or "").strip()
+        sig_sha = str(role_obj.get("signature_sha256") or "").strip().lower()
+        if not key_id:
+            r_reasons.append(f"MISSING_KEY_ID:{role_name}")
+        if not _ASSURANCE_SHA256_RE.fullmatch(sig_sha):
+            r_reasons.append(f"INVALID_SIGNATURE:{role_name}")
+        elif key_id and _ASSURANCE_SHA256_RE.fullmatch(declared_sha):
+            expected_sig = compute_tuf_role_signature_sha256(key_id, declared_sha)
+            if sig_sha != expected_sig:
+                r_reasons.append(f"SIGNATURE_MISMATCH:{role_name}")
+
+        if role_name == "root" and trusted_key_sha256 is not None:
+            expected_fp = trusted_key_sha256.strip().lower()
+            actual_fp = hashlib.sha256(key_id.encode("utf-8")).hexdigest() if key_id else ""
+            if actual_fp != expected_fp:
+                r_reasons.append("UNTRUSTED_ROOT_KEY_FINGERPRINT")
+
+        reasons.extend(r_reasons)
+        role_checks.append(
+            {
+                "role": role_name,
+                "version": role_versions.get(role_name),
+                "expires_at": str(role_obj.get("expires_at") or ""),
+                "payload_sha256": declared_sha,
+                "verified": len(r_reasons) == 0,
+                "reasons": r_reasons,
+            }
+        )
+
+    # Cross-role delegation binding (root -> targets -> snapshot -> timestamp)
+    targets_payload = parsed_roles.get("targets", {}).get("payload")
+    snapshot_payload = parsed_roles.get("snapshot", {}).get("payload")
+    timestamp_payload = parsed_roles.get("timestamp", {}).get("payload")
+
+    if isinstance(targets_payload, _Mapping) and "root" in role_versions:
+        if targets_payload.get("root_version") != role_versions["root"]:
+            reasons.append("CHAIN_BINDING_MISMATCH:targets.root_version")
+    if isinstance(snapshot_payload, _Mapping):
+        if "targets" in role_versions and snapshot_payload.get("targets_version") != role_versions["targets"]:
+            reasons.append("CHAIN_BINDING_MISMATCH:snapshot.targets_version")
+        if "targets" in role_payload_shas and str(snapshot_payload.get("targets_sha256") or "").lower() != role_payload_shas["targets"]:
+            reasons.append("CHAIN_BINDING_MISMATCH:snapshot.targets_sha256")
+    if isinstance(timestamp_payload, _Mapping):
+        if "snapshot" in role_versions and timestamp_payload.get("snapshot_version") != role_versions["snapshot"]:
+            reasons.append("CHAIN_BINDING_MISMATCH:timestamp.snapshot_version")
+        if "snapshot" in role_payload_shas and str(timestamp_payload.get("snapshot_sha256") or "").lower() != role_payload_shas["snapshot"]:
+            reasons.append("CHAIN_BINDING_MISMATCH:timestamp.snapshot_sha256")
+
+    verified = len(reasons) == 0
+    status = "UPDATE_VERIFIED_CANDIDATE" if verified else "UPDATE_REJECTED_HOLD"
+    core: dict[str, Any] = {
+        "schema": TUF_UPDATE_SCHEMA,
+        "chain": list(_TUF_ROLE_CHAIN),
+        "current_version": current_version,
+        "as_of_timestamp": str(as_of_timestamp),
+        "verified": verified,
+        "status": status,
+        "reasons": reasons,
+        "role_checks": role_checks,
+        "unknown_equals_pass": False,
+        "signature_mode": "LOCAL_DETERMINISTIC_SHA256_DIGEST_ONLY",
+        "adapter_hooks": build_resilience_adapter_hooks(),
+        "governance_locks": _resilience_governance_locks(),
+    }
+    core["verification_sha256"] = _canonical_sha256(core)
+    return core

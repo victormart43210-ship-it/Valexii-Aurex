@@ -45,7 +45,11 @@ from aurex.audit_sarif import (
 )
 from aurex.audit_treesitter import ALLOWED_LANGUAGES, extract_syntax_facts, probe_treesitter_runtime
 from aurex.auesklis import AuesklisOrchestrator
-from aurex.dispater_xlsx import extract_xlsx_reconcilable
+try:
+    from aurex.dispater_xlsx import extract_xlsx_reconcilable
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only sandbox fallback
+    def extract_xlsx_reconcilable(*_args: Any, **_kwargs: Any) -> Any:
+        raise ModuleNotFoundError("openpyxl is required for XLSX extraction")
 from aurex.intake_archive_corpus import (
     CorpusBudget,
     CorpusIngestionEngine,
@@ -1002,3 +1006,247 @@ def execute_unified_archive_operation(
     finally:
         if owns_collector:
             collector.shutdown()
+
+
+# ---------------------------------------------------------------------------
+# Operation Enterprise Shield (V35): Local Role-Based Access Control (RBAC)
+# Apache Casbin PERM-model semantics (subject, object, action, effect) with
+# strict deny-override and fail-closed default deny.
+# ---------------------------------------------------------------------------
+
+LOCAL_RBAC_SCHEMA = "valexii.gate.local_rbac.v1"
+RBAC_ADAPTERS_SCHEMA = "valexii.gate.rbac_adapter_hooks.v1"
+
+LOCAL_RBAC_ROLES: tuple[str, ...] = (
+    "billing_clerk",
+    "safety_dot_director",
+    "owner_admin",
+)
+
+LOCAL_RBAC_RESOURCES: tuple[str, ...] = (
+    "financial",
+    "leakage",
+    "intake",
+    "dot_medical",
+    "dot_equipment",
+    "amelioration",
+    "payroll_billing_export",
+    "packet_export",
+    "backup_verify",
+    "update_verify",
+    "system_admin",
+    "hold_clear",
+)
+
+LOCAL_RBAC_ACTIONS: tuple[str, ...] = (
+    "read",
+    "export",
+    "verify",
+    "admin",
+    "auto_clear",
+)
+
+CASBIN_PERM_MODEL = """[request_definition]
+r = sub, obj, act
+
+[policy_definition]
+p = sub, obj, act, eft
+
+[policy_effect]
+e = some(where (p.eft == allow)) && !some(where (p.eft == deny))
+
+[matchers]
+m = r.sub == p.sub && r.obj == p.obj && r.act == p.act
+"""
+
+# Canonical local policy rules: (subject, object, action, effect)
+LOCAL_RBAC_POLICIES: tuple[tuple[str, str, str, str], ...] = (
+    # billing_clerk: read financial/leakage/intake; DENY DOT medical & system/update admin
+    ("billing_clerk", "financial", "read", "allow"),
+    ("billing_clerk", "leakage", "read", "allow"),
+    ("billing_clerk", "intake", "read", "allow"),
+    ("billing_clerk", "dot_medical", "read", "deny"),
+    ("billing_clerk", "dot_medical", "export", "deny"),
+    ("billing_clerk", "dot_medical", "admin", "deny"),
+    ("billing_clerk", "system_admin", "read", "deny"),
+    ("billing_clerk", "system_admin", "admin", "deny"),
+    ("billing_clerk", "update_verify", "verify", "deny"),
+    ("billing_clerk", "update_verify", "admin", "deny"),
+    ("billing_clerk", "backup_verify", "verify", "deny"),
+    ("billing_clerk", "hold_clear", "auto_clear", "deny"),
+    # safety_dot_director: read DOT/equipment/amelioration; DENY payroll/billing exports & system/update admin
+    ("safety_dot_director", "dot_medical", "read", "allow"),
+    ("safety_dot_director", "dot_equipment", "read", "allow"),
+    ("safety_dot_director", "amelioration", "read", "allow"),
+    ("safety_dot_director", "payroll_billing_export", "read", "deny"),
+    ("safety_dot_director", "payroll_billing_export", "export", "deny"),
+    ("safety_dot_director", "financial", "export", "deny"),
+    ("safety_dot_director", "system_admin", "read", "deny"),
+    ("safety_dot_director", "system_admin", "admin", "deny"),
+    ("safety_dot_director", "update_verify", "verify", "deny"),
+    ("safety_dot_director", "update_verify", "admin", "deny"),
+    ("safety_dot_director", "backup_verify", "verify", "deny"),
+    ("safety_dot_director", "hold_clear", "auto_clear", "deny"),
+    # owner_admin: read all domains + export packets + verify backups/updates; NO auto-clearing holds
+    ("owner_admin", "financial", "read", "allow"),
+    ("owner_admin", "leakage", "read", "allow"),
+    ("owner_admin", "intake", "read", "allow"),
+    ("owner_admin", "dot_medical", "read", "allow"),
+    ("owner_admin", "dot_equipment", "read", "allow"),
+    ("owner_admin", "amelioration", "read", "allow"),
+    ("owner_admin", "payroll_billing_export", "read", "allow"),
+    ("owner_admin", "payroll_billing_export", "export", "allow"),
+    ("owner_admin", "packet_export", "export", "allow"),
+    ("owner_admin", "backup_verify", "verify", "allow"),
+    ("owner_admin", "update_verify", "verify", "allow"),
+    ("owner_admin", "system_admin", "read", "allow"),
+    ("owner_admin", "hold_clear", "auto_clear", "deny"),
+    ("owner_admin", "financial", "auto_clear", "deny"),
+    ("owner_admin", "dot_medical", "auto_clear", "deny"),
+    ("owner_admin", "dot_equipment", "auto_clear", "deny"),
+    ("owner_admin", "system_admin", "auto_clear", "deny"),
+)
+
+
+def build_rbac_adapter_hooks() -> dict[str, Any]:
+    """Return Apache-2.0 OptiPlex-only adapter hook manifest for pycasbin."""
+    return {
+        "schema": RBAC_ADAPTERS_SCHEMA,
+        "status": "ABSENT_HOOK_ONLY",
+        "agpl_rejected": True,
+        "hooks": [
+            {
+                "id": "pycasbin",
+                "label": "Apache Casbin (pycasbin PERM Policy Engine)",
+                "license": "Apache-2.0",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            }
+        ],
+    }
+
+
+def _rbac_governance_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "PERMITTED_EFFECT": "NONE",
+        "STATUS": "ADVISORY_ONLY",
+        "CONFIRMED_RECOVERY_USD": "0.00",
+        "AUTO_CLEAR_ALLOWED": False,
+    }
+
+
+def evaluate_local_rbac_policy(
+    role: str,
+    resource: str,
+    action: str = "read",
+    *,
+    extra_policies: Sequence[tuple[str, str, str, str]] = (),
+) -> dict[str, Any]:
+    """Evaluate Casbin PERM request ``(role, resource, action)`` with deny-override & default deny."""
+    sub = str(role or "").strip().lower()
+    obj = str(resource or "").strip().lower()
+    act = str(action or "").strip().lower()
+
+    def _finish(decision: str, matched_effect: str, reason: str, matched_rules: list[str]) -> dict[str, Any]:
+        core: dict[str, Any] = {
+            "schema": LOCAL_RBAC_SCHEMA,
+            "model": "CASBIN_PERM_DENY_OVERRIDE",
+            "subject": sub,
+            "object": obj,
+            "action": act,
+            "decision": decision,
+            "allowed": decision == "ALLOW",
+            "matched_effect": matched_effect,
+            "reason": reason,
+            "matched_rules": matched_rules,
+            "default_effect": "DENY",
+            "adapter_hooks": build_rbac_adapter_hooks(),
+            "governance_locks": _rbac_governance_locks(),
+        }
+        core["decision_sha256"] = _canonical_sha256(core)
+        return core
+
+    if sub not in LOCAL_RBAC_ROLES:
+        return _finish("DENY", "none", f"UNKNOWN_ROLE_FAIL_CLOSED:{sub or 'EMPTY'}", [])
+    if obj not in LOCAL_RBAC_RESOURCES:
+        return _finish("DENY", "none", f"UNKNOWN_RESOURCE_FAIL_CLOSED:{obj or 'EMPTY'}", [])
+    if act not in LOCAL_RBAC_ACTIONS:
+        return _finish("DENY", "none", f"UNKNOWN_ACTION_FAIL_CLOSED:{act or 'EMPTY'}", [])
+
+    # Even if an extra allow rule tries to permit auto_clear or hold_clear, deny override holds hard locks.
+    all_policies: list[tuple[str, str, str, str]] = list(LOCAL_RBAC_POLICIES)
+    for pol in extra_policies:
+        if len(pol) == 4:
+            p_sub, p_obj, p_act, p_eft = (str(x).strip().lower() for x in pol)
+            if p_eft in ("allow", "deny"):
+                all_policies.append((p_sub, p_obj, p_act, p_eft))
+
+    has_allow = False
+    has_deny = False
+    matched_rules: list[str] = []
+    for p_sub, p_obj, p_act, p_eft in all_policies:
+        if p_sub == sub and p_obj == obj and p_act == act:
+            matched_rules.append(f"{p_sub},{p_obj},{p_act},{p_eft}")
+            if p_eft == "deny":
+                has_deny = True
+            elif p_eft == "allow":
+                has_allow = True
+
+    if act == "auto_clear" or obj == "hold_clear":
+        return _finish("DENY", "deny", "HARD_LOCK_NO_AUTO_CLEAR", matched_rules or [f"{sub},{obj},{act},deny"])
+    if has_deny:
+        return _finish("DENY", "deny", "EXPLICIT_DENY_OVERRIDE", matched_rules)
+    if has_allow:
+        return _finish("ALLOW", "allow", "EXPLICIT_ALLOW", matched_rules)
+    return _finish("DENY", "none", "DEFAULT_DENY_NO_ALLOW_RULE", matched_rules)
+
+
+def build_local_rbac_matrix(role: str) -> dict[str, Any]:
+    """Evaluate representative domain access matrix for a local role."""
+    probes: tuple[tuple[str, str], ...] = (
+        ("financial", "read"),
+        ("leakage", "read"),
+        ("intake", "read"),
+        ("dot_medical", "read"),
+        ("dot_equipment", "read"),
+        ("amelioration", "read"),
+        ("payroll_billing_export", "export"),
+        ("packet_export", "export"),
+        ("backup_verify", "verify"),
+        ("update_verify", "verify"),
+        ("system_admin", "admin"),
+        ("hold_clear", "auto_clear"),
+    )
+    decisions = [evaluate_local_rbac_policy(role, res, act) for res, act in probes]
+    role_valid = str(role or "").strip().lower() in LOCAL_RBAC_ROLES
+    core: dict[str, Any] = {
+        "schema": LOCAL_RBAC_SCHEMA,
+        "role": str(role or "").strip().lower(),
+        "role_known": role_valid,
+        "default_effect": "DENY",
+        "deny_override": True,
+        "perm_model_sha256": hashlib.sha256(CASBIN_PERM_MODEL.encode("utf-8")).hexdigest(),
+        "checks": [
+            {
+                "object": d["object"],
+                "action": d["action"],
+                "decision": d["decision"],
+                "reason": d["reason"],
+            }
+            for d in decisions
+        ],
+        "allow_count": sum(1 for d in decisions if d["decision"] == "ALLOW"),
+        "deny_count": sum(1 for d in decisions if d["decision"] == "DENY"),
+        "adapter_hooks": build_rbac_adapter_hooks(),
+        "governance_locks": _rbac_governance_locks(),
+    }
+    core["matrix_sha256"] = _canonical_sha256(core)
+    return core
