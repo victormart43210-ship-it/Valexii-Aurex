@@ -1,0 +1,6 @@
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_anastylosis_saxos_v37.py
+docs/ANASTYLOSIS_SAXOS_V37_AGENT_HANDOFF.md
+docs/ANASTYLOSIS_SAXOS_V37_CHANGED_SOURCE_PATHS.txt

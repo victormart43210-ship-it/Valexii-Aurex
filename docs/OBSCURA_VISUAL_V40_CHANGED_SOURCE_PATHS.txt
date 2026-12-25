@@ -1,0 +1,6 @@
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_obscura_visual_v40.py
+docs/OBSCURA_VISUAL_V40_AGENT_HANDOFF.md
+docs/OBSCURA_VISUAL_V40_CHANGED_SOURCE_PATHS.txt

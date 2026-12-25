@@ -1,0 +1,7 @@
+aurex/audit_self_rea_scanner.py
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_self_rea_vortex_v41.py
+docs/SELF_REA_VORTEX_V41_AGENT_HANDOFF.md
+docs/SELF_REA_VORTEX_V41_CHANGED_SOURCE_PATHS.txt

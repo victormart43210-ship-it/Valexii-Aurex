@@ -4050,3 +4050,6704 @@ def build_process_mining_projection(
         "governance_locks": report["governance_locks"],
     }
     return {**core, "projection_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# Operation Aegean-Tokyo Bridge (V36): UMLGraph-Inspired Declarative Lineage
+# Spec + Cheetah-Grid-Ready Forensics Table Projection.
+# ---------------------------------------------------------------------------
+
+UMLGRAPH_LINEAGE_SCHEMA = "valexii.surface.umlgraph_lineage.v1"
+SAMSARA_EXCEL_PROJECTION_SCHEMA = "valexii.surface.samsara_excel_forensics.v1"
+
+
+def build_samsara_excel_forensics_projection(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    xlsx_bytes: bytes | None = None,
+    xlsx_filename: str = "legacy_bookkeeper_ledger.xlsx",
+    samsara_csv_drops: Sequence[tuple[str, bytes]] | None = None,
+    scene: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build V36 read-only projection with UMLGraph lineage & tabular forensics rows."""
+    from aurex.audit_business_reconstruction import build_samsara_excel_forensics_report
+
+    report = build_samsara_excel_forensics_report(
+        dataset=dataset,
+        as_of_date=as_of_date,
+        xlsx_bytes=xlsx_bytes,
+        xlsx_filename=xlsx_filename,
+        samsara_csv_drops=samsara_csv_drops,
+    )
+
+    scene_ids: set[str] = set()
+    if isinstance(scene, Mapping):
+        for ent in scene.get("entities") or []:
+            if isinstance(ent, Mapping):
+                eid = str(ent.get("id") or "").strip()
+                if eid:
+                    scene_ids.add(eid)
+
+    xf = report["xlsx_forensics"]
+    q_count = int(report["quarantine_count"])
+    s_alerts = list(report["samsara_alerts"])
+    x_findings = list(xf["findings"])
+
+    def _status_badge(has_p0: bool, has_warn: bool) -> str:
+        if has_p0:
+            return "HOLD"
+        if has_warn:
+            return "WARN"
+        return "CLEAN"
+
+    x_has_p0 = any(f.get("severity") == "P0_BLOCKING_HOLD" for f in x_findings) or bool(xf.get("guard_errors"))
+    x_has_warn = bool(x_findings) and not x_has_p0
+    s_has_p0 = any(a.get("severity") == "P0_BLOCKING_HOLD" for a in s_alerts)
+    s_has_warn = bool(s_alerts) and not s_has_p0
+    raw_drop_count = 1 + len(report["samsara_drops"])
+
+    nodes: list[dict[str, Any]] = [
+        {
+            "id": "stage:raw_drop",
+            "label": "Raw Drop",
+            "subtitle": f"{raw_drop_count} offline file(s)",
+            "adapter_stage": "Input",
+            "tier": 0,
+            "status": "INFO",
+            "count": raw_drop_count,
+            "quarantine_count": 0,
+        },
+        {
+            "id": "stage:auto_guess_adapter",
+            "label": "Auto-Guess Adapter",
+            "subtitle": f"Embulk/Fluent-Bit · Q={q_count}",
+            "adapter_stage": "Sniffer->Normalizer",
+            "tier": 1,
+            "status": "HOLD" if q_count > 0 else "CLEAN",
+            "count": raw_drop_count,
+            "quarantine_count": q_count,
+        },
+        {
+            "id": "stage:formula_forensics",
+            "label": "Formula Forensics",
+            "subtitle": f"{xf['finding_count']} defect(s) · {len(report['optimization_blueprint'])} rule(s)",
+            "adapter_stage": "audit_xlsx_formula_forensics",
+            "tier": 2,
+            "status": _status_badge(x_has_p0, x_has_warn),
+            "count": int(xf["finding_count"]),
+            "quarantine_count": len(xf.get("guard_errors") or []),
+        },
+        {
+            "id": "stage:samsara_dot",
+            "label": "Samsara DOT / PM",
+            "subtitle": f"{len(s_alerts)} alert(s) (395/396.11/PM)",
+            "adapter_stage": "dot_and_obsidian_pm",
+            "tier": 2,
+            "status": _status_badge(s_has_p0, s_has_warn),
+            "count": len(s_alerts),
+            "quarantine_count": sum(int(d.get("quarantined_count") or 0) for d in report["samsara_drops"]),
+        },
+        {
+            "id": "stage:financial_recon",
+            "label": "Financial Recon",
+            "subtitle": "Decimal / cents exactness",
+            "adapter_stage": "audit_duckdb_reconcile",
+            "tier": 2,
+            "status": "HOLD" if x_has_p0 else "CLEAN",
+            "count": len(report["optimization_blueprint"]),
+            "quarantine_count": 0,
+        },
+        {
+            "id": "stage:monday_packet",
+            "label": "Monday-Morning Packet",
+            "subtitle": "ADVISORY_ONLY · RECOVERY=$0.00",
+            "adapter_stage": "Surface / Typst",
+            "tier": 3,
+            "status": "HOLD" if report["hold_or_finding_present"] else "CLEAN",
+            "count": int(xf["finding_count"]) + len(s_alerts) + q_count,
+            "quarantine_count": q_count,
+        },
+    ]
+
+    edges: list[dict[str, Any]] = [
+        {"id": "e:raw->adapter", "from": "stage:raw_drop", "to": "stage:auto_guess_adapter", "relation": "SNIFF_ROUTE", "status": "INFO"},
+        {"id": "e:adapter->forensics", "from": "stage:auto_guess_adapter", "to": "stage:formula_forensics", "relation": "LEGACY_XLSX", "status": _status_badge(x_has_p0, x_has_warn)},
+        {"id": "e:adapter->samsara", "from": "stage:auto_guess_adapter", "to": "stage:samsara_dot", "relation": "HOS_DVIR_PM", "status": _status_badge(s_has_p0, s_has_warn)},
+        {"id": "e:adapter->recon", "from": "stage:auto_guess_adapter", "to": "stage:financial_recon", "relation": "TABULAR_DECIMAL", "status": "HOLD" if x_has_p0 else "CLEAN"},
+        {"id": "e:forensics->monday", "from": "stage:formula_forensics", "to": "stage:monday_packet", "relation": "BLUEPRINT_HOLD", "status": _status_badge(x_has_p0, x_has_warn)},
+        {"id": "e:samsara->monday", "from": "stage:samsara_dot", "to": "stage:monday_packet", "relation": "DOT_PM_HOLD", "status": _status_badge(s_has_p0, s_has_warn)},
+        {"id": "e:recon->monday", "from": "stage:financial_recon", "to": "stage:monday_packet", "relation": "RECON_HOLD", "status": "HOLD" if x_has_p0 else "CLEAN"},
+    ]
+
+    umlgraph_lineage: dict[str, Any] = {
+        "schema": UMLGRAPH_LINEAGE_SCHEMA,
+        "spec": "umlgraph_declarative_v1",
+        "license": "BSD-3-Clause",
+        "adapter_stage": "Input->Sniffer->Normalizer->Forensics->Packet",
+        "quarantine_count": q_count,
+        "node_count": len(nodes),
+        "edge_count": len(edges),
+        "nodes": nodes,
+        "edges": edges,
+    }
+
+    forensics_table_rows: list[dict[str, Any]] = []
+    for f in x_findings:
+        cell_anchor = f"{f.get('sheet', '')}!{f.get('cell_ref', '')}"
+        forensics_table_rows.append(
+            {
+                "row_id": str(f.get("finding_id") or cell_anchor),
+                "source": "XLSX_FORENSICS",
+                "category": str(f.get("defect_type") or "UNKNOWN"),
+                "severity": str(f.get("severity") or "P1_HIGH"),
+                "subject": cell_anchor,
+                "status": "HOLD",
+                "detail": str(f.get("summary") or ""),
+                "focus_select_id": cell_anchor,
+                "focus_in_active_scene": False,
+            }
+        )
+    for a in s_alerts:
+        subj = str(a.get("subject_id") or "UNKNOWN")
+        forensics_table_rows.append(
+            {
+                "row_id": str(a.get("alert_id") or subj),
+                "source": str(a.get("source") or "SAMSARA"),
+                "category": str(a.get("cfr_basis") or "DOT_PM"),
+                "severity": str(a.get("severity") or "P1_HIGH"),
+                "subject": subj,
+                "status": str(a.get("status") or "HOLD"),
+                "detail": str(a.get("summary") or ""),
+                "focus_select_id": subj,
+                "focus_in_active_scene": bool(subj in scene_ids) if scene_ids else False,
+            }
+        )
+    for q_idx, qr in enumerate(report["quarantined_records"], start=1):
+        q_src = str(qr.get("source_filename") or "drop")
+        q_reasons = ", ".join(str(r) for r in (qr.get("reasons") or [])) or "QUARANTINED"
+        forensics_table_rows.append(
+            {
+                "row_id": f"QUAR-{q_idx:03d}",
+                "source": "QUARANTINE",
+                "category": "INVALID_OR_UNKNOWN",
+                "severity": "P0_BLOCKING_HOLD",
+                "subject": f"{q_src}:r{qr.get('row_index', 0)}",
+                "status": "HOLD",
+                "detail": q_reasons,
+                "focus_select_id": q_src,
+                "focus_in_active_scene": False,
+            }
+        )
+
+    core: dict[str, Any] = {
+        "schema": SAMSARA_EXCEL_PROJECTION_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": report["dataset"],
+        "as_of_date": report["as_of_date"],
+        "status": report["status"],
+        "hold_or_finding_present": report["hold_or_finding_present"],
+        "xlsx_route": report["xlsx_route"],
+        "xlsx_forensics": report["xlsx_forensics"],
+        "samsara_drops": report["samsara_drops"],
+        "samsara_alerts": report["samsara_alerts"],
+        "samsara_alert_count": report["samsara_alert_count"],
+        "quarantined_records": report["quarantined_records"],
+        "quarantine_count": report["quarantine_count"],
+        "optimization_blueprint": report["optimization_blueprint"],
+        "auto_apply_allowed": False,
+        "umlgraph_lineage": umlgraph_lineage,
+        "forensics_table_rows": forensics_table_rows,
+        "adapter_hooks": report["adapter_hooks"],
+        "report_sha256": report["report_sha256"],
+        "governance_locks": report["governance_locks"],
+    }
+    return {**core, "projection_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# Operation Anastylosis (V37): SAX.OS Symbiotic Adaptive Morphology Engine,
+# Pure-Stdlib ASCII DXF Blueprint Reader/Exporter, and Commercial-Safe Hooks.
+# ZERO GPL/AGPL dependencies (3DHOP, MeshLab, xeokit explicitly rejected).
+# Exact Decimal / integer-cents arithmetic ONLY (zero Python floats).
+# ---------------------------------------------------------------------------
+
+from decimal import ROUND_HALF_EVEN
+
+ADAPTIVE_MORPHOLOGY_SCHEMA = "valexii.surface.adaptive_morphology.v1"
+ANASTYLOSIS_ADAPTER_HOOKS_SCHEMA = "valexii.surface.anastylosis_adapter_hooks.v1"
+DXF_BLUEPRINT_SUMMARY_SCHEMA = "valexii.surface.dxf_blueprint_summary.v1"
+
+MORPHOLOGY_TOPOLOGY_MAP: dict[str, str] = {
+    "FLEET_DOT_DOMINANT": "LINEAR_CORRIDOR_SPINE",
+    "LEAKAGE_DISPUTE_DOMINANT": "TERRACED_STRATIGRAPHY",
+    "LABOR_OVERTIME_DOMINANT": "RADIAL_COURTYARD",
+    "BALANCED_INDUSTRIAL": "TWIN_WING_COMPOUND",
+}
+STRATIGRAPHIC_LAYERS: tuple[str, ...] = (
+    "EXTANT_VERIFIED",
+    "EXCAVATION_VOID",
+    "ANASTYLOSIS_CANDIDATE",
+)
+DXF_LAYERS: tuple[tuple[str, int], ...] = (
+    ("EXTANT_VERIFIED", 3),     # Green (ACI 3)
+    ("HOLD_DEFECT", 1),         # Red / Defect (ACI 1)
+    ("AMELIORATION_SHELL", 5),  # Cyan/Blue shell (ACI 5)
+    ("GRID_AXES", 8),           # Slate axes (ACI 8)
+)
+RECONSTRUCTION_STAGES: tuple[str, ...] = (
+    "PAST_RUIN",
+    "PRESENT_AUDIT",
+    "AMELIORATED_BLUEPRINT",
+)
+REJECTED_COPYLEFT_PACKAGES: tuple[str, ...] = ("3dhop", "meshlab", "xeokit")
+
+_DXF_MAX_BYTES = 524_288
+_DXF_MAX_ENTITIES = 5_000
+_DXF_QUANT_RATIO = Decimal("0.0001")
+_DXF_QUANT_COORD = Decimal("0.01")
+_DXF_ALLOWED_ENTITIES: frozenset[str] = frozenset(
+    {"LINE", "LWPOLYLINE", "POLYLINE", "TEXT", "MTEXT", "POINT", "CIRCLE", "ARC", "INSERT"}
+)
+
+
+def _anastylosis_governance_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_CLEAR_ALLOWED": False,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def build_anastylosis_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive OptiPlex hooks only; zero GPL/AGPL deps or Chromebook installs."""
+    specs = (
+        ("potree", "BSD-2-Clause", "surface", "Cross-section clipping & large-scale point-cloud inspection"),
+        ("smithsonian_voyager", "Apache-2.0", "surface", "Solid / X-Ray / Blueprint monument inspection & annotation model"),
+        ("openseadragon", "BSD-3-Clause", "surface", "Deep-zoom & Then-vs-Now reconstruction curtain comparison"),
+        ("ezdxf", "MIT", "audit", "OptiPlex offline AutoCAD DXF layer authoring & validation"),
+        ("dxf_parser", "MIT", "intake", "OptiPlex offline ASCII DXF ingestion & entity indexing"),
+    )
+    adapters = [
+        {
+            "id": aid,
+            "spdx_license": lic,
+            "layer": layer,
+            "purpose": purpose,
+            "enabled": False,
+            "status": "ABSENT_HOOK_ONLY",
+            "upstream_integrated": False,
+            "install_on_chromebook": False,
+            "cdn_allowed": False,
+            "gpl_agpl_rejected": True,
+            "execution_authority": "NONE",
+        }
+        for aid, lic, layer, purpose in specs
+    ]
+    return {
+        "schema": ANASTYLOSIS_ADAPTER_HOOKS_SCHEMA,
+        "upstream_integrated": False,
+        "cdn_allowed": False,
+        "gpl_agpl_rejected": True,
+        "rejected_copyleft_packages": list(REJECTED_COPYLEFT_PACKAGES),
+        "execution_authority": "NONE",
+        "adapters": adapters,
+    }
+
+
+def _to_finite_nonneg_decimal(raw: Any, quant: Decimal = _DXF_QUANT_RATIO) -> Decimal:
+    if isinstance(raw, (bool, float)):
+        return Decimal("0").quantize(quant)
+    try:
+        val = Decimal(str(raw).strip())
+    except (InvalidOperation, ValueError):
+        return Decimal("0").quantize(quant)
+    if not val.is_finite() or val < Decimal("0"):
+        return Decimal("0").quantize(quant)
+    return val.quantize(quant, rounding=ROUND_HALF_EVEN)
+
+
+def _normalize_four_weights(
+    raw_leakage: Decimal,
+    raw_dot: Decimal,
+    raw_equipment: Decimal,
+    raw_labor: Decimal,
+) -> dict[str, str]:
+    total = raw_leakage + raw_dot + raw_equipment + raw_labor
+    if total <= Decimal("0"):
+        return {
+            "financial_leakage": "0.2500",
+            "dot_safety_holds": "0.2500",
+            "equipment_docs": "0.2500",
+            "labor_overtime": "0.2500",
+        }
+    w_leak = (raw_leakage / total).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+    w_dot = (raw_dot / total).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+    w_eq = (raw_equipment / total).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+    # Remainder ensures exact Decimal sum == 1.0000 with zero rounding drift.
+    w_labor = (Decimal("1.0000") - w_leak - w_dot - w_eq).quantize(
+        _DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN
+    )
+    if w_labor < Decimal("0"):
+        w_labor = Decimal("0.0000")
+    return {
+        "financial_leakage": str(w_leak),
+        "dot_safety_holds": str(w_dot),
+        "equipment_docs": str(w_eq),
+        "labor_overtime": str(w_labor),
+    }
+
+
+def _classify_morphology_class(weights: Mapping[str, str]) -> str:
+    w_leak = Decimal(weights["financial_leakage"])
+    w_dot = Decimal(weights["dot_safety_holds"])
+    w_eq = Decimal(weights["equipment_docs"])
+    w_labor = Decimal(weights["labor_overtime"])
+    vals = [w_leak, w_dot, w_eq, w_labor]
+    top = max(vals)
+    spread = top - min(vals)
+    if spread <= Decimal("0.1500") or top < Decimal("0.3500"):
+        return "BALANCED_INDUSTRIAL"
+    # Deterministic priority order on exact ties: leakage -> dot/fleet -> labor
+    if w_leak == top:
+        return "LEAKAGE_DISPUTE_DOMINANT"
+    if w_labor == top:
+        return "LABOR_OVERTIME_DOMINANT"
+    return "FLEET_DOT_DOMINANT"
+
+
+def _build_topology_footprint(topology: str) -> list[dict[str, Any]]:
+    """Deterministic CAD blueprint footprint blocks (exact Decimal string coordinates)."""
+    if topology == "LINEAR_CORRIDOR_SPINE":
+        return [
+            {"zone": "INTAKE_DOCK", "layer": "EXTANT_VERIFIED", "x1": "0.00", "y1": "0.00", "x2": "24.00", "y2": "8.00"},
+            {"zone": "FLEET_DOT_SPINE", "layer": "HOLD_DEFECT", "x1": "28.00", "y1": "0.00", "x2": "68.00", "y2": "8.00"},
+            {"zone": "EQUIPMENT_BAY", "layer": "AMELIORATION_SHELL", "x1": "72.00", "y1": "0.00", "x2": "96.00", "y2": "8.00"},
+            {"zone": "SURFACE_GATE", "layer": "EXTANT_VERIFIED", "x1": "100.00", "y1": "0.00", "x2": "116.00", "y2": "8.00"},
+        ]
+    if topology == "TERRACED_STRATIGRAPHY":
+        return [
+            {"zone": "EXTANT_LEDGER_TERRACE", "layer": "EXTANT_VERIFIED", "x1": "0.00", "y1": "0.00", "x2": "80.00", "y2": "16.00"},
+            {"zone": "LEAKAGE_EXCAVATION", "layer": "HOLD_DEFECT", "x1": "10.00", "y1": "20.00", "x2": "70.00", "y2": "34.00"},
+            {"zone": "ANASTYLOSIS_CAP", "layer": "AMELIORATION_SHELL", "x1": "20.00", "y1": "38.00", "x2": "60.00", "y2": "50.00"},
+        ]
+    if topology == "RADIAL_COURTYARD":
+        return [
+            {"zone": "CORE_COURTYARD", "layer": "EXTANT_VERIFIED", "x1": "20.00", "y1": "20.00", "x2": "52.00", "y2": "44.00"},
+            {"zone": "NORTH_LABOR_WING", "layer": "HOLD_DEFECT", "x1": "12.00", "y1": "48.00", "x2": "60.00", "y2": "60.00"},
+            {"zone": "SOUTH_OVERTIME_SHELL", "layer": "AMELIORATION_SHELL", "x1": "12.00", "y1": "4.00", "x2": "60.00", "y2": "16.00"},
+        ]
+    # TWIN_WING_COMPOUND
+    return [
+        {"zone": "WEST_FINANCE_WING", "layer": "EXTANT_VERIFIED", "x1": "0.00", "y1": "0.00", "x2": "36.00", "y2": "24.00"},
+        {"zone": "EAST_FLEET_WING", "layer": "HOLD_DEFECT", "x1": "48.00", "y1": "0.00", "x2": "84.00", "y2": "24.00"},
+        {"zone": "CENTRAL_BRIDGE_SHELL", "layer": "AMELIORATION_SHELL", "x1": "36.00", "y1": "8.00", "x2": "48.00", "y2": "16.00"},
+    ]
+
+
+def build_adaptive_morphology_profile(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    root_dir: Path | None = None,
+    domain_signal_override: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compute deterministic SAX.OS Operational Morphology Profile with exact Decimal weights.
+
+    Zero Python floats, zero openpyxl dependency, strictly read-only.
+    """
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "basin_ridge").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    root = root_dir if root_dir is not None else Path(__file__).resolve().parents[1]
+    bundle = build_iron_ledger_bundle(dataset=ds, as_of_date=as_of_date)
+    tie_out = bundle["proof_of_cash_tie_out"]
+    dot = bundle["dot_audit_readiness"]
+    equip = bundle["equipment_registry"]
+    playbook = bundle["amelioration_playbook"]
+    actions = list(playbook.get("actions") or [])
+
+    # Check hash-verified synthetic fixture exposure when available (stdlib-only)
+    fixture_exposure_cents = 0
+    fixture_verified = False
+    if ds in ("mesa_october", "mesa_revised"):
+        try:
+            fx_data, _fx_sha = load_authorized_fixture(ds, root_dir=root)
+            fx_sum = fx_data.get("financial_summary") or {}
+            fixture_exposure_cents = usd_to_cents(str(fx_sum.get("identified_exposure_usd", "0.00")))
+            fixture_verified = True
+        except DuckDBReconcileError:
+            fixture_exposure_cents = 0
+            fixture_verified = False
+
+    if domain_signal_override is not None:
+        raw_leak = _to_finite_nonneg_decimal(domain_signal_override.get("financial_leakage", "0"))
+        raw_dot = _to_finite_nonneg_decimal(domain_signal_override.get("dot_safety_holds", "0"))
+        raw_eq = _to_finite_nonneg_decimal(domain_signal_override.get("equipment_docs", "0"))
+        raw_labor = _to_finite_nonneg_decimal(domain_signal_override.get("labor_overtime", "0"))
+        exposure_cents = usd_to_cents(str(_to_finite_nonneg_decimal(domain_signal_override.get("exposure_usd", "0.00"), _DXF_QUANT_COORD)))
+        labor_cents = usd_to_cents(str(_to_finite_nonneg_decimal(domain_signal_override.get("labor_usd", "0.00"), _DXF_QUANT_COORD)))
+        signal_source = "EXPLICIT_DOMAIN_SIGNAL_OVERRIDE"
+    else:
+        unbilled_cents = usd_to_cents(str(tie_out.get("unbilled_work_exposure_usd", "0.00")))
+        unmatched_cents = usd_to_cents(str(tie_out.get("unmatched_invoice_usd", "0.00")))
+        labor_cents = usd_to_cents(str(tie_out.get("labor_standby_total_usd", "0.00")))
+        exposure_cents = fixture_exposure_cents if fixture_verified else (unbilled_cents + unmatched_cents)
+        dot_gap_count = (
+            int(dot.get("expired_or_missing_count") or 0)
+            + int(dot.get("expiring_soon_count") or 0)
+            + int(dot.get("unknown_count") or 0)
+        )
+        eq_missing_count = int(equip.get("missing_doc_count") or 0)
+        # Convert dollars to normalized unit scores (cents / 50000 = $500 per unit) in exact Decimal
+        unit = Decimal("50000")
+        raw_leak = (Decimal(exposure_cents) / unit).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+        raw_dot = Decimal(dot_gap_count).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+        raw_eq = Decimal(eq_missing_count).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+        raw_labor = (Decimal(labor_cents) / unit).quantize(_DXF_QUANT_RATIO, rounding=ROUND_HALF_EVEN)
+        signal_source = (
+            "IRON_LEDGER_PLUS_HASH_VERIFIED_FIXTURE" if fixture_verified else "IRON_LEDGER_STDLIB_BUNDLE"
+        )
+
+    weights = _normalize_four_weights(raw_leak, raw_dot, raw_eq, raw_labor)
+    morphology_class = _classify_morphology_class(weights)
+    topology = MORPHOLOGY_TOPOLOGY_MAP[morphology_class]
+    footprint = _build_topology_footprint(topology)
+
+    # Stratigraphic layer assignments grounded strictly in observed bundle evidence
+    extant_verified_count = (
+        int(dot.get("verified_count") or 0)
+        + max(0, len(equip.get("assets") or []) - int(equip.get("missing_doc_count") or 0))
+    )
+    excavation_void_count = (
+        int(tie_out.get("missing_link_count") or 0)
+        + int(dot.get("expired_or_missing_count") or 0)
+        + int(dot.get("unknown_count") or 0)
+        + int(equip.get("missing_doc_count") or 0)
+    )
+    anastylosis_candidate_count = len(actions)
+
+    stratigraphy = [
+        {
+            "layer_id": "EXTANT_VERIFIED",
+            "dxf_layer": "EXTANT_VERIFIED",
+            "description": "Verified observed structures and compliant baseline records",
+            "count": extant_verified_count,
+            "evidence_state": "VERIFIED",
+            "color_hex": "#22C55E",
+        },
+        {
+            "layer_id": "EXCAVATION_VOID",
+            "dxf_layer": "HOLD_DEFECT",
+            "description": "Missing links, expired/unknown DOT records, or unverified docs (unknown != pass)",
+            "count": excavation_void_count,
+            "evidence_state": "OBSERVED_DEFECT" if excavation_void_count > 0 else "VERIFIED",
+            "color_hex": "#EF4444",
+        },
+        {
+            "layer_id": "ANASTYLOSIS_CANDIDATE",
+            "dxf_layer": "AMELIORATION_SHELL",
+            "description": "Proposed reconstruction shells tied to Amelioration Playbook actions (AUTO_CLEAR_ALLOWED=False)",
+            "count": anastylosis_candidate_count,
+            "evidence_state": "PROPOSED_GHOST",
+            "color_hex": "#38BDF8",
+            "financial_delta_usd": "0.00",
+        },
+    ]
+
+    # Bidirectional Temporal Reconstruction Sequence linked to audit_amelioration_chart.py actions
+    linked_shells = [
+        {
+            "action_id": str(act.get("action_id") or ""),
+            "domain": str(act.get("domain") or ""),
+            "priority": str(act.get("priority") or ""),
+            "blocking_hold_id": str(act.get("blocking_hold_id") or ""),
+            "exposure_usd": str(act.get("exposure_usd") or "0.00"),
+            "shell_color_hex": "#38BDF8",
+            "auto_clear_allowed": False,
+        }
+        for act in actions[:24]
+    ]
+    temporal_sequence = {
+        "direction": "BIDIRECTIONAL",
+        "forward_path": list(RECONSTRUCTION_STAGES),
+        "reverse_path": list(reversed(RECONSTRUCTION_STAGES)),
+        "stages": [
+            {
+                "stage_id": "PAST_RUIN",
+                "label": "Past Ruin (Unreconciled Intake)",
+                "excavation_void_count": excavation_void_count,
+                "candidate_exposure_usd": cents_to_usd(exposure_cents),
+                "auto_clear_allowed": False,
+            },
+            {
+                "stage_id": "PRESENT_AUDIT",
+                "label": "Present Audit (Stratified Holds)",
+                "extant_verified_count": extant_verified_count,
+                "blocking_hold_count": int(
+                    playbook["amelioration_readiness_delta"]["current_blocking_holds"]
+                ),
+                "auto_clear_allowed": False,
+            },
+            {
+                "stage_id": "AMELIORATED_BLUEPRINT",
+                "label": "Ameliorated Blueprint (Proposed Shells)",
+                "reconstruction_shell_count": len(actions),
+                "linked_action_ids": [s["action_id"] for s in linked_shells],
+                "financial_delta_usd": "0.00",
+                "auto_clear_allowed": False,
+            },
+        ],
+        "reconstruction_shells": linked_shells,
+    }
+
+    core: dict[str, Any] = {
+        "schema": ADAPTIVE_MORPHOLOGY_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": ds,
+        "company_name": bundle["company_name"],
+        "as_of_date": dot["as_of_date"],
+        "signal_source": signal_source,
+        "morphology_class": morphology_class,
+        "architectural_topology": topology,
+        "domain_weights": weights,
+        "raw_domain_signals": {
+            "financial_leakage": str(raw_leak),
+            "dot_safety_holds": str(raw_dot),
+            "equipment_docs": str(raw_eq),
+            "labor_overtime": str(raw_labor),
+        },
+        "financial_metrics": {
+            "candidate_exposure_cents": exposure_cents,
+            "candidate_exposure_usd": cents_to_usd(exposure_cents),
+            "labor_standby_cents": labor_cents,
+            "labor_standby_usd": cents_to_usd(labor_cents),
+            "confirmed_recovery_usd": "0.00",
+            "ghost_financial_delta_usd": "0.00",
+        },
+        "stratigraphic_layers": stratigraphy,
+        "topology_footprint": footprint,
+        "temporal_reconstruction_sequence": temporal_sequence,
+        "amelioration_playbook_sha256": str(playbook["playbook_sha256"]),
+        "dxf_layers": [{"name": name, "aci_color": color} for name, color in DXF_LAYERS],
+        "adapter_hooks": build_anastylosis_adapter_hooks(),
+        "governance_locks": _anastylosis_governance_locks(),
+    }
+    return {**core, "morphology_sha256": _canonical_sha256(core)}
+
+
+def _sanitize_dxf_text(raw: Any, max_len: int = 80) -> str:
+    txt = str(raw if raw is not None else "")
+    cleaned = "".join(ch if (32 <= ord(ch) <= 126) else " " for ch in txt)
+    return re.sub(r"\s+", " ", cleaned).strip()[:max_len]
+
+
+def export_morphology_dxf_blueprint(profile: Mapping[str, Any]) -> str:
+    """Export an offline AutoCAD-compatible ASCII DXF blueprint (pure stdlib, R2010 AC1024)."""
+    if not isinstance(profile, Mapping):
+        raise ValueError("profile must be a mapping")
+    dataset = _sanitize_dxf_text(profile.get("dataset", "basin_ridge"), 48)
+    topology = _sanitize_dxf_text(profile.get("architectural_topology", "TWIN_WING_COMPOUND"), 48)
+    morph = _sanitize_dxf_text(profile.get("morphology_class", "BALANCED_INDUSTRIAL"), 48)
+    footprint = profile.get("topology_footprint") or []
+    allowed_layers = {name for name, _ in DXF_LAYERS}
+
+    lines: list[str] = [
+        "0", "SECTION",
+        "2", "HEADER",
+        "9", "$ACADVER",
+        "1", "AC1024",
+        "9", "$INSUNITS",
+        "70", "6",
+        "0", "ENDSEC",
+        "0", "SECTION",
+        "2", "TABLES",
+        "0", "TABLE",
+        "2", "LAYER",
+        "70", str(len(DXF_LAYERS)),
+    ]
+    for lname, aci in DXF_LAYERS:
+        lines.extend([
+            "0", "LAYER",
+            "2", lname,
+            "70", "0",
+            "62", str(aci),
+            "6", "CONTINUOUS",
+        ])
+    lines.extend([
+        "0", "ENDTAB",
+        "0", "ENDSEC",
+        "0", "SECTION",
+        "2", "ENTITIES",
+        # Primary coordinate axes on GRID_AXES
+        "0", "LINE", "8", "GRID_AXES",
+        "10", "-4.00", "20", "0.00", "30", "0.00",
+        "11", "124.00", "21", "0.00", "31", "0.00",
+        "0", "LINE", "8", "GRID_AXES",
+        "10", "0.00", "20", "-4.00", "30", "0.00",
+        "11", "0.00", "21", "68.00", "31", "0.00",
+        # Title block annotation
+        "0", "TEXT", "8", "GRID_AXES",
+        "10", "0.00", "20", "64.00", "30", "0.00",
+        "40", "2.50",
+        "1", _sanitize_dxf_text(f"DISPATER SAX.OS {dataset} {morph} {topology} FIN=NONE PROD=HOLD", 96),
+    ])
+
+    for zone in footprint:
+        if not isinstance(zone, Mapping):
+            continue
+        lname = str(zone.get("layer") or "EXTANT_VERIFIED")
+        if lname not in allowed_layers:
+            lname = "EXTANT_VERIFIED"
+        x1 = str(_to_finite_nonneg_decimal(zone.get("x1", "0.00"), _DXF_QUANT_COORD))
+        y1 = str(_to_finite_nonneg_decimal(zone.get("y1", "0.00"), _DXF_QUANT_COORD))
+        x2 = str(_to_finite_nonneg_decimal(zone.get("x2", "10.00"), _DXF_QUANT_COORD))
+        y2 = str(_to_finite_nonneg_decimal(zone.get("y2", "10.00"), _DXF_QUANT_COORD))
+        zname = _sanitize_dxf_text(zone.get("zone", "ZONE"), 40)
+        lines.extend([
+            "0", "LWPOLYLINE",
+            "8", lname,
+            "90", "4",
+            "70", "1",
+            "10", x1, "20", y1,
+            "10", x2, "20", y1,
+            "10", x2, "20", y2,
+            "10", x1, "20", y2,
+            "0", "TEXT",
+            "8", lname,
+            "10", x1, "20", y1, "30", "0.00",
+            "40", "1.50",
+            "1", zname,
+        ])
+
+    lines.extend(["0", "ENDSEC", "0", "EOF"])
+    return "\n".join(lines) + "\n"
+
+
+def parse_dxf_blueprint_summary(
+    dxf_text: str | bytes,
+    *,
+    max_bytes: int = _DXF_MAX_BYTES,
+    max_entities: int = _DXF_MAX_ENTITIES,
+) -> dict[str, Any]:
+    """Bounded pure-stdlib ASCII DXF reader with strict fail-closed validation."""
+    if isinstance(dxf_text, bytes):
+        if len(dxf_text) > max_bytes:
+            raise ValueError(f"DXF payload exceeds byte limit ({max_bytes})")
+        try:
+            text = dxf_text.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise ValueError("DXF payload must be valid ASCII text") from exc
+    elif isinstance(dxf_text, str):
+        raw_bytes = dxf_text.encode("utf-8")
+        if len(raw_bytes) > max_bytes:
+            raise ValueError(f"DXF payload exceeds byte limit ({max_bytes})")
+        try:
+            raw_bytes.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise ValueError("DXF payload must be valid ASCII text") from exc
+        text = dxf_text
+    else:
+        raise ValueError("DXF payload must be ASCII str or bytes")
+
+    if not text.strip():
+        raise ValueError("DXF payload is empty")
+    if "\x00" in text:
+        raise ValueError("DXF payload contains forbidden null byte")
+
+    raw_lines = [ln.strip() for ln in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while raw_lines and raw_lines[-1] == "":
+        raw_lines.pop()
+    if len(raw_lines) < 6 or len(raw_lines) % 2 != 0:
+        raise ValueError("DXF payload has malformed group-code/value line pairing")
+
+    pairs: list[tuple[int, str]] = []
+    for i in range(0, len(raw_lines), 2):
+        code_raw, val = raw_lines[i], raw_lines[i + 1]
+        if not re.fullmatch(r"-?\d+", code_raw):
+            raise ValueError(f"Invalid DXF group code at line {i + 1}: {code_raw!r}")
+        pairs.append((int(code_raw), val))
+
+    if pairs[-1] != (0, "EOF"):
+        raise ValueError("DXF payload missing terminating (0, EOF)")
+
+    sections_seen: set[str] = set()
+    defined_layers: list[str] = []
+    entity_counts_by_type: dict[str, int] = {}
+    entity_counts_by_layer: dict[str, int] = {}
+    xs: list[Decimal] = []
+    ys: list[Decimal] = []
+    acad_version = "UNKNOWN"
+    entity_count = 0
+
+    in_section: str | None = None
+    in_entities = False
+    in_tables = False
+    cur_record_type: str | None = None
+    cur_layer: str | None = None
+
+    idx = 0
+    while idx < len(pairs):
+        code, val = pairs[idx]
+        if code == 0 and val == "SECTION":
+            if idx + 1 >= len(pairs) or pairs[idx + 1][0] != 2:
+                raise ValueError("Malformed SECTION header in DXF")
+            in_section = pairs[idx + 1][1].upper()
+            sections_seen.add(in_section)
+            in_entities = in_section == "ENTITIES"
+            in_tables = in_section == "TABLES"
+            cur_record_type = None
+            cur_layer = None
+            idx += 2
+            continue
+        if code == 0 and val == "ENDSEC":
+            in_section = None
+            in_entities = False
+            in_tables = False
+            cur_record_type = None
+            cur_layer = None
+            idx += 1
+            continue
+        if in_section == "HEADER" and code == 9 and val == "$ACADVER":
+            if idx + 1 < len(pairs) and pairs[idx + 1][0] == 1:
+                acad_version = pairs[idx + 1][1]
+                idx += 2
+                continue
+        if in_tables and code == 0:
+            cur_record_type = val.upper()
+        elif in_tables and cur_record_type == "LAYER" and code == 2:
+            if val and val not in defined_layers:
+                defined_layers.append(val)
+        elif in_entities:
+            if code == 0 and val != "EOF":
+                etype = val.upper()
+                if etype not in _DXF_ALLOWED_ENTITIES:
+                    raise ValueError(f"Unsupported or malformed DXF entity type: {etype!r}")
+                entity_count += 1
+                if entity_count > max_entities:
+                    raise ValueError(f"DXF entity count exceeds limit ({max_entities})")
+                cur_record_type = etype
+                cur_layer = "0"
+                entity_counts_by_type[etype] = entity_counts_by_type.get(etype, 0) + 1
+            elif cur_record_type is not None:
+                if code == 8:
+                    cur_layer = val or "0"
+                    entity_counts_by_layer[cur_layer] = entity_counts_by_layer.get(cur_layer, 0) + 1
+                elif code in (10, 11):
+                    try:
+                        dv = Decimal(val)
+                        if not dv.is_finite():
+                            raise ValueError(f"Non-finite DXF X coordinate: {val!r}")
+                        xs.append(dv.quantize(_DXF_QUANT_COORD, rounding=ROUND_HALF_EVEN))
+                    except InvalidOperation as exc:
+                        raise ValueError(f"Invalid DXF X coordinate: {val!r}") from exc
+                elif code in (20, 21):
+                    try:
+                        dv = Decimal(val)
+                        if not dv.is_finite():
+                            raise ValueError(f"Non-finite DXF Y coordinate: {val!r}")
+                        ys.append(dv.quantize(_DXF_QUANT_COORD, rounding=ROUND_HALF_EVEN))
+                    except InvalidOperation as exc:
+                        raise ValueError(f"Invalid DXF Y coordinate: {val!r}") from exc
+        idx += 1
+
+    required_sections = {"HEADER", "TABLES", "ENTITIES"}
+    missing = sorted(required_sections - sections_seen)
+    if missing:
+        raise ValueError(f"DXF payload missing required section(s): {', '.join(missing)}")
+
+    bounds = {
+        "min_x": str(min(xs)) if xs else "0.00",
+        "max_x": str(max(xs)) if xs else "0.00",
+        "min_y": str(min(ys)) if ys else "0.00",
+        "max_y": str(max(ys)) if ys else "0.00",
+    }
+    core: dict[str, Any] = {
+        "schema": DXF_BLUEPRINT_SUMMARY_SCHEMA,
+        "acad_version": acad_version,
+        "sections": sorted(sections_seen),
+        "defined_layers": sorted(defined_layers),
+        "entity_count": entity_count,
+        "entity_counts_by_type": dict(sorted(entity_counts_by_type.items())),
+        "entity_counts_by_layer": dict(sorted(entity_counts_by_layer.items())),
+        "bounds": bounds,
+        "byte_length": len(text.encode("ascii")),
+        "dxf_sha256": hashlib.sha256(text.encode("ascii")).hexdigest(),
+        "governance_locks": _anastylosis_governance_locks(),
+    }
+    return {**core, "summary_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# Operation Aerospace REANA (V38): CERN REANA Reproducible Workflow Manifest,
+# NASA Open MCT Limit-State Telemetry, DARPA LineUp Exact-Decimal Ranking,
+# and 5 Permissive OptiPlex Adapter Hooks (ZERO GPL/AGPL dependencies).
+# Exact Decimal / integer-cents arithmetic ONLY (zero Python floats).
+# ---------------------------------------------------------------------------
+
+REANA_TELEMETRY_SCHEMA = "valexii.surface.reana_telemetry.v1"
+REANA_ADAPTER_HOOKS_SCHEMA = "valexii.surface.reana_adapter_hooks.v1"
+REANA_YAML_VERSION = "0.9.3"
+OPENMCT_LIMIT_STATES: tuple[str, ...] = ("NOMINAL", "WARNING", "CRITICAL")
+_LIMIT_STATE_RANK: dict[str, int] = {"NOMINAL": 0, "WARNING": 1, "CRITICAL": 2}
+_LINEUP_WEIGHTS: dict[str, Decimal] = {
+    "safety_dot": Decimal("0.5500"),
+    "financial_exposure": Decimal("0.3000"),
+    "equipment_doc": Decimal("0.1000"),
+    "hold_urgency": Decimal("0.0500"),
+}
+_LINEUP_QUANT = Decimal("0.01")
+_SCORE_MIN = Decimal("0.00")
+_SCORE_MAX = Decimal("100.00")
+
+
+def _reana_governance_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_CLEAR_ALLOWED": False,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def build_reana_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive OptiPlex hooks only; zero GPL/AGPL deps or installs."""
+    specs = (
+        ("reana", "MIT", "audit", "Declarative serial reproducible audit workflow execution (reana.yaml)"),
+        ("phoenix", "Apache-2.0", "surface", "3D event-display geometry inspection & label collision culling"),
+        ("openmct", "Apache-2.0", "surface", "Mission-control limit-state telemetry channels (NOMINAL/WARNING/CRITICAL)"),
+        ("lineup", "MIT", "audit", "Deterministic multi-attribute priority ranking for Monday-Morning Brief"),
+        ("vega", "BSD-3-Clause", "surface", "Declarative offline telemetry visualization specification hooks"),
+    )
+    adapters = [
+        {
+            "id": aid,
+            "spdx_license": lic,
+            "layer": layer,
+            "purpose": purpose,
+            "enabled": False,
+            "status": "ABSENT_HOOK_ONLY",
+            "upstream_integrated": False,
+            "install_on_chromebook": False,
+            "cdn_allowed": False,
+            "gpl_agpl_rejected": True,
+            "execution_authority": "NONE",
+        }
+        for aid, lic, layer, purpose in specs
+    ]
+    return {
+        "schema": REANA_ADAPTER_HOOKS_SCHEMA,
+        "upstream_integrated": False,
+        "cdn_allowed": False,
+        "gpl_agpl_rejected": True,
+        "execution_authority": "NONE",
+        "adapters": adapters,
+    }
+
+
+def _yaml_quote(raw: Any, max_len: int = 160) -> str:
+    txt = str(raw if raw is not None else "")
+    cleaned = "".join(ch if (32 <= ord(ch) <= 126) else " " for ch in txt)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()[:max_len]
+    escaped = cleaned.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _worst_limit_state(states: Sequence[str]) -> str:
+    worst = "NOMINAL"
+    for st in states:
+        if _LIMIT_STATE_RANK.get(st, 0) > _LIMIT_STATE_RANK.get(worst, 0):
+            worst = st
+    return worst
+
+
+def _clamp_decimal_score(val: Decimal) -> Decimal:
+    q = val.quantize(_LINEUP_QUANT, rounding=ROUND_HALF_EVEN)
+    if q < _SCORE_MIN:
+        return _SCORE_MIN
+    if q > _SCORE_MAX:
+        return _SCORE_MAX
+    return q
+
+
+def export_reana_yaml(bundle: Mapping[str, Any]) -> str:
+    """Serialize a valid, deterministic, offline CERN REANA (MIT) reana.yaml manifest."""
+    if not isinstance(bundle, Mapping):
+        raise ValueError("bundle must be a mapping")
+    manifest = bundle.get("reana_manifest")
+    if not isinstance(manifest, Mapping):
+        raise ValueError("bundle missing reana_manifest")
+    inputs = manifest.get("inputs") or {}
+    params = inputs.get("parameters") or {}
+    files = list(inputs.get("files") or [])
+    steps = list((manifest.get("workflow") or {}).get("specification", {}).get("steps") or [])
+    out_files = list((manifest.get("outputs") or {}).get("files") or [])
+    prov_sha = str(manifest.get("provenance_sha256") or "")
+
+    lines: list[str] = [
+        f"version: {_yaml_quote(manifest.get('version') or REANA_YAML_VERSION)}",
+        "inputs:",
+        "  files:",
+    ]
+    for f in files:
+        lines.append(f"    - {_yaml_quote(f)}")
+    lines.append("  parameters:")
+    for k in sorted(params.keys()):
+        lines.append(f"    {k}: {_yaml_quote(params[k])}")
+    lines.extend([
+        "workflow:",
+        "  type: serial",
+        "  specification:",
+        "    steps:",
+    ])
+    for step in steps:
+        if not isinstance(step, Mapping):
+            continue
+        lines.extend([
+            f"      - name: {_yaml_quote(step.get('name'))}",
+            f"        environment: {_yaml_quote(step.get('environment'))}",
+            "        commands:",
+            f"          - {_yaml_quote(step.get('command'))}",
+            f"        step_sha256: {_yaml_quote(step.get('step_sha256'))}",
+        ])
+    lines.extend([
+        "outputs:",
+        "  files:",
+    ])
+    for of in out_files:
+        lines.append(f"    - {_yaml_quote(of)}")
+    lines.extend([
+        "provenance:",
+        f"  dataset: {_yaml_quote(bundle.get('dataset'))}",
+        f"  as_of_date: {_yaml_quote(bundle.get('as_of_date'))}",
+        f"  sha256_digest: {_yaml_quote(prov_sha)}",
+        '  production: "HOLD"',
+        '  financial_authority: "NONE"',
+        '  compliance_authority: "NONE"',
+        '  confirmed_recovery_usd: "0.00"',
+    ])
+    return "\n".join(lines) + "\n"
+
+
+def _classify_lineup_category(action: Mapping[str, Any]) -> str:
+    domain = str(action.get("domain") or "").upper()
+    if domain == "DOT_COMPLIANCE":
+        return "DOT_SHUTDOWN_RISK"
+    if domain == "FINANCIAL_RECON":
+        return "FINANCIAL_EXPOSURE"
+    if domain == "EQUIPMENT_DOCS":
+        return "EQUIPMENT_OEM_DOC"
+    title = str(action.get("root_cause_summary") or action.get("title") or "").upper()
+    action_id = str(action.get("action_id") or "").upper()
+    combined = f"{domain} {title} {action_id}"
+    if any(tok in combined for tok in ("DOT", "CFR", "DRIVER", "SAFETY", "SHUTDOWN")):
+        return "DOT_SHUTDOWN_RISK"
+    if any(tok in combined for tok in ("LEAK", "UNBILLED", "DUP", "BILL", "CASH", "INVOICE", "DISPUTE", "TIE", "FIN")):
+        return "FINANCIAL_EXPOSURE"
+    if any(tok in combined for tok in ("EQUIP", "OEM", "MANUAL", "SERIAL", "VIN", "MAINT")):
+        return "EQUIPMENT_OEM_DOC"
+    return "GOVERNANCE_HOLD"
+
+
+def _resolve_reana_trace_node_id(action: Mapping[str, Any], category: str) -> str:
+    raw_ref = str(action.get("focus_entity_id") or "").strip()
+    if raw_ref.startswith(("intake:", "audit:", "gate:", "surface:")):
+        return raw_ref
+    blob_parts = [str(action.get("blocking_hold_id") or ""), str(action.get("root_cause_summary") or "")]
+    for sr in action.get("source_refs") or []:
+        blob_parts.append(str(sr))
+    blob = " ".join(blob_parts)
+
+    if category == "DOT_SHUTDOWN_RISK":
+        m_emp = re.search(r"\b(EMP-\d+)\b", blob)
+        if m_emp:
+            return f"intake:employee:{m_emp.group(1)}"
+        m_eq = re.search(r"\b((?:EQ|TRK|IRON|TELE|UNIT)-[A-Z0-9-]+)\b", blob)
+        if m_eq:
+            return f"intake:equipment:{m_eq.group(1)}"
+        return "gate:emet_claim_lattice"
+    if category == "EQUIPMENT_OEM_DOC":
+        m_eq = re.search(r"\b((?:EQ|TRK|IRON|TELE|UNIT)-[A-Z0-9-]+)\b", blob)
+        if m_eq:
+            return f"intake:equipment:{m_eq.group(1)}"
+        return "intake:adapter_dock_collar"
+    if category == "FINANCIAL_EXPOSURE":
+        m_inv = re.search(r"\b(INV-[A-Z0-9-]+)\b", blob)
+        if m_inv:
+            return f"audit:receivable:{m_inv.group(1)}"
+        m_ft = re.search(r"\b(FT-[A-Z0-9-]+)\b", blob)
+        if m_ft:
+            return f"audit:finding:{m_ft.group(1)}"
+        return "audit:core_frame"
+    return "gate:emet_claim_lattice"
+
+
+def build_reana_telemetry_bundle(
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    *,
+    root_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Build Operation Aerospace REANA (V38) deterministic telemetry & Monday-Morning Brief bundle.
+
+    - CERN REANA (MIT): offline serial reana.yaml manifest + SHA-256 provenance digest
+    - NASA Open MCT (Apache-2.0): NOMINAL | WARNING | CRITICAL limit-state channels
+    - DARPA LineUp (MIT): exact Decimal 0.00..100.00 ranked Monday-Morning actions
+    - 5 permissive OptiPlex hooks (reana, phoenix, openmct, lineup, vega)
+    Zero Python floats, zero openpyxl dependency, strictly read-only.
+    """
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "basin_ridge").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    root = root_dir if root_dir is not None else Path(__file__).resolve().parents[1]
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date=as_of_date)
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+    dot = iron_bundle["dot_audit_readiness"]
+    equip = iron_bundle["equipment_registry"]
+    playbook = iron_bundle["amelioration_playbook"]
+    raw_actions = list(playbook.get("actions") or [])
+    effective_as_of = str(dot.get("as_of_date") or as_of_date)
+
+    # Check hash-verified synthetic fixture exposure when available (stdlib-only)
+    fixture_exposure_cents = 0
+    fixture_verified = False
+    if ds in ("mesa_october", "mesa_revised"):
+        try:
+            fx_data, _fx_sha = load_authorized_fixture(ds, root_dir=root)
+            fx_sum = fx_data.get("financial_summary") or {}
+            fixture_exposure_cents = usd_to_cents(str(fx_sum.get("identified_exposure_usd", "0.00")))
+            fixture_verified = True
+        except DuckDBReconcileError:
+            fixture_exposure_cents = 0
+            fixture_verified = False
+
+    unbilled_cents = usd_to_cents(str(tie_out.get("unbilled_work_exposure_usd", "0.00")))
+    unmatched_cents = usd_to_cents(str(tie_out.get("unmatched_invoice_usd", "0.00")))
+    exposure_cents = fixture_exposure_cents if fixture_verified else (unbilled_cents + unmatched_cents)
+    exposure_usd = cents_to_usd(exposure_cents)
+
+    dot_expired = int(dot.get("expired_or_missing_count") or 0)
+    dot_expiring = int(dot.get("expiring_soon_count") or 0)
+    dot_unknown = int(dot.get("unknown_count") or 0)
+    dot_gap_total = dot_expired + dot_expiring + dot_unknown
+    equip_missing = int(equip.get("missing_doc_count") or 0)
+    blocking_holds = int(playbook["amelioration_readiness_delta"]["current_blocking_holds"])
+
+    # NASA Open MCT (Apache-2.0) limit-state telemetry channels
+    fin_state = "CRITICAL" if exposure_cents >= 100_000 else ("WARNING" if exposure_cents > 0 else "NOMINAL")
+    dot_state = "CRITICAL" if (dot_expired > 0 or dot_unknown > 0) else ("WARNING" if dot_expiring > 0 else "NOMINAL")
+    eq_state = "CRITICAL" if equip_missing >= 2 else ("WARNING" if equip_missing == 1 else "NOMINAL")
+    gate_state = "CRITICAL" if blocking_holds >= 2 else ("WARNING" if blocking_holds == 1 else "NOMINAL")
+
+    telemetry_channels: list[dict[str, Any]] = [
+        {
+            "channel_id": "financial_leakage",
+            "label": "Financial Leakage",
+            "unit": "USD",
+            "value": exposure_usd,
+            "value_cents": exposure_cents,
+            "limits": {"warning_gt": "0.00", "critical_gte": "1000.00"},
+            "limit_state": fin_state,
+            "focus_node_id": "audit:core_frame",
+            "reana_step": "reconcile",
+        },
+        {
+            "channel_id": "dot_49cfr_readiness",
+            "label": "DOT 49 CFR Readiness",
+            "unit": "gaps",
+            "value": str(dot_gap_total),
+            "expired_or_missing_count": dot_expired,
+            "expiring_soon_count": dot_expiring,
+            "unknown_count": dot_unknown,
+            "limits": {"warning_gte": "1", "critical_if_expired_or_unknown": True},
+            "limit_state": dot_state,
+            "focus_node_id": "gate:emet_claim_lattice",
+            "reana_step": "dot_readiness",
+        },
+        {
+            "channel_id": "equipment_docs",
+            "label": "Equipment Docs",
+            "unit": "missing",
+            "value": str(equip_missing),
+            "missing_doc_count": equip_missing,
+            "limits": {"warning_gte": "1", "critical_gte": "2"},
+            "limit_state": eq_state,
+            "focus_node_id": "intake:adapter_dock_collar",
+            "reana_step": "intake",
+        },
+        {
+            "channel_id": "gate_holds",
+            "label": "Gate Holds",
+            "unit": "holds",
+            "value": str(blocking_holds),
+            "blocking_hold_count": blocking_holds,
+            "limits": {"warning_gte": "1", "critical_gte": "2"},
+            "limit_state": gate_state,
+            "focus_node_id": "gate:emet_claim_lattice",
+            "reana_step": "monday_brief",
+        },
+    ]
+    overall_limit_state = _worst_limit_state([c["limit_state"] for c in telemetry_channels])
+
+    # DARPA LineUp (MIT) deterministic multi-attribute ranking (exact Decimal 0.00..100.00)
+    candidate_items: list[dict[str, Any]] = []
+    for idx, act in enumerate(raw_actions):
+        if not isinstance(act, Mapping):
+            continue
+        cat = _classify_lineup_category(act)
+        prio = str(act.get("priority") or "P1_HIGH").upper()
+        item_cents = usd_to_cents(str(act.get("exposure_usd") or "0.00"))
+        if item_cents == 0 and cat == "FINANCIAL_EXPOSURE" and exposure_cents > 0:
+            item_cents = exposure_cents
+        is_p0 = "P0" in prio or "BLOCK" in prio
+
+        # Strict tiered attributes so DOT shutdown risks -> Financial exposure -> Equipment OEM docs
+        if cat == "DOT_SHUTDOWN_RISK":
+            safety_attr = Decimal("100.00") if is_p0 else Decimal("75.00")
+            exp_attr = Decimal("0.00")
+            doc_attr = Decimal("0.00")
+            urgency_attr = Decimal("100.00") if is_p0 else Decimal("60.00")
+            item_limit = "CRITICAL" if is_p0 else "WARNING"
+            step_name = "dot_readiness"
+        elif cat == "FINANCIAL_EXPOSURE":
+            safety_attr = Decimal("0.00")
+            if item_cents > 0:
+                scaled = (Decimal(item_cents) / Decimal("5000")).quantize(_LINEUP_QUANT, rounding=ROUND_HALF_EVEN)
+                exp_attr = min(Decimal("100.00"), Decimal("50.00") + scaled)
+            else:
+                exp_attr = Decimal("50.00")
+            doc_attr = Decimal("0.00")
+            urgency_attr = Decimal("100.00") if is_p0 else Decimal("60.00")
+            item_limit = "CRITICAL" if item_cents >= 100_000 else ("WARNING" if item_cents > 0 else "NOMINAL")
+            step_name = "reconcile"
+        elif cat == "EQUIPMENT_OEM_DOC":
+            safety_attr = Decimal("0.00")
+            exp_attr = Decimal("0.00")
+            doc_attr = Decimal("100.00")
+            urgency_attr = Decimal("100.00") if is_p0 else Decimal("60.00")
+            item_limit = "WARNING" if not is_p0 else "CRITICAL"
+            step_name = "intake"
+        else:
+            safety_attr = Decimal("0.00")
+            exp_attr = Decimal("0.00")
+            doc_attr = Decimal("0.00")
+            urgency_attr = Decimal("100.00") if is_p0 else Decimal("40.00")
+            item_limit = "WARNING" if is_p0 else "NOMINAL"
+            step_name = "monday_brief"
+
+        raw_score = (
+            safety_attr * _LINEUP_WEIGHTS["safety_dot"]
+            + exp_attr * _LINEUP_WEIGHTS["financial_exposure"]
+            + doc_attr * _LINEUP_WEIGHTS["equipment_doc"]
+            + urgency_attr * _LINEUP_WEIGHTS["hold_urgency"]
+        )
+        score = _clamp_decimal_score(raw_score)
+        candidate_items.append(
+            {
+                "action_id": str(act.get("action_id") or f"REANA-ACT-{idx + 1:03d}"),
+                "title": str(
+                    act.get("root_cause_summary")
+                    or act.get("title")
+                    or act.get("required_evidence_artifact")
+                    or act.get("blocking_hold_id")
+                    or "Review Hold Item"
+                )[:140],
+                "category": cat,
+                "priority": prio,
+                "priority_score": str(score),
+                "_score_dec": score,
+                "score_attributes": {
+                    "safety_dot": str(_clamp_decimal_score(safety_attr)),
+                    "financial_exposure": str(_clamp_decimal_score(exp_attr)),
+                    "equipment_doc": str(_clamp_decimal_score(doc_attr)),
+                    "hold_urgency": str(_clamp_decimal_score(urgency_attr)),
+                },
+                "exposure_usd": cents_to_usd(item_cents),
+                "exposure_cents": item_cents,
+                "limit_state": item_limit,
+                "trace_node_id": _resolve_reana_trace_node_id(act, cat),
+                "reana_step": step_name,
+                "blocking_hold_id": str(act.get("blocking_hold_id") or ""),
+                "auto_clear_allowed": False,
+            }
+        )
+
+    # Guarantee deterministic order: highest exact Decimal score -> highest exposure cents -> action_id
+    candidate_items.sort(
+        key=lambda item: (-item["_score_dec"], -item["exposure_cents"], item["action_id"])
+    )
+    ranked_actions: list[dict[str, Any]] = []
+    for rank, item in enumerate(candidate_items, start=1):
+        clean = {k: v for k, v in item.items() if k != "_score_dec"}
+        clean["rank"] = rank
+        ranked_actions.append(clean)
+
+    # CERN REANA (MIT) declarative serial workflow manifest
+    step_defs = (
+        (
+            "intake",
+            "python:3.12-slim-offline",
+            f"python -m aurex.intake_reconstruction --dataset {ds} --as-of {effective_as_of} --read-only",
+            {"dataset": ds, "as_of_date": effective_as_of, "equip_missing_docs": equip_missing},
+        ),
+        (
+            "reconcile",
+            "python:3.12-slim-offline",
+            f"python -m aurex.audit_business_reconstruction --dataset {ds} --exact-cents --read-only",
+            {"exposure_usd": exposure_usd, "exposure_cents": exposure_cents, "unbilled_cents": unbilled_cents},
+        ),
+        (
+            "dot_readiness",
+            "python:3.12-slim-offline",
+            f"python -m aurex.audit_business_reconstruction --dot-49cfr --dataset {ds} --as-of {effective_as_of}",
+            {"expired_or_missing": dot_expired, "expiring_soon": dot_expiring, "unknown": dot_unknown},
+        ),
+        (
+            "monday_brief",
+            "python:3.12-slim-offline",
+            f"python -m aurex.surface_visual_projection --reana-brief --dataset {ds} --advisory-only",
+            {"overall_limit_state": overall_limit_state, "ranked_action_count": len(ranked_actions)},
+        ),
+    )
+    steps: list[dict[str, Any]] = []
+    for s_name, s_env, s_cmd, s_basis in step_defs:
+        steps.append(
+            {
+                "name": s_name,
+                "environment": s_env,
+                "command": s_cmd,
+                "step_sha256": _canonical_sha256({"name": s_name, "dataset": ds, "basis": s_basis}),
+            }
+        )
+
+    provenance_sha256 = _canonical_sha256(
+        {
+            "dataset": ds,
+            "as_of_date": effective_as_of,
+            "iron_bundle_sha256": str(iron_bundle["bundle_sha256"]),
+            "steps": [s["step_sha256"] for s in steps],
+        }
+    )
+    reana_manifest: dict[str, Any] = {
+        "version": REANA_YAML_VERSION,
+        "inputs": {
+            "files": [
+                f"fixtures/{ds}.json",
+                "aurex/audit_business_reconstruction.py",
+                "aurex/surface_visual_projection.py",
+            ],
+            "parameters": {
+                "as_of_date": effective_as_of,
+                "dataset": ds,
+                "financial_authority": "NONE",
+                "production": "HOLD",
+                "provenance_sha256": provenance_sha256,
+            },
+        },
+        "workflow": {
+            "type": "serial",
+            "specification": {
+                "steps": steps,
+            },
+        },
+        "outputs": {
+            "files": [
+                f"outputs/{ds}_reconcile_summary.json",
+                f"outputs/{ds}_dot_readiness.json",
+                f"outputs/{ds}_monday_brief.json",
+                f"outputs/{ds}_provenance.sha256",
+            ],
+        },
+        "provenance_sha256": provenance_sha256,
+    }
+
+    core: dict[str, Any] = {
+        "schema": REANA_TELEMETRY_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": ds,
+        "company_name": str(iron_bundle["company_name"]),
+        "as_of_date": effective_as_of,
+        "overall_limit_state": overall_limit_state,
+        "telemetry_channels": telemetry_channels,
+        "lineup_weights": {k: str(v) for k, v in _LINEUP_WEIGHTS.items()},
+        "ranked_actions": ranked_actions,
+        "monday_brief_summary": {
+            "action_count": len(ranked_actions),
+            "dot_risk_count": sum(1 for a in ranked_actions if a["category"] == "DOT_SHUTDOWN_RISK"),
+            "financial_exposure_count": sum(1 for a in ranked_actions if a["category"] == "FINANCIAL_EXPOSURE"),
+            "equipment_doc_count": sum(1 for a in ranked_actions if a["category"] == "EQUIPMENT_OEM_DOC"),
+            "candidate_exposure_usd": exposure_usd,
+            "confirmed_recovery_usd": "0.00",
+            "overall_limit_state": overall_limit_state,
+            "auto_clear_allowed": False,
+        },
+        "reana_manifest": reana_manifest,
+        "provenance_sha256": provenance_sha256,
+        "iron_bundle_sha256": str(iron_bundle["bundle_sha256"]),
+        "adapter_hooks": build_reana_adapter_hooks(),
+        "governance_locks": _reana_governance_locks(),
+    }
+    reana_yaml = export_reana_yaml(core)
+    core["reana_yaml"] = reana_yaml
+    core["reana_yaml_sha256"] = hashlib.sha256(reana_yaml.encode("utf-8")).hexdigest()
+    return {**core, "bundle_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# Operation Nordic-Med Clarity (V39):
+# 3 Norway (Tsetlin Machine, shapr, NTNU CBR) + 2 Italy (LORE_sa, RAWGraphs)
+# Plain-English XAI Engine. Exact Decimal / integer-cents arithmetic ONLY.
+# Zero GPL/AGPL dependencies. Strictly read-only & advisory.
+# ---------------------------------------------------------------------------
+
+NORDIC_MED_XAI_SCHEMA = "valexii.surface.nordic_med_xai.v1"
+NORDIC_MED_ADAPTER_HOOKS_SCHEMA = "valexii.surface.nordic_med_adapter_hooks.v1"
+_XAI_QUANT = Decimal("0.01")
+_XAI_HUNDRED = Decimal("100.00")
+_XAI_ZERO = Decimal("0.00")
+_SHAPR_FACTORS: tuple[str, ...] = (
+    "missing_evidence",
+    "rate_variance",
+    "dot_expiry",
+    "duplicate_signature",
+)
+# Strict 5-color semantic palette matching demo/dispater_surface_visual.html
+_RAWGRAPHS_FACTOR_META: dict[str, dict[str, str]] = {
+    "missing_evidence": {"label": "Missing Evidence", "color": "#38BDF8"},
+    "rate_variance": {"label": "Rate Variance", "color": "#F59E0B"},
+    "dot_expiry": {"label": "DOT / Expiry", "color": "#EF4444"},
+    "duplicate_signature": {"label": "Duplicate Sig.", "color": "#64748B"},
+}
+_NTNU_PRECEDENT_ARCHETYPES: tuple[dict[str, Any], ...] = (
+    {
+        "archetype_id": "UNBILLED_TICKET_PRECEDENT",
+        "title": "Unbilled / Unlinked Field Ticket Pattern",
+        "domain_hint": "FINANCIAL_RECON",
+        "keywords": ("UNBILLED", "ORPHAN", "UNSETTLED", "OPEN_RECEIVABLE", "UNAPPLIED", "UNMATCHED", "MISSING_LINK", "INVOICE"),
+        "feature_weights": {
+            "missing_evidence": Decimal("55.00"),
+            "rate_variance": Decimal("25.00"),
+            "dot_expiry": Decimal("5.00"),
+            "duplicate_signature": Decimal("15.00"),
+        },
+        "plain_english_analogy": (
+            "Matches prior pattern UNBILLED_TICKET_PRECEDENT: work or billing records lack a complete "
+            "Field Ticket -> Invoice -> Payment chain, so cash remains unverified until backup is linked."
+        ),
+    },
+    {
+        "archetype_id": "DISGUISED_DUPLICATE_PRECEDENT",
+        "title": "Disguised Duplicate Invoice / Entry Pattern",
+        "domain_hint": "FINANCIAL_RECON",
+        "keywords": ("DUPLICATE", "DUP", "RESUBMIT", "DOUBLE", "REPEATED", "SPLIT"),
+        "feature_weights": {
+            "missing_evidence": Decimal("15.00"),
+            "rate_variance": Decimal("20.00"),
+            "dot_expiry": Decimal("5.00"),
+            "duplicate_signature": Decimal("60.00"),
+        },
+        "plain_english_analogy": (
+            "Matches prior pattern DISGUISED_DUPLICATE_PRECEDENT: similar amounts, dates, or ticket refs "
+            "resemble a repeated billing signature requiring side-by-side human check before payout."
+        ),
+    },
+    {
+        "archetype_id": "DOT_396_EXPIRY_PRECEDENT",
+        "title": "FMCSA 49 CFR Inspection / Qualification Expiry Pattern",
+        "domain_hint": "DOT_COMPLIANCE",
+        "keywords": ("396", "391", "382", "395", "DOT", "EXPIRED", "EXPIRING", "CLEARINGHOUSE", "MEDICAL", "HOS", "FMCSA", "UNKNOWN"),
+        "feature_weights": {
+            "missing_evidence": Decimal("25.00"),
+            "rate_variance": Decimal("0.00"),
+            "dot_expiry": Decimal("70.00"),
+            "duplicate_signature": Decimal("5.00"),
+        },
+        "plain_english_analogy": (
+            "Matches prior pattern DOT_396_EXPIRY_PRECEDENT: a required safety inspection, medical card, "
+            "or clearinghouse record is expired, expiring soon, or missing (UNKNOWN != PASS)."
+        ),
+    },
+    {
+        "archetype_id": "RATE_CREEP_PRECEDENT",
+        "title": "Contract Rate Variance / Creep Pattern",
+        "domain_hint": "FINANCIAL_RECON",
+        "keywords": ("RATE", "DISPUTED_RATE", "OVERBILL", "VARIANCE", "AMENDMENT", "PRICE", "LABOR", "STANDBY", "MOBILIZATION"),
+        "feature_weights": {
+            "missing_evidence": Decimal("20.00"),
+            "rate_variance": Decimal("65.00"),
+            "dot_expiry": Decimal("0.00"),
+            "duplicate_signature": Decimal("15.00"),
+        },
+        "plain_english_analogy": (
+            "Matches prior pattern RATE_CREEP_PRECEDENT: billed or ticketed charges diverge from the "
+            "approved baseline rate sheet and require a signed rate amendment to clear."
+        ),
+    },
+)
+
+
+def _nordic_med_governance_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_CLEAR_ALLOWED": False,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def build_nordic_med_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive university XAI OptiPlex hooks; zero GPL/AGPL deps."""
+    specs = (
+        (
+            "tsetlin_machine",
+            "MIT",
+            "Univ. of Agder, Norway",
+            "audit",
+            "Propositional IF...AND...THEN clause generation with POSITIVE/NEGATED literal polarities",
+        ),
+        (
+            "shapr",
+            "MIT",
+            "Norwegian Computing Center & Univ. of Oslo, Norway",
+            "audit",
+            "Conditional Shapley exact-Decimal factor attribution summing to 100.00",
+        ),
+        (
+            "ntnu_cbr",
+            "Open-Source",
+            "NTNU, Norway",
+            "audit",
+            "Case-based reasoning precedent matching against deterministic audit archetypes",
+        ),
+        (
+            "lore_sa",
+            "MIT",
+            "Univ. of Pisa / ISTI-CNR, Italy",
+            "audit",
+            "Local rule-based factual + actionable counterfactual explanations (AUTO_CLEAR_ALLOWED=False)",
+        ),
+        (
+            "rawgraphs",
+            "Apache-2.0",
+            "Politecnico di Milano, Italy",
+            "surface",
+            "Declarative SVG-ready vector band/node specification for client-side rendering",
+        ),
+    )
+    adapters = [
+        {
+            "id": aid,
+            "spdx_license": lic,
+            "origin": origin,
+            "layer": layer,
+            "purpose": purpose,
+            "enabled": False,
+            "status": "ABSENT_HOOK_ONLY",
+            "upstream_integrated": False,
+            "install_on_chromebook": False,
+            "cdn_allowed": False,
+            "gpl_agpl_rejected": True,
+            "execution_authority": "NONE",
+        }
+        for aid, lic, origin, layer, purpose in specs
+    ]
+    return {
+        "schema": NORDIC_MED_ADAPTER_HOOKS_SCHEMA,
+        "upstream_integrated": False,
+        "cdn_allowed": False,
+        "gpl_agpl_rejected": True,
+        "execution_authority": "NONE",
+        "adapters": adapters,
+    }
+
+
+def _normalize_shapr_to_100(raw_weights: Mapping[str, Decimal]) -> dict[str, str]:
+    """Normalize non-negative Decimal factor weights to exact strings summing to 100.00."""
+    cleaned: dict[str, Decimal] = {}
+    for k in _SHAPR_FACTORS:
+        val = raw_weights.get(k, _XAI_ZERO)
+        if not isinstance(val, Decimal) or not val.is_finite() or val < _XAI_ZERO:
+            val = _XAI_ZERO
+        cleaned[k] = val
+
+    total = sum(cleaned.values(), _XAI_ZERO)
+    if total <= _XAI_ZERO:
+        # Deterministic neutral split summing to exactly 100.00 when no risk signals exist
+        return {
+            "missing_evidence": "25.00",
+            "rate_variance": "25.00",
+            "dot_expiry": "25.00",
+            "duplicate_signature": "25.00",
+        }
+
+    quantized: dict[str, Decimal] = {}
+    for k in _SHAPR_FACTORS:
+        quantized[k] = ((cleaned[k] * _XAI_HUNDRED) / total).quantize(_XAI_QUANT, rounding=ROUND_HALF_EVEN)
+
+    # Adjust largest factor so exact sum is strictly Decimal("100.00")
+    residual = _XAI_HUNDRED - sum(quantized.values(), _XAI_ZERO)
+    if residual != _XAI_ZERO:
+        anchor = max(_SHAPR_FACTORS, key=lambda fk: (quantized[fk], -_SHAPR_FACTORS.index(fk)))
+        quantized[anchor] = quantized[anchor] + residual
+
+    return {k: f"{quantized[k]:.2f}" for k in _SHAPR_FACTORS}
+
+
+def _raw_factor_scores_for_item(
+    *,
+    domain: str,
+    text_blob: str,
+    exposure_cents: int,
+    priority: str,
+) -> dict[str, Decimal]:
+    upper = text_blob.upper()
+    scores: dict[str, Decimal] = {k: _XAI_ZERO for k in _SHAPR_FACTORS}
+
+    if domain == "DOT_COMPLIANCE":
+        scores["dot_expiry"] += Decimal("60.00")
+        if any(tok in upper for tok in ("UNKNOWN", "MISSING", "UNAVAILABLE", "NO_RECORD")):
+            scores["missing_evidence"] += Decimal("30.00")
+        else:
+            scores["missing_evidence"] += Decimal("15.00")
+        if "396" in upper or "EXPIRED" in upper:
+            scores["dot_expiry"] += Decimal("20.00")
+    elif domain == "EQUIPMENT_DOCS":
+        scores["missing_evidence"] += Decimal("65.00")
+        scores["dot_expiry"] += Decimal("20.00")
+    else:
+        scores["missing_evidence"] += Decimal("25.00")
+
+    if any(tok in upper for tok in ("RATE", "DISPUTED_RATE", "OVERBILL", "VARIANCE", "AMENDMENT", "PRICE")):
+        scores["rate_variance"] += Decimal("55.00")
+    if any(tok in upper for tok in ("UNBILLED", "ORPHAN", "UNSETTLED", "OPEN_RECEIVABLE", "MISSING_LINK", "BACKUP")):
+        scores["missing_evidence"] += Decimal("40.00")
+    if any(tok in upper for tok in ("DUPLICATE", "DUP", "RESUBMIT", "DOUBLE", "REPEATED")):
+        scores["duplicate_signature"] += Decimal("65.00")
+    if any(tok in upper for tok in ("396", "391", "382", "395", "EXPIRED", "EXPIRING", "MEDICAL", "CLEARINGHOUSE")):
+        scores["dot_expiry"] += Decimal("25.00")
+
+    if exposure_cents > 0:
+        scaled = min(Decimal("40.00"), (Decimal(exposure_cents) / Decimal("10000")).quantize(_XAI_QUANT, rounding=ROUND_HALF_EVEN))
+        if scores["rate_variance"] >= scores["duplicate_signature"] and scores["rate_variance"] > _XAI_ZERO:
+            scores["rate_variance"] += scaled
+        elif scores["duplicate_signature"] > _XAI_ZERO:
+            scores["duplicate_signature"] += scaled
+        else:
+            scores["missing_evidence"] += scaled
+
+    if "P0" in priority.upper():
+        top_key = max(_SHAPR_FACTORS, key=lambda fk: (scores[fk], -_SHAPR_FACTORS.index(fk)))
+        scores[top_key] += Decimal("10.00")
+
+    if sum(scores.values(), _XAI_ZERO) <= _XAI_ZERO:
+        scores["missing_evidence"] = Decimal("100.00")
+    return scores
+
+
+def _build_tsetlin_clause(
+    *,
+    domain: str,
+    priority: str,
+    blocking_hold_id: str,
+    text_blob: str,
+    exposure_usd: str,
+) -> dict[str, Any]:
+    upper = text_blob.upper()
+    literals: list[dict[str, str]] = []
+
+    if domain == "DOT_COMPLIANCE":
+        if "UNKNOWN" in upper:
+            literals.append({"feature": "clearinghouse_or_dot_record_present", "polarity": "NEGATED", "text": "NOT record_verified_on_file"})
+        elif "EXPIRED" in upper:
+            literals.append({"feature": "fmcsa_currency_valid", "polarity": "NEGATED", "text": "NOT fmcsa_record_current"})
+        else:
+            literals.append({"feature": "dot_renewal_due_soon", "polarity": "POSITIVE", "text": "dot_renewal_window_active"})
+        literals.append({"feature": "safety_officer_signoff_present", "polarity": "NEGATED", "text": "NOT human_safety_signoff"})
+        outcome = "HOLD_DOT_DISPATCH_REVIEW"
+    elif domain == "EQUIPMENT_DOCS":
+        literals.append({"feature": "oem_manual_sha256_mounted", "polarity": "NEGATED", "text": "NOT oem_manual_verified_in_vault"})
+        literals.append({"feature": "equipment_unit_active", "polarity": "POSITIVE", "text": "unit_registered_in_fleet"})
+        outcome = "HOLD_EQUIPMENT_DOC_BASELINE"
+    elif any(tok in upper for tok in ("DUPLICATE", "DUP", "RESUBMIT")):
+        literals.append({"feature": "duplicate_signature_detected", "polarity": "POSITIVE", "text": "duplicate_invoice_signature_match"})
+        literals.append({"feature": "dedup_human_clearance", "polarity": "NEGATED", "text": "NOT human_duplicate_clearance"})
+        outcome = f"HOLD_FINANCIAL_EXPOSURE (${exposure_usd})"
+    elif any(tok in upper for tok in ("RATE", "DISPUTED_RATE", "OVERBILL", "VARIANCE")):
+        literals.append({"feature": "invoice_rate_exceeds_baseline", "polarity": "POSITIVE", "text": "rate_variance_vs_contract"})
+        literals.append({"feature": "signed_rate_amendment_present", "polarity": "NEGATED", "text": "NOT signed_rate_amendment"})
+        outcome = f"HOLD_RATE_DISPUTE (${exposure_usd})"
+    else:
+        literals.append({"feature": "complete_rea_chain_present", "polarity": "NEGATED", "text": "NOT ticket_invoice_payment_linked"})
+        literals.append({"feature": "candidate_exposure_present", "polarity": "POSITIVE", "text": f"unsettled_exposure_usd == {exposure_usd}"})
+        outcome = f"HOLD_RECON_VERIFICATION (${exposure_usd})"
+
+    cond_text = " AND ".join(lit["text"] for lit in literals)
+    clause_text = f"IF {cond_text} THEN {outcome}"
+    polarities = [lit["polarity"] for lit in literals]
+    summary_polarity = "NEGATED" if "NEGATED" in polarities else "POSITIVE"
+    return {
+        "clause_id": f"TM-{hashlib.sha256(blocking_hold_id.encode('utf-8')).hexdigest()[:8].upper()}",
+        "clause_text": clause_text,
+        "polarity": summary_polarity,
+        "literals": literals,
+        "priority": priority,
+        "outcome": outcome,
+        "origin": "Univ. of Agder, Norway (MIT hook)",
+    }
+
+
+def _match_ntnu_precedent(
+    *,
+    domain: str,
+    text_blob: str,
+    shapr_pct: Mapping[str, str],
+) -> dict[str, Any]:
+    upper = text_blob.upper()
+    best: dict[str, Any] | None = None
+    best_score = Decimal("-1.00")
+
+    for arch in _NTNU_PRECEDENT_ARCHETYPES:
+        # 1) Feature cosine-like L1 similarity over exact Decimal shapr vectors (0..70)
+        l1_diff = sum(
+            abs(Decimal(shapr_pct[k]) - arch["feature_weights"][k])
+            for k in _SHAPR_FACTORS
+        )
+        # Max L1 distance between two probability vectors summing to 100 is 200
+        vec_sim = max(_XAI_ZERO, ((Decimal("200.00") - l1_diff) * Decimal("70.00")) / Decimal("200.00"))
+
+        # 2) Deterministic keyword + domain match bonus (0..30)
+        matched_kw = [kw for kw in arch["keywords"] if kw in upper]
+        kw_score = min(Decimal("20.00"), Decimal(len(matched_kw)) * Decimal("10.00"))
+        dom_score = Decimal("10.00") if domain == arch["domain_hint"] else _XAI_ZERO
+
+        total_sim = min(_XAI_HUNDRED, (vec_sim + kw_score + dom_score).quantize(_XAI_QUANT, rounding=ROUND_HALF_EVEN))
+        if total_sim > best_score:
+            best_score = total_sim
+            best = {
+                "archetype_id": arch["archetype_id"],
+                "title": arch["title"],
+                "similarity_pct": f"{total_sim:.2f}",
+                "plain_english_analogy": arch["plain_english_analogy"],
+                "matched_signals": matched_kw[:5],
+                "origin": "NTNU, Norway (Open-Source CBR hook)",
+            }
+
+    assert best is not None
+    return best
+
+
+def _build_rawgraphs_spec(
+    *,
+    shapr_pct: Mapping[str, str],
+    exposure_cents: int,
+    finding_count: int,
+) -> dict[str, Any]:
+    """Build deterministic SVG-ready RAWGraphs band/node specification (strict 5-color palette)."""
+    cursor = _XAI_ZERO
+    factor_bands: list[dict[str, Any]] = []
+    nodes: list[dict[str, Any]] = []
+    links: list[dict[str, Any]] = []
+
+    for idx, fk in enumerate(_SHAPR_FACTORS):
+        share = Decimal(shapr_pct[fk]).quantize(_XAI_QUANT, rounding=ROUND_HALF_EVEN)
+        # Exact proportional cents attribution per factor (adjust anchor on last non-zero if needed)
+        band_cents = int((Decimal(exposure_cents) * share / _XAI_HUNDRED).quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+        meta = _RAWGRAPHS_FACTOR_META[fk]
+        factor_bands.append(
+            {
+                "factor_id": fk,
+                "label": meta["label"],
+                "share_pct": f"{share:.2f}",
+                "x_pct": f"{cursor:.2f}",
+                "width_pct": f"{share:.2f}",
+                "color": meta["color"],
+                "exposure_usd": cents_to_usd(band_cents),
+                "exposure_cents": band_cents,
+                "order": idx,
+            }
+        )
+        nodes.append(
+            {
+                "id": f"factor:{fk}",
+                "label": meta["label"],
+                "column": 0,
+                "value_pct": f"{share:.2f}",
+                "color": meta["color"],
+            }
+        )
+        links.append(
+            {
+                "source": f"factor:{fk}",
+                "target": "outcome:control_gate_hold",
+                "weight_pct": f"{share:.2f}",
+                "color": meta["color"],
+            }
+        )
+        cursor += share
+
+    # Ensure exact cents conservation across bands
+    if exposure_cents > 0 and factor_bands:
+        diff_cents = exposure_cents - sum(b["exposure_cents"] for b in factor_bands)
+        if diff_cents != 0:
+            top_band = max(factor_bands, key=lambda b: (Decimal(b["share_pct"]), -b["order"]))
+            top_band["exposure_cents"] += diff_cents
+            top_band["exposure_usd"] = cents_to_usd(top_band["exposure_cents"])
+
+    nodes.append(
+        {
+            "id": "outcome:control_gate_hold",
+            "label": "Control Gate HOLD",
+            "column": 1,
+            "value_pct": "100.00",
+            "color": "#22C55E" if finding_count == 0 and exposure_cents == 0 else "#F59E0B",
+        }
+    )
+
+    return {
+        "schema": "valexii.rawgraphs.vector_spec.v1",
+        "origin": "Politecnico di Milano, Italy (Apache-2.0 hook)",
+        "svg_viewbox": "0 0 340 24",
+        "total_exposure_usd": cents_to_usd(exposure_cents),
+        "total_exposure_cents": exposure_cents,
+        "finding_count": finding_count,
+        "palette": ["#22C55E", "#38BDF8", "#F59E0B", "#EF4444", "#64748B"],
+        "factor_bands": factor_bands,
+        "nodes": nodes,
+        "links": links,
+    }
+
+
+def _build_plain_english_summary(
+    *,
+    dataset: str,
+    company_name: str,
+    exposure_usd: str,
+    dot_gap_total: int,
+    equip_missing: int,
+    blocking_holds: int,
+    top_factor_id: str,
+) -> str:
+    top_label = _RAWGRAPHS_FACTOR_META.get(top_factor_id, {"label": top_factor_id})["label"]
+    if blocking_holds == 0 and exposure_usd == "0.00" and dot_gap_total == 0:
+        return (
+            f"{company_name} ({dataset}) shows no open financial variance or DOT shutdown gaps; "
+            f"{equip_missing} equipment documentation check(s) remain advisory-only with $0.00 auto-cleared."
+        )
+    return (
+        f"{company_name} ({dataset}) currently flags ${exposure_usd} in candidate exposure, "
+        f"{dot_gap_total} DOT safety gap(s), and {blocking_holds} blocking hold(s), "
+        f"driven primarily by {top_label} — all strictly advisory pending human review."
+    )
+
+
+def build_nordic_med_xai_bundle(
+    *,
+    dataset: str = "mesa_october",
+    as_of_date: str = "2026-10-15",
+    root_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Build deterministic Operation Nordic-Med Clarity (V39) plain-English XAI bundle.
+
+    Combines 5 permissive university XAI methods (zero GPL/AGPL deps, zero Python floats):
+    1. Tsetlin Machine propositional IF...AND...THEN clauses (Univ. of Agder, Norway — MIT)
+    2. shapr conditional Shapley exact-Decimal contributions summing to 100.00 (Norway — MIT)
+    3. NTNU CBR precedent matching with exact-Decimal similarity 0.00..100.00 (Norway)
+    4. LORE_sa factual + actionable counterfactuals with AUTO_CLEAR_ALLOWED=False (Italy — MIT)
+    5. RAWGraphs SVG-ready vector band/node specification (Politecnico di Milano, Italy — Apache-2.0)
+    """
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "mesa_october").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    root = root_dir if root_dir is not None else Path(__file__).resolve().parents[1]
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date=as_of_date)
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+    dot = iron_bundle["dot_audit_readiness"]
+    equip = iron_bundle["equipment_registry"]
+    playbook = iron_bundle["amelioration_playbook"]
+    raw_actions = list(playbook.get("actions") or [])
+    effective_as_of = str(dot.get("as_of_date") or as_of_date)
+    company_name = str(iron_bundle.get("company_name") or ds)
+
+    # Check hash-verified synthetic fixture exposure when available (stdlib-only)
+    fixture_exposure_cents = 0
+    fixture_verified = False
+    if ds in ("mesa_october", "mesa_revised"):
+        try:
+            fx_data, _fx_sha = load_authorized_fixture(ds, root_dir=root)
+            fx_sum = fx_data.get("financial_summary") or {}
+            fixture_exposure_cents = usd_to_cents(str(fx_sum.get("identified_exposure_usd", "0.00")))
+            fixture_verified = True
+        except DuckDBReconcileError:
+            fixture_exposure_cents = 0
+            fixture_verified = False
+
+    unbilled_cents = usd_to_cents(str(tie_out.get("unbilled_work_exposure_usd", "0.00")))
+    unmatched_cents = usd_to_cents(str(tie_out.get("unmatched_invoice_usd", "0.00")))
+    total_exposure_cents = fixture_exposure_cents if fixture_verified else (unbilled_cents + unmatched_cents)
+    total_exposure_usd = cents_to_usd(total_exposure_cents)
+
+    dot_expired = int(dot.get("expired_or_missing_count") or 0)
+    dot_expiring = int(dot.get("expiring_soon_count") or 0)
+    dot_unknown = int(dot.get("unknown_count") or 0)
+    dot_gap_total = dot_expired + dot_expiring + dot_unknown
+    equip_missing = int(equip.get("missing_doc_count") or 0)
+    blocking_holds = int(playbook["amelioration_readiness_delta"]["current_blocking_holds"])
+
+    # Select top diverse findings/HOLDs so every domain is clearly explained
+    prioritized_actions: list[dict[str, Any]] = []
+    seen_domains: set[str] = set()
+    for act in raw_actions:
+        if not isinstance(act, Mapping):
+            continue
+        dom = str(act.get("domain") or "FINANCIAL_RECON")
+        if dom not in seen_domains:
+            seen_domains.add(dom)
+            prioritized_actions.append(dict(act))
+    for act in raw_actions:
+        if not isinstance(act, Mapping):
+            continue
+        if len(prioritized_actions) >= 8:
+            break
+        aid = str(act.get("action_id") or "")
+        if not any(str(p.get("action_id") or "") == aid for p in prioritized_actions):
+            prioritized_actions.append(dict(act))
+
+    aggregate_raw: dict[str, Decimal] = {k: _XAI_ZERO for k in _SHAPR_FACTORS}
+    explanations: list[dict[str, Any]] = []
+
+    for idx, act in enumerate(prioritized_actions, start=1):
+        domain = str(act.get("domain") or "FINANCIAL_RECON")
+        priority = str(act.get("priority") or "P1_HIGH")
+        blocking_hold_id = str(act.get("blocking_hold_id") or f"HOLD:UNKNOWN:{idx:03d}")
+        summary = str(act.get("root_cause_summary") or f"Hold raised on {blocking_hold_id}")
+        required_artifact = str(act.get("required_evidence_artifact") or "Verified supporting evidence record")
+        clearance_rule = str(act.get("deterministic_clearance_rule") or "Submit verified evidence for human review.")
+        item_cents = usd_to_cents(str(act.get("exposure_usd") or "0.00"))
+        if item_cents == 0 and domain == "FINANCIAL_RECON" and total_exposure_cents > 0 and idx == 1:
+            item_cents = total_exposure_cents
+        item_usd = cents_to_usd(item_cents)
+        text_blob = f"{blocking_hold_id} {summary} {required_artifact} {act.get('regulatory_or_accounting_basis', '')}"
+
+        # 1) Tsetlin Machine propositional clause
+        tsetlin = _build_tsetlin_clause(
+            domain=domain,
+            priority=priority,
+            blocking_hold_id=blocking_hold_id,
+            text_blob=text_blob,
+            exposure_usd=item_usd,
+        )
+        # 2) shapr conditional Shapley exact-Decimal contributions summing to 100.00
+        raw_item_scores = _raw_factor_scores_for_item(
+            domain=domain,
+            text_blob=text_blob,
+            exposure_cents=item_cents,
+            priority=priority,
+        )
+        for fk in _SHAPR_FACTORS:
+            aggregate_raw[fk] += raw_item_scores[fk]
+        shapr_item = _normalize_shapr_to_100(raw_item_scores)
+
+        # 3) NTNU CBR precedent match
+        precedent = _match_ntnu_precedent(
+            domain=domain,
+            text_blob=text_blob,
+            shapr_pct=shapr_item,
+        )
+
+        # 4) LORE_sa factual + actionable counterfactual
+        lore_sa = {
+            "origin": "Univ. of Pisa / ISTI-CNR, Italy (MIT hook)",
+            "factual": {
+                "summary": summary,
+                "blocking_hold_id": blocking_hold_id,
+                "regulatory_basis": str(act.get("regulatory_or_accounting_basis") or "Internal Control Baseline"),
+                "exposure_usd": item_usd,
+            },
+            "counterfactual": {
+                "what_changes_outcome": (
+                    f"Provide {required_artifact}. Once verified by SHA-256 and human review, "
+                    f"{blocking_hold_id} becomes eligible for human re-verification."
+                ),
+                "required_artifact": required_artifact,
+                "verification_rule": clearance_rule,
+                "eligible_for_human_reverification": True,
+                "AUTO_CLEAR_ALLOWED": False,
+                "auto_clear_allowed": False,
+            },
+        }
+
+        explanations.append(
+            {
+                "explanation_id": f"XAI-{idx:03d}",
+                "action_id": str(act.get("action_id") or f"AML-PLAY-{idx:03d}"),
+                "domain": domain,
+                "priority": priority,
+                "blocking_hold_id": blocking_hold_id,
+                "exposure_usd": item_usd,
+                "exposure_cents": item_cents,
+                "tsetlin_clause": tsetlin,
+                "shapr_contributions": shapr_item,
+                "ntnu_precedent": precedent,
+                "lore_sa": lore_sa,
+                "auto_clear_allowed": False,
+            }
+        )
+
+    # Ensure aggregate shapr reflects dataset-level counts even if action list is empty
+    if not explanations:
+        aggregate_raw["dot_expiry"] = Decimal(dot_gap_total * 20)
+        aggregate_raw["missing_evidence"] = Decimal(max(1, equip_missing) * 20)
+        if total_exposure_cents > 0:
+            aggregate_raw["rate_variance"] = Decimal("30.00")
+
+    shapr_aggregate = _normalize_shapr_to_100(aggregate_raw)
+    top_factor_id = max(_SHAPR_FACTORS, key=lambda fk: (Decimal(shapr_aggregate[fk]), -_SHAPR_FACTORS.index(fk)))
+
+    # 5) RAWGraphs SVG-ready vector explanation spec
+    rawgraphs_spec = _build_rawgraphs_spec(
+        shapr_pct=shapr_aggregate,
+        exposure_cents=total_exposure_cents,
+        finding_count=len(explanations),
+    )
+
+    plain_english_summary = _build_plain_english_summary(
+        dataset=ds,
+        company_name=company_name,
+        exposure_usd=total_exposure_usd,
+        dot_gap_total=dot_gap_total,
+        equip_missing=equip_missing,
+        blocking_holds=blocking_holds,
+        top_factor_id=top_factor_id,
+    )
+
+    core: dict[str, Any] = {
+        "schema": NORDIC_MED_XAI_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": ds,
+        "company_name": company_name,
+        "as_of_date": effective_as_of,
+        "plain_english_summary": plain_english_summary,
+        "top_driver_factor": top_factor_id,
+        "total_exposure_usd": total_exposure_usd,
+        "total_exposure_cents": total_exposure_cents,
+        "shapr_attribution": {
+            "origin": "Norwegian Computing Center & Univ. of Oslo, Norway (MIT hook)",
+            "unit": "percent_exact_decimal",
+            "sum_pct": f"{sum((Decimal(v) for v in shapr_aggregate.values()), _XAI_ZERO):.2f}",
+            "contributions": shapr_aggregate,
+        },
+        "rawgraphs_spec": rawgraphs_spec,
+        "explanation_count": len(explanations),
+        "explanations": explanations,
+        "iron_bundle_sha256": str(iron_bundle["bundle_sha256"]),
+        "adapter_hooks": build_nordic_med_adapter_hooks(),
+        "governance_locks": _nordic_med_governance_locks(),
+        "AUTO_CLEAR_ALLOWED": False,
+        "RECOVERY_USD": "0.00",
+    }
+    return {**core, "bundle_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# Operation Obscura (V40):
+# Wallinger-style Edge-Path Bundling (pure stdlib Dijkstra, exact Decimal) +
+# CodeCharta / BabiaXR 3D Metric City stepped layer districts +
+# 5 permissive OptiPlex hooks (zero GPL/AGPL deps, zero Python floats).
+# ---------------------------------------------------------------------------
+
+EDGE_BUNDLE_CITY_SCHEMA = "valexii.surface.edge_bundle_city.v1"
+EDGE_BUNDLE_ADAPTER_HOOKS_SCHEMA = "valexii.surface.edge_bundle_city_adapter_hooks.v1"
+_OBSCURA_Q2 = Decimal("0.01")
+_OBSCURA_ZERO = Decimal("0.00")
+_OBSCURA_ONE = Decimal("1.00")
+_OBSCURA_PALETTE: dict[str, str] = {
+    "VERIFIED": "#22C55E",
+    "DERIVED": "#38BDF8",
+    "HOLD": "#F59E0B",
+    "DEFECT": "#EF4444",
+    "MISSING": "#64748B",
+}
+_OBSCURA_ALLOWED_HEX: frozenset[str] = frozenset(_OBSCURA_PALETTE.values())
+_OBSCURA_DISTRICT_SPECS: dict[str, dict[str, Any]] = {
+    "intake": {
+        "order": 0,
+        "label": "INTAKE DISTRICT",
+        "origin_x": Decimal("-10.50"),
+        "origin_z": Decimal("-3.00"),
+        "elevation_y": Decimal("0.00"),
+        "plinth_height": Decimal("0.35"),
+        "semantic_status": "VERIFIED",
+        "accent_color": "#22C55E",
+    },
+    "audit": {
+        "order": 1,
+        "label": "AUDIT DISTRICT",
+        "origin_x": Decimal("-3.50"),
+        "origin_z": Decimal("-0.50"),
+        "elevation_y": Decimal("0.45"),
+        "plinth_height": Decimal("0.35"),
+        "semantic_status": "HOLD",
+        "accent_color": "#F59E0B",
+    },
+    "gate": {
+        "order": 2,
+        "label": "GATE DISTRICT",
+        "origin_x": Decimal("3.50"),
+        "origin_z": Decimal("-2.00"),
+        "elevation_y": Decimal("0.90"),
+        "plinth_height": Decimal("0.35"),
+        "semantic_status": "DEFECT",
+        "accent_color": "#EF4444",
+    },
+    "surface": {
+        "order": 3,
+        "label": "SURFACE DISTRICT",
+        "origin_x": Decimal("10.00"),
+        "origin_z": Decimal("1.50"),
+        "elevation_y": Decimal("1.35"),
+        "plinth_height": Decimal("0.35"),
+        "semantic_status": "DERIVED",
+        "accent_color": "#38BDF8",
+    },
+}
+
+
+def _obscura_governance_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_CLEAR_ALLOWED": False,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def _dec_q2(val: Decimal) -> Decimal:
+    from decimal import ROUND_HALF_EVEN
+
+    return val.quantize(_OBSCURA_Q2, rounding=ROUND_HALF_EVEN)
+
+
+def _dec_str(val: Decimal) -> str:
+    return f"{_dec_q2(val):.2f}"
+
+
+def _parse_k_distortion(raw: Any) -> Decimal:
+    if isinstance(raw, bool) or isinstance(raw, float):
+        raise ValueError("k_distortion must be an exact Decimal string, not float or bool")
+    if isinstance(raw, Decimal):
+        val = raw
+    elif isinstance(raw, str):
+        txt = raw.strip()
+        if not txt:
+            raise ValueError("k_distortion cannot be empty")
+        try:
+            val = Decimal(txt)
+        except InvalidOperation as exc:
+            raise ValueError(f"Invalid k_distortion decimal: {txt!r}") from exc
+    else:
+        raise ValueError("k_distortion must be an exact Decimal string")
+    if not val.is_finite():
+        raise ValueError("k_distortion must be finite")
+    if val < Decimal("1.00") or val > Decimal("10.00"):
+        raise ValueError("k_distortion must be within [1.00, 10.00]")
+    return _dec_q2(val)
+
+
+def _dec_dist3(
+    a: tuple[Decimal, Decimal, Decimal],
+    b: tuple[Decimal, Decimal, Decimal],
+) -> Decimal:
+    from decimal import localcontext
+
+    dx = a[0] - b[0]
+    dy = a[1] - b[1]
+    dz = a[2] - b[2]
+    sq = dx * dx + dy * dy + dz * dz
+    if sq <= _OBSCURA_ZERO:
+        return Decimal("0.01")
+    with localcontext() as ctx:
+        ctx.prec = 28
+        d = sq.sqrt()
+    return max(Decimal("0.01"), _dec_q2(d))
+
+
+def _dec_lerp3(
+    a: tuple[Decimal, Decimal, Decimal],
+    b: tuple[Decimal, Decimal, Decimal],
+    t: Decimal,
+) -> tuple[Decimal, Decimal, Decimal]:
+    inv = _OBSCURA_ONE - t
+    return (
+        _dec_q2(a[0] * inv + b[0] * t),
+        _dec_q2(a[1] * inv + b[1] * t),
+        _dec_q2(a[2] * inv + b[2] * t),
+    )
+
+
+def _fmt_pt3(p: tuple[Decimal, Decimal, Decimal]) -> list[str]:
+    return [_dec_str(p[0]), _dec_str(p[1]), _dec_str(p[2])]
+
+
+def _dijkstra_decimal_path(
+    adj: Mapping[str, list[tuple[str, Decimal, Decimal]]],
+    start: str,
+    goal: str,
+    skip_edge: tuple[str, str],
+) -> tuple[list[str], Decimal] | None:
+    """Pure stdlib heapq Dijkstra using exact Decimal routing cost & geometric length."""
+    import heapq
+
+    # Store (routing_cost, tie_counter, geom_len, node_id, path)
+    pq: list[tuple[Decimal, int, Decimal, str, list[str]]] = [
+        (_OBSCURA_ZERO, 0, _OBSCURA_ZERO, start, [start])
+    ]
+    best_cost: dict[str, Decimal] = {start: _OBSCURA_ZERO}
+    counter = 1
+
+    while pq:
+        cost, _tie, geom_len, node, path = heapq.heappop(pq)
+        if node == goal:
+            return path, geom_len
+        if cost > best_cost.get(node, Decimal("999999999.99")):
+            continue
+        for nxt, seg_cost, seg_geom in adj.get(node, ()):
+            edge_key = (node, nxt) if node < nxt else (nxt, node)
+            if edge_key == skip_edge:
+                continue
+            new_cost = cost + seg_cost
+            prev = best_cost.get(nxt)
+            if prev is None or new_cost < prev:
+                best_cost[nxt] = new_cost
+                counter += 1
+                heapq.heappush(pq, (new_cost, counter, geom_len + seg_geom, nxt, [*path, nxt]))
+    return None
+
+
+def _cubic_bezier_for_path(
+    points: Sequence[tuple[Decimal, Decimal, Decimal]],
+    *,
+    arch_boost: Decimal,
+    lateral_shift: Decimal = Decimal("0.00"),
+) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Compute exact Decimal cubic-Bezier control points (p0, p1, p2, p3) for a path."""
+    p0 = points[0]
+    p3 = points[-1]
+    if len(points) == 2:
+        p1_base = _dec_lerp3(p0, p3, Decimal("0.33"))
+        p2_base = _dec_lerp3(p0, p3, Decimal("0.67"))
+    elif len(points) == 3:
+        mid = points[1]
+        p1_base = _dec_lerp3(p0, mid, Decimal("0.68"))
+        p2_base = _dec_lerp3(mid, p3, Decimal("0.32"))
+    else:
+        n_mid = len(points) - 2
+        idx1 = max(1, min(len(points) - 2, 1))
+        idx2 = max(1, min(len(points) - 2, n_mid))
+        p1_base = _dec_lerp3(p0, points[idx1], Decimal("0.75"))
+        p2_base = _dec_lerp3(points[idx2], p3, Decimal("0.25"))
+
+    p1 = (p1_base[0], _dec_q2(p1_base[1] + arch_boost), _dec_q2(p1_base[2] + lateral_shift))
+    p2 = (p2_base[0], _dec_q2(p2_base[1] + arch_boost), _dec_q2(p2_base[2] + lateral_shift))
+    return (_fmt_pt3(p0), _fmt_pt3(p1), _fmt_pt3(p2), _fmt_pt3(p3))
+
+
+def build_edge_bundle_city_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive OptiPlex hooks for Operation Obscura (V40); zero GPL/AGPL."""
+    specs = (
+        (
+            "edge_path_bundling",
+            "Permissive",
+            "Wallinger et al. (2022) pure stdlib Dijkstra corridor bundling",
+            "surface",
+            "Weighted shortest-path edge bundling with exact Decimal distortion threshold k",
+        ),
+        (
+            "codecharta",
+            "BSD-3-Clause",
+            "MaibornWolff CodeCharta",
+            "surface",
+            "3D metric city tower footprint/height/color encoding on deterministic exposure metrics",
+        ),
+        (
+            "babiaxr",
+            "Apache-2.0",
+            "URJC BabiaXR",
+            "surface",
+            "Stepped layer district plinth geometry for intake, audit, gate, and surface",
+        ),
+        (
+            "three_mesh_bvh",
+            "MIT",
+            "gkjohnson three-mesh-bvh",
+            "surface",
+            "BVH spatial bounding-box acceleration pre-filter for raycast hover/click picking",
+        ),
+        (
+            "pmndrs_postprocessing",
+            "zlib",
+            "pmndrs postprocessing",
+            "surface",
+            "Restrained focal rim contrast pass hook for selected and P0 HOLD entities",
+        ),
+    )
+    hooks: list[dict[str, Any]] = []
+    for hook_id, spdx_license, origin, layer, purpose in specs:
+        hooks.append(
+            {
+                "hook_id": hook_id,
+                "spdx_license": spdx_license,
+                "origin": origin,
+                "layer": layer,
+                "purpose": purpose,
+                "status": "ABSENT_HOOK_ONLY",
+                "enabled": False,
+                "gpl_agpl_rejected": True,
+                "execution_authority": "NONE",
+            }
+        )
+    return {
+        "schema": EDGE_BUNDLE_ADAPTER_HOOKS_SCHEMA,
+        "hook_count": len(hooks),
+        "gpl_agpl_rejected": True,
+        "hooks": hooks,
+    }
+
+
+def _tower_metric_dimensions(
+    *,
+    exposure_cents: int,
+    coupling_count: int,
+    complexity_score: Decimal,
+    hold_flag: bool,
+    duplicate_stem: bool,
+) -> tuple[Decimal, Decimal, Decimal]:
+    """Compute exact Decimal (footprint_w, footprint_d, height) for a CodeCharta tower."""
+    exp_dec = Decimal(max(0, exposure_cents)) / Decimal("1000000")  # $10,000 -> 1.00
+    base_fp = Decimal("0.65") + min(Decimal("0.75"), complexity_score * Decimal("0.10"))
+    coup_fp = min(Decimal("0.60"), Decimal(coupling_count) * Decimal("0.08"))
+    footprint_w = min(Decimal("2.10"), max(Decimal("0.60"), _dec_q2(base_fp + coup_fp * Decimal("0.60"))))
+    footprint_d = min(Decimal("2.10"), max(Decimal("0.60"), _dec_q2(base_fp + coup_fp * Decimal("0.40"))))
+
+    raw_h = (
+        Decimal("0.45")
+        + min(Decimal("3.80"), exp_dec * Decimal("2.20"))
+        + min(Decimal("1.40"), Decimal(coupling_count) * Decimal("0.18"))
+        + min(Decimal("0.90"), complexity_score * Decimal("0.16"))
+        + (Decimal("0.45") if hold_flag else Decimal("0.00"))
+        + (Decimal("0.35") if duplicate_stem else Decimal("0.00"))
+    )
+    height = min(Decimal("6.80"), max(Decimal("0.40"), _dec_q2(raw_h)))
+    return footprint_w, footprint_d, height
+
+
+def build_edge_bundle_city_payload(
+    *,
+    dataset: str = "mesa_october",
+    k_distortion: str | Decimal = "2.00",
+    root_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Build Operation Obscura (V40) Edge-Path Bundling + CodeCharta/BabiaXR Metric City payload.
+
+    1. Wallinger-style Edge-Path Bundling (pure stdlib heapq Dijkstra, exact Decimal):
+       routes dependency/financial links via shared corridor hubs/segments within
+       distortion threshold k, locks shared segments, and emits smooth cubic-Bezier
+       control points + bundled_corridor_count.
+    2. CodeCharta / BabiaXR 3D Metric City Projection:
+       groups entities into stepped layer districts (intake, audit, gate, surface)
+       with exact Decimal footprint, height, strict 5-color semantic status, and
+       explicit duplicate-stem / HOLD tower flags.
+    3. Registers 5 permissive OptiPlex hooks (status="ABSENT_HOOK_ONLY", gpl_agpl_rejected=True).
+    """
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "mesa_october").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    k_val = _parse_k_distortion(k_distortion)
+    root = root_dir if root_dir is not None else Path(__file__).resolve().parents[1]
+
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date="2026-10-15")
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+    dot = iron_bundle["dot_audit_readiness"]
+    equip = iron_bundle["equipment_registry"]
+    playbook = iron_bundle["amelioration_playbook"]
+    actions = [dict(a) for a in (playbook.get("actions") or []) if isinstance(a, Mapping)]
+
+    # Hash-verified fixture findings (stdlib-only, zero openpyxl) when available
+    fixture_findings: list[dict[str, Any]] = []
+    fixture_verified = False
+    if ds in ("mesa_october", "mesa_revised"):
+        try:
+            fx_data, _fx_sha = load_authorized_fixture(ds, root_dir=root)
+            fixture_findings = [
+                dict(f) for f in (fx_data.get("findings") or []) if isinstance(f, Mapping)
+            ]
+            fixture_verified = True
+        except DuckDBReconcileError:
+            fixture_findings = []
+            fixture_verified = False
+
+    # Build raw tower specs grouped into the 4 canonical layers
+    raw_towers: list[dict[str, Any]] = []
+    raw_edges_spec: list[tuple[str, str, str, int, str]] = []  # (from, to, kind, cents, priority)
+
+    def _add_tower(
+        tid: str,
+        label: str,
+        layer: str,
+        *,
+        exposure_cents: int = 0,
+        complexity: Decimal = Decimal("1.00"),
+        status: str = "VERIFIED",
+        hold_flag: bool = False,
+        duplicate_stem: bool = False,
+        priority: str = "INFO",
+        kind: str = "metric_tower",
+    ) -> None:
+        safe_status = status if status in _OBSCURA_PALETTE else "HOLD"
+        if any(t["id"] == tid for t in raw_towers):
+            return
+        raw_towers.append(
+            {
+                "id": tid,
+                "label": label[:96],
+                "layer": layer if layer in _OBSCURA_DISTRICT_SPECS else "audit",
+                "kind": kind,
+                "exposure_cents": max(0, int(exposure_cents)),
+                "complexity": max(Decimal("1.00"), _dec_q2(complexity)),
+                "semantic_status": safe_status,
+                "semantic_color": _OBSCURA_PALETTE[safe_status],
+                "hold_flag": bool(hold_flag),
+                "duplicate_stem": bool(duplicate_stem),
+                "priority": priority,
+            }
+        )
+
+    # --- INTAKE district towers ---
+    _add_tower(
+        "intake:ledger_baseline",
+        f"{ds} Baseline Ledger",
+        "intake",
+        exposure_cents=0,
+        complexity=Decimal("1.60"),
+        status="VERIFIED",
+        priority="INFO",
+        kind="intake_anchor",
+    )
+    assets = [dict(a) for a in (equip.get("assets") or []) if isinstance(a, Mapping)]
+    for idx, asset in enumerate(assets[:5], start=1):
+        aid = str(asset.get("asset_id") or asset.get("unit_id") or f"ASSET-{idx:02d}")
+        doc_status = str(asset.get("doc_status") or asset.get("status") or "UNKNOWN").upper()
+        missing = doc_status in ("MISSING", "UNKNOWN", "ABSENT", "EXPIRED")
+        _add_tower(
+            f"intake:equip:{aid}",
+            str(asset.get("label") or asset.get("description") or f"Equipment {aid}"),
+            "intake",
+            exposure_cents=0,
+            complexity=Decimal("1.50") if missing else Decimal("1.10"),
+            status="MISSING" if missing else "VERIFIED",
+            hold_flag=missing,
+            priority="P2" if missing else "INFO",
+            kind="equipment_asset",
+        )
+    if not assets:
+        _add_tower(
+            "intake:equip:fleet_stub",
+            "Equipment Registry Anchor",
+            "intake",
+            complexity=Decimal("1.20"),
+            status="MISSING",
+            hold_flag=True,
+            priority="P2",
+            kind="equipment_asset",
+        )
+
+    # --- AUDIT district towers ---
+    dup_code_seen: dict[str, int] = {}
+    for fnd in fixture_findings:
+        c_key = str(fnd.get("code") or "FINDING").upper()
+        dup_code_seen[c_key] = dup_code_seen.get(c_key, 0) + 1
+    audit_ids: list[str] = []
+    if fixture_findings:
+        for idx, fnd in enumerate(fixture_findings, start=1):
+            fid = str(fnd.get("finding_id") or f"FND-{idx:03d}")
+            code = str(fnd.get("code") or "FINDING").upper()
+            subj = str(fnd.get("subject") or fid)
+            exp_c = usd_to_cents(str(fnd.get("exposure_usd") or "0.00"))
+            is_dup = "DUPLICATE" in code or "DUP" in code or dup_code_seen.get(code, 0) > 1
+            is_defect = "OVERBILL" in code or "DISPUT" in code or str(fnd.get("severity") or "").upper() == "CRITICAL"
+            status = "DEFECT" if is_defect else ("HOLD" if (is_dup or exp_c > 0) else "VERIFIED")
+            tid = f"audit:fnd:{fid}"
+            _add_tower(
+                tid,
+                f"{code} ({subj})",
+                "audit",
+                exposure_cents=exp_c,
+                complexity=Decimal("2.40") if is_dup else Decimal("1.80"),
+                status=status,
+                hold_flag=exp_c > 0 or is_dup or is_defect,
+                duplicate_stem=is_dup,
+                priority="P0" if (is_defect or is_dup) else "P1",
+                kind="financial_finding",
+            )
+            audit_ids.append(tid)
+    else:
+        unbilled_c = usd_to_cents(str(tie_out.get("unbilled_work_exposure_usd", "0.00")))
+        unmatched_c = usd_to_cents(str(tie_out.get("unmatched_invoice_usd", "0.00")))
+        for tid, lbl, c_val, st in (
+            ("audit:tieout:unbilled", "Unbilled Work Exposure", unbilled_c, "HOLD" if unbilled_c > 0 else "VERIFIED"),
+            ("audit:tieout:unmatched", "Unmatched Invoice Variance", unmatched_c, "DEFECT" if unmatched_c > 0 else "VERIFIED"),
+        ):
+            _add_tower(
+                tid,
+                lbl,
+                "audit",
+                exposure_cents=c_val,
+                complexity=Decimal("2.00") if c_val > 0 else Decimal("1.20"),
+                status=st,
+                hold_flag=c_val > 0,
+                priority="P0" if c_val > 0 else "INFO",
+                kind="reconciliation_node",
+            )
+            audit_ids.append(tid)
+
+    # DOT audit readiness summary tower
+    dot_exp = int(dot.get("expired_or_missing_count") or 0)
+    dot_unk = int(dot.get("unknown_count") or 0)
+    dot_gap = dot_exp + dot_unk + int(dot.get("expiring_soon_count") or 0)
+    _add_tower(
+        "audit:dot_readiness",
+        f"DOT Audit ({dot_gap} gap(s))",
+        "audit",
+        exposure_cents=0,
+        complexity=Decimal("1.20") + Decimal(min(6, dot_gap)) * Decimal("0.30"),
+        status="DEFECT" if dot_exp > 0 else ("HOLD" if dot_gap > 0 else "VERIFIED"),
+        hold_flag=dot_gap > 0,
+        priority="P0" if dot_exp > 0 else ("P1" if dot_gap > 0 else "INFO"),
+        kind="dot_audit_tower",
+    )
+    audit_ids.append("audit:dot_readiness")
+
+    # --- GATE district towers ---
+    gate_ids: list[str] = []
+    _add_tower(
+        "gate:control_interlock",
+        "Control Gate Interlock (HOLD)",
+        "gate",
+        exposure_cents=0,
+        complexity=Decimal("2.30"),
+        status="HOLD" if actions else "VERIFIED",
+        hold_flag=bool(actions),
+        priority="P0" if actions else "INFO",
+        kind="gate_interlock",
+    )
+    gate_ids.append("gate:control_interlock")
+
+    gate_leaf_counts: dict[str, int] = {}
+    for act in actions[:6]:
+        hid_pre = str(act.get("blocking_hold_id") or "").upper()
+        leaf_pre = hid_pre.rsplit(":", 1)[-1] if ":" in hid_pre else hid_pre
+        if leaf_pre:
+            gate_leaf_counts[leaf_pre] = gate_leaf_counts.get(leaf_pre, 0) + 1
+    for idx, act in enumerate(actions[:6], start=1):
+        hid = str(act.get("blocking_hold_id") or f"HOLD:{idx:03d}")
+        leaf = hid.upper().rsplit(":", 1)[-1] if ":" in hid else hid.upper()
+        dom = str(act.get("domain") or "HOLD").upper()
+        prio_raw = str(act.get("priority") or "P1").upper()
+        prio = "P0" if prio_raw.startswith("P0") else ("P1" if prio_raw.startswith("P1") else "P2")
+        exp_c = usd_to_cents(str(act.get("exposure_usd") or "0.00"))
+        is_dup = "DUPLICATE" in hid.upper() or "DUP" in hid.upper() or gate_leaf_counts.get(leaf, 0) > 1
+        tid = f"gate:hold:{idx:02d}"
+        _add_tower(
+            tid,
+            hid,
+            "gate",
+            exposure_cents=exp_c,
+            complexity=Decimal("2.20") if prio == "P0" else Decimal("1.60"),
+            status="DEFECT" if (dom == "DOT_COMPLIANCE" and prio == "P0") else "HOLD",
+            hold_flag=True,
+            duplicate_stem=is_dup,
+            priority=prio,
+            kind="hold_gate",
+        )
+        gate_ids.append(tid)
+
+    # --- SURFACE district towers ---
+    total_exposure_cents = sum(t["exposure_cents"] for t in raw_towers if t["layer"] == "audit")
+    surface_specs = (
+        ("surface:proof_of_cash", "Proof-of-Cash Surface", total_exposure_cents, "DERIVED"),
+        ("surface:dot_brief", "DOT Compliance Brief", 0, "HOLD" if dot_gap > 0 else "VERIFIED"),
+        ("surface:equipment_readout", "Fleet Readiness Surface", 0, "MISSING" if int(equip.get("missing_doc_count") or 0) > 0 else "VERIFIED"),
+        ("surface:owner_decision_desk", "Owner Review Desk (HOLD)", 0, "DERIVED"),
+    )
+    surface_ids: list[str] = []
+    for tid, lbl, c_val, st in surface_specs:
+        _add_tower(
+            tid,
+            lbl,
+            "surface",
+            exposure_cents=c_val,
+            complexity=Decimal("1.50"),
+            status=st,
+            hold_flag=st in ("HOLD", "MISSING"),
+            priority="P1" if st == "HOLD" else "INFO",
+            kind="surface_readout",
+        )
+        surface_ids.append(tid)
+
+    # Build dense cross-layer dependency / financial edges so bundling collapses corridors cleanly
+    intake_ids = [t["id"] for t in raw_towers if t["layer"] == "intake"]
+    for i_id in intake_ids:
+        for a_id in audit_ids[: min(3, len(audit_ids))]:
+            a_exp = next((t["exposure_cents"] for t in raw_towers if t["id"] == a_id), 0)
+            raw_edges_spec.append((i_id, a_id, "INTAKE_TO_AUDIT", a_exp, "P1" if a_exp > 0 else "INFO"))
+    for a_id in audit_ids:
+        a_obj = next(t for t in raw_towers if t["id"] == a_id)
+        target_gates = gate_ids[: min(3, len(gate_ids))]
+        for g_id in target_gates:
+            raw_edges_spec.append((a_id, g_id, "AUDIT_TO_GATE", a_obj["exposure_cents"], a_obj["priority"]))
+    for g_id in gate_ids:
+        g_obj = next(t for t in raw_towers if t["id"] == g_id)
+        for s_id in surface_ids[: min(2, len(surface_ids))]:
+            raw_edges_spec.append((g_id, s_id, "GATE_TO_SURFACE", g_obj["exposure_cents"], g_obj["priority"]))
+    # Direct advisory readout links that span intake->surface / audit->surface (ideal highway bundling candidates)
+    if intake_ids and surface_ids:
+        raw_edges_spec.append((intake_ids[0], surface_ids[-1], "LINEAGE_SPAN", total_exposure_cents, "INFO"))
+    if audit_ids and surface_ids:
+        raw_edges_spec.append((audit_ids[0], surface_ids[0], "EXPOSURE_PROJECTION", total_exposure_cents, "P0" if total_exposure_cents > 0 else "INFO"))
+
+    # Deduplicate directed edges while preserving deterministic ordering
+    seen_e: set[tuple[str, str]] = set()
+    dedup_edges: list[tuple[str, str, str, int, str]] = []
+    for e_spec in raw_edges_spec:
+        key = (e_spec[0], e_spec[1])
+        if e_spec[0] == e_spec[1] or key in seen_e:
+            continue
+        seen_e.add(key)
+        dedup_edges.append(e_spec)
+
+    # Count coupling degree per tower
+    coupling_map: dict[str, int] = {t["id"]: 0 for t in raw_towers}
+    for u, v, _kind, _c, _p in dedup_edges:
+        coupling_map[u] = coupling_map.get(u, 0) + 1
+        coupling_map[v] = coupling_map.get(v, 0) + 1
+
+    # Lay out stepped layer districts & exact Decimal tower geometry + AABBs
+    towers_by_layer: dict[str, list[dict[str, Any]]] = {ln: [] for ln in _LAYER_ORDER}
+    for t in raw_towers:
+        towers_by_layer[t["layer"]].append(t)
+
+    districts: list[dict[str, Any]] = []
+    towers: list[dict[str, Any]] = []
+    node_pos: dict[str, tuple[Decimal, Decimal, Decimal]] = {}
+
+    for layer_name in _LAYER_ORDER:
+        spec = _OBSCURA_DISTRICT_SPECS[layer_name]
+        layer_items = towers_by_layer[layer_name]
+        cols = 2 if len(layer_items) <= 4 else 3
+        cell_x = Decimal("2.25")
+        cell_z = Decimal("2.25")
+        rows = max(1, (len(layer_items) + cols - 1) // cols)
+        plinth_w = _dec_q2(Decimal(cols) * cell_x + Decimal("1.10"))
+        plinth_d = _dec_q2(Decimal(rows) * cell_z + Decimal("1.10"))
+        elev_y: Decimal = spec["elevation_y"]
+        plinth_h: Decimal = spec["plinth_height"]
+        ox: Decimal = spec["origin_x"]
+        oz: Decimal = spec["origin_z"]
+
+        layer_exposure = 0
+        layer_holds = 0
+        layer_dups = 0
+        for idx, item in enumerate(layer_items):
+            col = idx % cols
+            row = idx // cols
+            coup = coupling_map.get(item["id"], 0)
+            fw, fd, th = _tower_metric_dimensions(
+                exposure_cents=item["exposure_cents"],
+                coupling_count=coup,
+                complexity_score=item["complexity"],
+                hold_flag=item["hold_flag"],
+                duplicate_stem=item["duplicate_stem"],
+            )
+            cx = _dec_q2(ox + (Decimal(col) - (Decimal(cols - 1) / Decimal("2"))) * cell_x)
+            cz = _dec_q2(oz + (Decimal(row) - (Decimal(rows - 1) / Decimal("2"))) * cell_z)
+            base_y = elev_y
+            cy = _dec_q2(base_y + th / Decimal("2"))
+            node_pos[item["id"]] = (cx, _dec_q2(base_y + th), cz)
+
+            layer_exposure += item["exposure_cents"]
+            if item["hold_flag"]:
+                layer_holds += 1
+            if item["duplicate_stem"]:
+                layer_dups += 1
+
+            bbox_min = [
+                _dec_str(cx - fw / Decimal("2")),
+                _dec_str(base_y),
+                _dec_str(cz - fd / Decimal("2")),
+            ]
+            bbox_max = [
+                _dec_str(cx + fw / Decimal("2")),
+                _dec_str(base_y + th),
+                _dec_str(cz + fd / Decimal("2")),
+            ]
+            towers.append(
+                {
+                    "id": item["id"],
+                    "label": item["label"],
+                    "layer": layer_name,
+                    "kind": item["kind"],
+                    "exposure_cents": item["exposure_cents"],
+                    "exposure_usd": cents_to_usd(item["exposure_cents"]),
+                    "coupling_count": coup,
+                    "complexity_score": _dec_str(item["complexity"]),
+                    "footprint_w": _dec_str(fw),
+                    "footprint_d": _dec_str(fd),
+                    "height": _dec_str(th),
+                    "position": [_dec_str(cx), _dec_str(cy), _dec_str(cz)],
+                    "base_y": _dec_str(base_y),
+                    "bbox_min": bbox_min,
+                    "bbox_max": bbox_max,
+                    "semantic_status": item["semantic_status"],
+                    "semantic_color": item["semantic_color"],
+                    "hold_flag": item["hold_flag"],
+                    "duplicate_stem": item["duplicate_stem"],
+                    "priority": item["priority"],
+                }
+            )
+
+        districts.append(
+            {
+                "layer": layer_name,
+                "order": spec["order"],
+                "label": spec["label"],
+                "origin": [_dec_str(ox), _dec_str(elev_y), _dec_str(oz)],
+                "plinth_w": _dec_str(plinth_w),
+                "plinth_d": _dec_str(plinth_d),
+                "plinth_h": _dec_str(plinth_h),
+                "elevation_y": _dec_str(elev_y),
+                "accent_color": spec["accent_color"],
+                "tower_count": len(layer_items),
+                "hold_count": layer_holds,
+                "duplicate_stem_count": layer_dups,
+                "total_exposure_cents": layer_exposure,
+                "total_exposure_usd": cents_to_usd(layer_exposure),
+                "bbox_min": [
+                    _dec_str(ox - plinth_w / Decimal("2")),
+                    _dec_str(elev_y - plinth_h),
+                    _dec_str(oz - plinth_d / Decimal("2")),
+                ],
+                "bbox_max": [
+                    _dec_str(ox + plinth_w / Decimal("2")),
+                    _dec_str(elev_y),
+                    _dec_str(oz + plinth_d / Decimal("2")),
+                ],
+            }
+        )
+
+    # --- Wallinger-Style Edge-Path Bundling (pure stdlib heapq Dijkstra) ---
+    # Add 4 deterministic highway relay hubs between consecutive districts so edges
+    # bundle onto clean shared trunks rather than crisscrossing tower-to-tower.
+    hub_pos: dict[str, tuple[Decimal, Decimal, Decimal]] = {
+        "hub:intake_audit": (Decimal("-7.00"), Decimal("2.40"), Decimal("-1.50")),
+        "hub:audit_gate": (Decimal("0.00"), Decimal("3.10"), Decimal("-1.00")),
+        "hub:gate_surface": (Decimal("6.80"), Decimal("3.65"), Decimal("-0.25")),
+    }
+    all_pos: dict[str, tuple[Decimal, Decimal, Decimal]] = {**node_pos, **hub_pos}
+
+    # Build corridor backbone graph:
+    # - district towers connect to their nearest relay hub(s)
+    # - relay hubs connect sequentially along the central highway spine
+    undirected_edges: set[tuple[str, str]] = set()
+
+    def _add_corridor_edge(a: str, b: str) -> None:
+        if a == b:
+            return
+        k_pair = (a, b) if a < b else (b, a)
+        undirected_edges.add(k_pair)
+
+    _add_corridor_edge("hub:intake_audit", "hub:audit_gate")
+    _add_corridor_edge("hub:audit_gate", "hub:gate_surface")
+
+    for t in towers:
+        tid = t["id"]
+        ln = t["layer"]
+        if ln == "intake":
+            _add_corridor_edge(tid, "hub:intake_audit")
+        elif ln == "audit":
+            _add_corridor_edge(tid, "hub:intake_audit")
+            _add_corridor_edge(tid, "hub:audit_gate")
+        elif ln == "gate":
+            _add_corridor_edge(tid, "hub:audit_gate")
+            _add_corridor_edge(tid, "hub:gate_surface")
+        elif ln == "surface":
+            _add_corridor_edge(tid, "hub:gate_surface")
+
+    # Sort edges longest/heaviest first (Wallinger priority order)
+    sorted_raw_edges = sorted(
+        dedup_edges,
+        key=lambda e: (
+            -_dec_dist3(all_pos[e[0]], all_pos[e[1]]),
+            -e[3],
+            e[0],
+            e[1],
+        ),
+    )
+
+    locked_segments: set[tuple[str, str]] = set()
+    corridor_usage: dict[tuple[str, str], dict[str, Any]] = {}
+    bundled_edges: list[dict[str, Any]] = []
+    bundled_count = 0
+
+    for idx, (u, v, e_kind, e_cents, e_prio) in enumerate(sorted_raw_edges, start=1):
+        d_uv = _dec_dist3(all_pos[u], all_pos[v])
+        max_detour_len = _dec_q2(d_uv * k_val)
+        skip_pair = (u, v) if u < v else (v, u)
+
+        # Build weighted adjacency with strong highway lock discount (0.25x) for locked segments
+        adj: dict[str, list[tuple[str, Decimal, Decimal]]] = {}
+        for a, b in undirected_edges:
+            seg_geom = _dec_dist3(all_pos[a], all_pos[b])
+            seg_key = (a, b) if a < b else (b, a)
+            seg_cost = _dec_q2(seg_geom * Decimal("0.25")) if seg_key in locked_segments else seg_geom
+            adj.setdefault(a, []).append((b, seg_cost, seg_geom))
+            adj.setdefault(b, []).append((a, seg_cost, seg_geom))
+
+        found = _dijkstra_decimal_path(adj, u, v, skip_pair)
+        use_bundled = False
+        chosen_path: list[str] = [u, v]
+        chosen_geom_len = d_uv
+
+        if found is not None:
+            cand_path, cand_geom_len = found
+            if len(cand_path) >= 3 and cand_geom_len <= max_detour_len:
+                use_bundled = True
+                chosen_path = cand_path
+                chosen_geom_len = cand_geom_len
+
+        if use_bundled:
+            bundled_count += 1
+        else:
+            # Lock direct fallback segment only if it is already part of corridor graph
+            _add_corridor_edge(u, v)
+
+        # Lock chosen path segments & track corridor highway aggregation
+        seg_keys_used: list[str] = []
+        edge_id = f"EDGE-{idx:03d}"
+        e_color = "#EF4444" if e_prio == "P0" else ("#F59E0B" if e_prio == "P1" else "#38BDF8")
+        for s_i in range(len(chosen_path) - 1):
+            a_n = chosen_path[s_i]
+            b_n = chosen_path[s_i + 1]
+            s_key = (a_n, b_n) if a_n < b_n else (b_n, a_n)
+            locked_segments.add(s_key)
+            s_label = f"{s_key[0]}|{s_key[1]}"
+            seg_keys_used.append(s_label)
+            if use_bundled:
+                rec = corridor_usage.get(s_key)
+                if rec is None:
+                    corridor_usage[s_key] = {
+                        "corridor_id": f"COR-{len(corridor_usage) + 1:03d}",
+                        "from_id": s_key[0],
+                        "to_id": s_key[1],
+                        "usage_count": 1,
+                        "edge_ids": [edge_id],
+                        "max_priority": e_prio,
+                        "color": e_color,
+                    }
+                else:
+                    rec["usage_count"] += 1
+                    rec["edge_ids"].append(edge_id)
+                    if e_prio == "P0" or (e_prio == "P1" and rec["max_priority"] == "INFO"):
+                        rec["max_priority"] = e_prio
+                        rec["color"] = e_color
+
+        path_pts = [all_pos[nid] for nid in chosen_path]
+        lat_shift = Decimal(idx % 3 - 1) * Decimal("0.14") if use_bundled else Decimal("0.00")
+        p0, p1, p2, p3 = _cubic_bezier_for_path(
+            path_pts,
+            arch_boost=Decimal("0.48") if use_bundled else Decimal("0.22"),
+            lateral_shift=lat_shift,
+        )
+        detour_ratio = _dec_q2(chosen_geom_len / d_uv) if d_uv > _OBSCURA_ZERO else _OBSCURA_ONE
+        bundled_edges.append(
+            {
+                "edge_id": edge_id,
+                "from_id": u,
+                "to_id": v,
+                "kind": e_kind,
+                "priority": e_prio,
+                "color": e_color,
+                "exposure_cents": e_cents,
+                "exposure_usd": cents_to_usd(e_cents),
+                "bundled": use_bundled,
+                "direct_length": _dec_str(d_uv),
+                "routed_length": _dec_str(chosen_geom_len),
+                "detour_ratio": _dec_str(detour_ratio),
+                "path_nodes": chosen_path,
+                "corridor_segments": seg_keys_used,
+                "bezier": {"p0": p0, "p1": p1, "p2": p2, "p3": p3},
+            }
+        )
+
+    # Emit consolidated highway corridors with smooth cubic-Bezier splines
+    corridors: list[dict[str, Any]] = []
+    for s_key in sorted(corridor_usage.keys()):
+        rec = corridor_usage[s_key]
+        pa = all_pos[s_key[0]]
+        pb = all_pos[s_key[1]]
+        is_spine = s_key[0].startswith("hub:") and s_key[1].startswith("hub:")
+        cp0, cp1, cp2, cp3 = _cubic_bezier_for_path(
+            [pa, pb],
+            arch_boost=Decimal("0.32") if is_spine else Decimal("0.24"),
+        )
+        corridors.append(
+            {
+                "corridor_id": rec["corridor_id"],
+                "from_id": rec["from_id"],
+                "to_id": rec["to_id"],
+                "is_spine": is_spine,
+                "usage_count": rec["usage_count"],
+                "edge_ids": rec["edge_ids"],
+                "max_priority": rec["max_priority"],
+                "color": rec["color"],
+                "bezier": {"p0": cp0, "p1": cp1, "p2": cp2, "p3": cp3},
+            }
+        )
+
+    raw_edge_count = len(bundled_edges)
+    # Effective bundled highway count: unique shared corridors used by >= 2 edges (or total unique corridors)
+    shared_corridor_count = sum(1 for c in corridors if c["usage_count"] >= 2)
+    bundled_corridor_count = shared_corridor_count if shared_corridor_count > 0 else len(corridors)
+    reduction_pct = (
+        _dec_q2((Decimal(raw_edge_count - bundled_corridor_count) / Decimal(raw_edge_count)) * Decimal("100"))
+        if raw_edge_count > 0
+        else _OBSCURA_ZERO
+    )
+
+    core: dict[str, Any] = {
+        "schema": EDGE_BUNDLE_CITY_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": ds,
+        "company_name": str(iron_bundle.get("company_name") or ds),
+        "fixture_verified": fixture_verified,
+        "k_distortion": _dec_str(k_val),
+        "palette": list(_OBSCURA_ALLOWED_HEX),
+        "districts": districts,
+        "district_count": len(districts),
+        "towers": towers,
+        "tower_count": len(towers),
+        "hold_tower_count": sum(1 for t in towers if t["hold_flag"]),
+        "duplicate_stem_tower_count": sum(1 for t in towers if t["duplicate_stem"]),
+        "total_exposure_cents": total_exposure_cents,
+        "total_exposure_usd": cents_to_usd(total_exposure_cents),
+        "hubs": {hid: _fmt_pt3(pos) for hid, pos in sorted(hub_pos.items())},
+        "raw_edge_count": raw_edge_count,
+        "bundled_edge_count": bundled_count,
+        "unbundled_edge_count": raw_edge_count - bundled_count,
+        "bundled_corridor_count": bundled_corridor_count,
+        "total_corridor_segment_count": len(corridors),
+        "corridor_reduction_pct": _dec_str(max(_OBSCURA_ZERO, reduction_pct)),
+        "corridors": corridors,
+        "edges": bundled_edges,
+        "iron_bundle_sha256": str(iron_bundle["bundle_sha256"]),
+        "adapter_hooks": build_edge_bundle_city_adapter_hooks(),
+        "governance_locks": _obscura_governance_locks(),
+        "AUTO_CLEAR_ALLOWED": False,
+        "RECOVERY_USD": "0.00",
+    }
+    return {**core, "bundle_sha256": _canonical_sha256(core)}
+
+
+# =============================================================================
+# V41 OPERATION IMPLOSION — BRAIN TRUST PLACEMENT ADVISOR & SCHAUBERGER
+# CENTRIPETAL VORTEX TOPOLOGY (100% exact Decimal math, zero floats, read-only)
+# =============================================================================
+
+SELF_REA_VORTEX_SCHEMA = "valexii.surface.self_rea_vortex.v1"
+SELF_REA_MOVE_SIM_SCHEMA = "valexii.surface.self_rea_move_simulation.v1"
+
+_VORTEX_PI = Decimal("3.1415926535897932384626433832795028841971")
+_VORTEX_TWO_PI = _VORTEX_PI * Decimal("2")
+_VORTEX_Q4 = Decimal("0.0001")
+_VORTEX_A = Decimal("28.00")
+_VORTEX_C = Decimal("2.20")
+_VORTEX_LAYER_RANK: dict[str, int] = {"intake": 0, "audit": 1, "gate": 2, "surface": 3}
+_VORTEX_LAYER_BANDS: dict[str, dict[str, Decimal]] = {
+    "intake": {
+        "theta_start": Decimal("0.50"),
+        "theta_end": Decimal("2.50"),
+        "y_start": Decimal("-2.60"),
+        "y_end": Decimal("-1.20"),
+    },
+    "audit": {
+        "theta_start": Decimal("2.70"),
+        "theta_end": Decimal("6.20"),
+        "y_start": Decimal("-0.90"),
+        "y_end": Decimal("1.30"),
+    },
+    "gate": {
+        "theta_start": Decimal("6.50"),
+        "theta_end": Decimal("9.20"),
+        "y_start": Decimal("1.55"),
+        "y_end": Decimal("3.10"),
+    },
+    "surface": {
+        "theta_start": Decimal("9.50"),
+        "theta_end": Decimal("12.00"),
+        "y_start": Decimal("3.45"),
+        "y_end": Decimal("6.60"),
+    },
+}
+_VORTEX_LAYER_COLORS: dict[str, str] = {
+    "intake": "#64748B",
+    "audit": "#22C55E",
+    "gate": "#F59E0B",
+    "surface": "#38BDF8",
+}
+
+
+def _v41_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+    }
+
+
+def _dec_q4(val: Decimal) -> Decimal:
+    from decimal import ROUND_HALF_EVEN
+
+    return val.quantize(_VORTEX_Q4, rounding=ROUND_HALF_EVEN)
+
+
+def _dec_str4(val: Decimal) -> str:
+    return f"{_dec_q4(val):.4f}"
+
+
+def _dec_sin_cos(theta: Decimal) -> tuple[Decimal, Decimal]:
+    """Pure exact Decimal sin/cos via Taylor series after range reduction (zero floats)."""
+    from decimal import localcontext
+
+    with localcontext() as ctx:
+        ctx.prec = 34
+        # Reduce theta into [-pi, pi]
+        turns = (theta / _VORTEX_TWO_PI).to_integral_value()
+        x = theta - turns * _VORTEX_TWO_PI
+        if x > _VORTEX_PI:
+            x -= _VORTEX_TWO_PI
+        elif x < -_VORTEX_PI:
+            x += _VORTEX_TWO_PI
+
+        x2 = x * x
+        # cos(x)
+        cos_val = Decimal(1)
+        term = Decimal(1)
+        for n in range(1, 22):
+            term = -term * x2 / Decimal((2 * n - 1) * (2 * n))
+            cos_val += term
+        # sin(x)
+        sin_val = x
+        term = x
+        for n in range(1, 22):
+            term = -term * x2 / Decimal((2 * n) * (2 * n + 1))
+            sin_val += term
+
+    return _dec_q4(sin_val), _dec_q4(cos_val)
+
+
+def _schauberger_radius(theta: Decimal, *, a: Decimal = _VORTEX_A, c: Decimal = _VORTEX_C) -> Decimal:
+    """Exact Decimal Viktor Schauberger centripetal vortex radius: r(theta) = a / (theta + c)."""
+    from decimal import localcontext
+
+    denom = theta + c
+    if denom <= Decimal("0.01"):
+        denom = Decimal("0.01")
+    with localcontext() as ctx:
+        ctx.prec = 28
+        r = a / denom
+    return _dec_q4(r)
+
+
+def _schauberger_position(
+    theta: Decimal,
+    y: Decimal,
+    *,
+    a: Decimal = _VORTEX_A,
+    c: Decimal = _VORTEX_C,
+) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    """Return exact Decimal (x, y, z, r) for polar spiral angle theta and elevation y."""
+    r = _schauberger_radius(theta, a=a, c=c)
+    s, cs = _dec_sin_cos(theta)
+    x = _dec_q4(r * cs)
+    z = _dec_q4(r * s)
+    return x, _dec_q4(y), z, r
+
+
+def _compute_module_vortex_coords(
+    modules: Sequence[Mapping[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Assign deterministic Schauberger centripetal vortex 3D coords to every module."""
+    by_layer: dict[str, list[str]] = {ln: [] for ln in _LAYER_ORDER}
+    for mod in modules:
+        ln = str(mod["layer"])
+        if ln not in by_layer:
+            ln = "audit"
+        by_layer[ln].append(str(mod["module_id"]))
+    for ln in _LAYER_ORDER:
+        by_layer[ln].sort()
+
+    coords: dict[str, dict[str, Any]] = {}
+    for ln in _LAYER_ORDER:
+        band = _VORTEX_LAYER_BANDS[ln]
+        items = by_layer[ln]
+        n = len(items)
+        t_span = band["theta_end"] - band["theta_start"]
+        y_span = band["y_end"] - band["y_start"]
+        for idx, mid in enumerate(items):
+            frac = Decimal("0.50") if n <= 1 else (Decimal(idx) / Decimal(n - 1))
+            theta = _dec_q4(band["theta_start"] + t_span * frac)
+            y = _dec_q4(band["y_start"] + y_span * frac)
+            x, yq, z, r = _schauberger_position(theta, y)
+            coords[mid] = {
+                "theta": _dec_str4(theta),
+                "radius": _dec_str4(r),
+                "x": _dec_str4(x),
+                "y": _dec_str4(yq),
+                "z": _dec_str4(z),
+                "position": [_dec_str4(x), _dec_str4(yq), _dec_str4(z)],
+            }
+    return coords
+
+
+def _edge_violation_kind(
+    src: str,
+    dst: str,
+    src_layer: str,
+    dst_layer: str,
+) -> str | None:
+    if src_layer == "surface" and (
+        dst == "aurex/database.py" or dst.endswith("/database.py") or dst.endswith("/database.ts")
+    ):
+        return "DATABASE_GATE_BYPASS"
+    if src_layer == "intake" and dst_layer == "surface":
+        return "FORBIDDEN_LAYER_SKIP"
+    if _VORTEX_LAYER_RANK.get(src_layer, 1) > _VORTEX_LAYER_RANK.get(dst_layer, 1):
+        return "REVERSE_LAYER_EDGE"
+    return None
+
+
+def _compute_instability_and_coupling(
+    fan_in: int,
+    fan_out: int,
+    violation_touch_count: int,
+    cycle_touch_count: int,
+) -> tuple[Decimal, Decimal]:
+    """Compute exact Decimal instability_index and coupling_score."""
+    from decimal import localcontext
+
+    total_deg = fan_in + fan_out
+    with localcontext() as ctx:
+        ctx.prec = 28
+        instability = (Decimal(fan_out) / Decimal(total_deg)) if total_deg > 0 else Decimal("0")
+        coupling = (
+            Decimal(fan_in) * Decimal("0.50")
+            + Decimal(fan_out) * Decimal("0.75")
+            + Decimal(violation_touch_count) * Decimal("1.50")
+            + Decimal(cycle_touch_count) * Decimal("2.25")
+        )
+    return _dec_q4(instability), _dec_q4(coupling)
+
+
+def _recommend_layer_for_module(
+    module_id: str,
+    current_layer: str,
+    fan_in: int,
+    fan_out: int,
+    edges: Sequence[Mapping[str, str]],
+    layer_of: Mapping[str, str],
+) -> tuple[str, Decimal, str]:
+    """Recommend optimal 4-layer placement for a module (advisory only)."""
+    from decimal import localcontext
+
+    def _violations_if_placed(cand_layer: str) -> int:
+        count = 0
+        for e in edges:
+            s = e["source"]
+            d = e["target"]
+            if s != module_id and d != module_id:
+                continue
+            sl = cand_layer if s == module_id else layer_of[s]
+            dl = cand_layer if d == module_id else layer_of[d]
+            if _edge_violation_kind(s, d, sl, dl) is not None:
+                count += 1
+        return count
+
+    cur_v = _violations_if_placed(current_layer)
+    best_layer = current_layer
+    best_v = cur_v
+
+    for cand in _LAYER_ORDER:
+        cv = _violations_if_placed(cand)
+        if cv < best_v:
+            best_v = cv
+            best_layer = cand
+
+    with localcontext() as ctx:
+        ctx.prec = 28
+        total_deg = fan_in + fan_out
+        if cur_v == 0:
+            conf = min(Decimal("0.9900"), Decimal("0.8200") + (Decimal(min(total_deg, 10)) * Decimal("0.0150")))
+            rationale = (
+                f"Module '{module_id}' aligns cleanly with layer '{current_layer}' "
+                f"(0 boundary violations, fan-in={fan_in}, fan-out={fan_out})."
+            )
+            return current_layer, _dec_q4(conf), rationale
+
+        improvement = cur_v - best_v
+        if best_layer != current_layer and improvement > 0:
+            ratio = Decimal(improvement) / Decimal(max(1, cur_v))
+            conf = min(Decimal("0.9800"), Decimal("0.5500") + ratio * Decimal("0.4000"))
+            rationale = (
+                f"Advisory: moving '{module_id}' from '{current_layer}' to '{best_layer}' "
+                f"resolves {improvement} of {cur_v} boundary violation(s) "
+                f"(remaining={best_v}; fan-in={fan_in}, fan-out={fan_out})."
+            )
+            return best_layer, _dec_q4(conf), rationale
+
+        conf = Decimal("0.5200")
+        rationale = (
+            f"Module '{module_id}' stays in '{current_layer}' for review; "
+            f"{cur_v} boundary violation(s) require interface refactoring rather than single-module move."
+        )
+        return current_layer, _dec_q4(conf), rationale
+
+
+def _build_turbulence_eddies(
+    edges: Sequence[Mapping[str, Any]],
+    coords: Mapping[str, Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], Decimal]:
+    """Flag circular imports and layer violations as crimson CENTRIFUGAL_TURBULENCE eddies."""
+    eddies: list[dict[str, Any]] = []
+    turbulence_sum = Decimal("0")
+    for idx, e in enumerate(edges, start=1):
+        is_cyc = bool(e.get("is_circular"))
+        is_viol = bool(e.get("is_layer_violation"))
+        if not (is_cyc or is_viol):
+            continue
+        src = str(e["source"])
+        dst = str(e["target"])
+        c_src = coords.get(src)
+        c_dst = coords.get(dst)
+        if not c_src or not c_dst:
+            continue
+        p0 = (Decimal(c_src["x"]), Decimal(c_src["y"]), Decimal(c_src["z"]))
+        p3 = (Decimal(c_dst["x"]), Decimal(c_dst["y"]), Decimal(c_dst["z"]))
+        # Outward centrifugal bow away from the implosion axis
+        mid_x = _dec_q4((p0[0] + p3[0]) / Decimal("2"))
+        mid_y = _dec_q4((p0[1] + p3[1]) / Decimal("2"))
+        mid_z = _dec_q4((p0[2] + p3[2]) / Decimal("2"))
+        bow = Decimal("1.35") if is_cyc else Decimal("0.85")
+        p1 = (
+            _dec_q4((p0[0] + mid_x) / Decimal("2") + (bow if mid_x >= 0 else -bow)),
+            _dec_q4(mid_y + Decimal("0.45")),
+            _dec_q4((p0[2] + mid_z) / Decimal("2") + (bow if mid_z >= 0 else -bow)),
+        )
+        p2 = (
+            _dec_q4((p3[0] + mid_x) / Decimal("2") + (bow if mid_x >= 0 else -bow)),
+            _dec_q4(mid_y - Decimal("0.20")),
+            _dec_q4((p3[2] + mid_z) / Decimal("2") + (bow if mid_z >= 0 else -bow)),
+        )
+        weight = Decimal("2.25") if is_cyc else Decimal("1.50")
+        if is_cyc and is_viol:
+            weight = Decimal("3.00")
+        turbulence_sum += weight
+        eddy_kind = (
+            "CIRCULAR_AND_LAYER_VIOLATION"
+            if (is_cyc and is_viol)
+            else ("CIRCULAR_IMPORT" if is_cyc else "LAYER_VIOLATION_HOLD")
+        )
+        eddies.append(
+            {
+                "eddy_id": f"EDDY-{idx:04d}",
+                "status": "CENTRIFUGAL_TURBULENCE",
+                "eddy_kind": eddy_kind,
+                "color": "#EF4444",
+                "source_module": src,
+                "target_module": dst,
+                "source_layer": str(e["source_layer"]),
+                "target_layer": str(e["target_layer"]),
+                "weight": _dec_str4(weight),
+                "bezier": {
+                    "p0": [_dec_str4(p0[0]), _dec_str4(p0[1]), _dec_str4(p0[2])],
+                    "p1": [_dec_str4(p1[0]), _dec_str4(p1[1]), _dec_str4(p1[2])],
+                    "p2": [_dec_str4(p2[0]), _dec_str4(p2[1]), _dec_str4(p2[2])],
+                    "p3": [_dec_str4(p3[0]), _dec_str4(p3[1]), _dec_str4(p3[2])],
+                },
+            }
+        )
+    return eddies, _dec_q4(turbulence_sum)
+
+
+def _resolve_module_id_exact(module_id: str, valid_ids: Sequence[str]) -> str:
+    cleaned = str(module_id or "").strip()
+    if not cleaned:
+        raise ValueError("module_id cannot be empty")
+    if ".." in cleaned or "\\" in cleaned or "\x00" in cleaned:
+        raise ValueError("Invalid module_id path characters")
+    id_set = set(valid_ids)
+    if cleaned in id_set:
+        return cleaned
+    # Allow dotted module name (e.g. aurex.database -> aurex/database.py)
+    as_path = cleaned.replace(".", "/") + ".py"
+    if as_path in id_set:
+        return as_path
+    # Allow unique filename stem match
+    stem_matches = [m for m in valid_ids if Path(m).stem == cleaned or Path(m).name == cleaned]
+    if len(stem_matches) == 1:
+        return stem_matches[0]
+    if len(stem_matches) > 1:
+        raise ValueError(f"Ambiguous module_id '{cleaned}'; specify full rel_path")
+    raise ValueError(f"Unknown module_id: '{cleaned}'")
+
+
+def _compute_total_turbulence(
+    edges: Sequence[Mapping[str, Any]],
+    layer_of: Mapping[str, str],
+) -> Decimal:
+    total = Decimal("0")
+    for e in edges:
+        src = str(e["source"])
+        dst = str(e["target"])
+        is_cyc = bool(e.get("is_circular"))
+        is_viol = _edge_violation_kind(src, dst, layer_of[src], layer_of[dst]) is not None
+        if is_cyc and is_viol:
+            total += Decimal("3.00")
+        elif is_cyc:
+            total += Decimal("2.25")
+        elif is_viol:
+            total += Decimal("1.50")
+    return _dec_q4(total)
+
+
+def simulate_hypothetical_module_move(
+    module_id: str,
+    target_layer: str,
+    *,
+    scan_report: Mapping[str, Any] | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
+    """Read-only hypothetical move simulator (ADVISORY_ONLY, AUTO_APPLY_ALLOWED=False).
+
+    Computes exact Decimal before/after coupling, instability, layer violations,
+    vortex turbulence delta, and coordinates without modifying any file on disk.
+    """
+    from aurex.audit_self_rea_scanner import run_full_system_self_rea
+
+    tgt = str(target_layer or "").strip().lower()
+    if tgt not in _LAYER_ORDER:
+        raise ValueError(f"Invalid target_layer '{target_layer}'; allowed: {', '.join(_LAYER_ORDER)}")
+
+    if scan_report is None:
+        root = repo_root if repo_root is not None else Path(__file__).resolve().parents[1]
+        report = run_full_system_self_rea(root)
+    else:
+        report = dict(scan_report)
+
+    modules = list(report.get("modules") or [])
+    edges = list(report.get("edges") or [])
+    valid_ids = [str(m["module_id"]) for m in modules]
+    resolved_id = _resolve_module_id_exact(module_id, valid_ids)
+
+    layer_before: dict[str, str] = {str(m["module_id"]): str(m["layer"]) for m in modules}
+    cur_layer = layer_before[resolved_id]
+    layer_after: dict[str, str] = {**layer_before, resolved_id: tgt}
+
+    mod_obj = next(m for m in modules if str(m["module_id"]) == resolved_id)
+    fan_in = int(mod_obj.get("fan_in", 0))
+    fan_out = int(mod_obj.get("fan_out", 0))
+
+    # Build violation sets before & after
+    viols_before: dict[tuple[str, str], str] = {}
+    viols_after: dict[tuple[str, str], str] = {}
+    cyc_touch = 0
+    for e in edges:
+        s = str(e["source"])
+        d = str(e["target"])
+        if (s == resolved_id or d == resolved_id) and bool(e.get("is_circular")):
+            cyc_touch += 1
+        kb = _edge_violation_kind(s, d, layer_before[s], layer_before[d])
+        ka = _edge_violation_kind(s, d, layer_after[s], layer_after[d])
+        if kb is not None:
+            viols_before[(s, d)] = kb
+        if ka is not None:
+            viols_after[(s, d)] = ka
+
+    mod_viol_before = sum(1 for (s, d) in viols_before if s == resolved_id or d == resolved_id)
+    mod_viol_after = sum(1 for (s, d) in viols_after if s == resolved_id or d == resolved_id)
+
+    inst_before, coup_before = _compute_instability_and_coupling(fan_in, fan_out, mod_viol_before, cyc_touch)
+    inst_after, coup_after = _compute_instability_and_coupling(fan_in, fan_out, mod_viol_after, cyc_touch)
+
+    turb_before = _compute_total_turbulence(edges, layer_before)
+    turb_after = _compute_total_turbulence(edges, layer_after)
+
+    coords_before = _compute_module_vortex_coords(modules)
+    modules_after = [{**m, "layer": tgt if str(m["module_id"]) == resolved_id else m["layer"]} for m in modules]
+    coords_after = _compute_module_vortex_coords(modules_after)
+
+    new_keys = sorted(set(viols_after.keys()) - set(viols_before.keys()))
+    res_keys = sorted(set(viols_before.keys()) - set(viols_after.keys()))
+    new_violations = [
+        {"source_module": s, "target_module": d, "violation_kind": viols_after[(s, d)]}
+        for s, d in new_keys
+    ]
+    resolved_violations = [
+        {"source_module": s, "target_module": d, "violation_kind": viols_before[(s, d)]}
+        for s, d in res_keys
+    ]
+
+    turb_delta = _dec_q4(turb_after - turb_before)
+    coup_delta = _dec_q4(coup_after - coup_before)
+    inst_delta = _dec_q4(inst_after - inst_before)
+    viol_delta = len(viols_after) - len(viols_before)
+
+    if turb_delta < Decimal("0") or viol_delta < 0:
+        verdict = "IMPROVES_FLOW"
+        rationale = (
+            f"Hypothetical move of '{resolved_id}' ({cur_layer} -> {tgt}) resolves "
+            f"{len(resolved_violations)} violation(s) and introduces {len(new_violations)} new violation(s), "
+            f"changing vortex turbulence by {_dec_str4(turb_delta)}."
+        )
+    elif turb_delta > Decimal("0") or viol_delta > 0:
+        verdict = "INCREASES_TURBULENCE"
+        rationale = (
+            f"Hypothetical move of '{resolved_id}' ({cur_layer} -> {tgt}) introduces "
+            f"{len(new_violations)} new violation(s) (resolved {len(resolved_violations)}), "
+            f"increasing vortex turbulence by +{_dec_str4(turb_delta)}."
+        )
+    else:
+        verdict = "NEUTRAL"
+        rationale = (
+            f"Hypothetical move of '{resolved_id}' ({cur_layer} -> {tgt}) leaves total "
+            f"layer violations ({len(viols_after)}) and vortex turbulence ({_dec_str4(turb_after)}) unchanged."
+        )
+
+    core: dict[str, Any] = {
+        "schema": SELF_REA_MOVE_SIM_SCHEMA,
+        "module_id": resolved_id,
+        "current_layer": cur_layer,
+        "target_layer": tgt,
+        "fan_in": fan_in,
+        "fan_out": fan_out,
+        "instability_before": _dec_str4(inst_before),
+        "instability_after": _dec_str4(inst_after),
+        "instability_delta": _dec_str4(inst_delta),
+        "coupling_score_before": _dec_str4(coup_before),
+        "coupling_score_after": _dec_str4(coup_after),
+        "coupling_delta": _dec_str4(coup_delta),
+        "layer_violations_before": len(viols_before),
+        "layer_violations_after": len(viols_after),
+        "violation_delta": viol_delta,
+        "new_violations": new_violations,
+        "resolved_violations": resolved_violations,
+        "turbulence_before": _dec_str4(turb_before),
+        "turbulence_after": _dec_str4(turb_after),
+        "turbulence_delta": _dec_str4(turb_delta),
+        "vortex_position_before": coords_before[resolved_id]["position"],
+        "vortex_position_after": coords_after[resolved_id]["position"],
+        "recommendation_verdict": verdict,
+        "rationale": rationale,
+        "ADVISORY_ONLY": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "governance_locks": _v41_locks(),
+    }
+    return {**core, "simulation_sha256": _canonical_sha256(core)}
+
+
+def build_self_rea_vortex_payload(
+    *,
+    repo_root: Path | None = None,
+    scan_report: Mapping[str, Any] | None = None,
+    module_id: str | None = None,
+    target_layer: str | None = None,
+) -> dict[str, Any]:
+    """Build unified V41 Self-REA, Brain Trust placement advisor, and Schauberger vortex payload."""
+    from aurex.audit_self_rea_scanner import run_full_system_self_rea
+
+    if (module_id is None) != (target_layer is None):
+        raise ValueError("Provide both module_id and target_layer together for hypothetical move simulation")
+
+    if scan_report is None:
+        root = repo_root if repo_root is not None else Path(__file__).resolve().parents[1]
+        report = run_full_system_self_rea(root)
+    else:
+        report = dict(scan_report)
+
+    modules = list(report.get("modules") or [])
+    edges = list(report.get("edges") or [])
+    layer_of = {str(m["module_id"]): str(m["layer"]) for m in modules}
+
+    # Count per-module violation & cycle touches
+    viol_touch: dict[str, int] = {mid: 0 for mid in layer_of}
+    cyc_touch: dict[str, int] = {mid: 0 for mid in layer_of}
+    for e in edges:
+        s = str(e["source"])
+        d = str(e["target"])
+        if e.get("is_layer_violation"):
+            viol_touch[s] = viol_touch.get(s, 0) + 1
+            viol_touch[d] = viol_touch.get(d, 0) + 1
+        if e.get("is_circular"):
+            cyc_touch[s] = cyc_touch.get(s, 0) + 1
+            cyc_touch[d] = cyc_touch.get(d, 0) + 1
+
+    coords = _compute_module_vortex_coords(modules)
+    eddies, turbulence_index = _build_turbulence_eddies(edges, coords)
+
+    # Smooth vortex spine points following r(theta) = a / (theta + c)
+    spine_points: list[dict[str, Any]] = []
+    steps = 48
+    t0 = Decimal("0.50")
+    t1 = Decimal("12.00")
+    y0 = Decimal("-2.60")
+    y1 = Decimal("6.60")
+    for i in range(steps + 1):
+        frac = Decimal(i) / Decimal(steps)
+        th = _dec_q4(t0 + (t1 - t0) * frac)
+        yy = _dec_q4(y0 + (y1 - y0) * frac)
+        x, yq, z, r = _schauberger_position(th, yy)
+        if th <= Decimal("2.50"):
+            ln = "intake"
+        elif th <= Decimal("6.20"):
+            ln = "audit"
+        elif th <= Decimal("9.20"):
+            ln = "gate"
+        else:
+            ln = "surface"
+        spine_points.append(
+            {
+                "theta": _dec_str4(th),
+                "radius": _dec_str4(r),
+                "layer": ln,
+                "color": _VORTEX_LAYER_COLORS[ln],
+                "position": [_dec_str4(x), _dec_str4(yq), _dec_str4(z)],
+            }
+        )
+
+    vortex_nodes: list[dict[str, Any]] = []
+    recommendations: list[dict[str, Any]] = []
+    misplaced_count = 0
+
+    for m in sorted(modules, key=lambda item: str(item["module_id"])):
+        mid = str(m["module_id"])
+        cur_layer = str(m["layer"])
+        fi = int(m.get("fan_in", 0))
+        fo = int(m.get("fan_out", 0))
+        vt = viol_touch.get(mid, 0)
+        ct = cyc_touch.get(mid, 0)
+        inst, coup = _compute_instability_and_coupling(fi, fo, vt, ct)
+        rec_layer, conf, rationale = _recommend_layer_for_module(
+            mid, cur_layer, fi, fo, edges, layer_of
+        )
+        placement_match = rec_layer == cur_layer
+        if not placement_match:
+            misplaced_count += 1
+        c_info = coords[mid]
+        if ct > 0 or vt > 0:
+            node_color = "#EF4444"
+            node_status = "CENTRIFUGAL_TURBULENCE"
+        elif not placement_match:
+            node_color = "#F59E0B"
+            node_status = "MOVE_ADVISORY"
+        elif fi == 0 and fo == 0:
+            node_color = "#64748B"
+            node_status = "ISOLATED"
+        else:
+            node_color = _VORTEX_LAYER_COLORS.get(cur_layer, "#22C55E")
+            node_status = "COHERENT"
+
+        node_entry = {
+            "module_id": mid,
+            "module_name": str(m.get("module_name", mid)),
+            "layer": cur_layer,
+            "fan_in": fi,
+            "fan_out": fo,
+            "instability_index": _dec_str4(inst),
+            "coupling_score": _dec_str4(coup),
+            "violation_touch_count": vt,
+            "cycle_touch_count": ct,
+            "recommended_layer": rec_layer,
+            "placement_confidence": _dec_str4(conf),
+            "placement_match": placement_match,
+            "rationale": rationale,
+            "vortex_theta": c_info["theta"],
+            "vortex_radius": c_info["radius"],
+            "position": c_info["position"],
+            "status": node_status,
+            "color": node_color,
+        }
+        vortex_nodes.append(node_entry)
+        if not placement_match:
+            recommendations.append(
+                {
+                    "module_id": mid,
+                    "current_layer": cur_layer,
+                    "recommended_layer": rec_layer,
+                    "placement_confidence": _dec_str4(conf),
+                    "coupling_score": _dec_str4(coup),
+                    "instability_index": _dec_str4(inst),
+                    "violation_touch_count": vt,
+                    "rationale": rationale,
+                }
+            )
+
+    recommendations.sort(key=lambda r: (-r["violation_touch_count"], -Decimal(r["placement_confidence"]), r["module_id"]))
+
+    move_sim: dict[str, Any] | None = None
+    if module_id is not None and target_layer is not None:
+        move_sim = simulate_hypothetical_module_move(
+            module_id,
+            target_layer,
+            scan_report=report,
+        )
+
+    # Layer mean radius check for invariant verification
+    layer_mean_radii: dict[str, str] = {}
+    for ln in _LAYER_ORDER:
+        rs = [Decimal(n["vortex_radius"]) for n in vortex_nodes if n["layer"] == ln]
+        if rs:
+            layer_mean_radii[ln] = _dec_str4(sum(rs, Decimal("0")) / Decimal(len(rs)))
+        else:
+            layer_mean_radii[ln] = "0.0000"
+
+    circ = dict(report.get("circular_imports") or {})
+    lv = dict(report.get("layer_violations") or {})
+    cs = dict(report.get("cross_stack_routes") or {})
+
+    core: dict[str, Any] = {
+        "schema": SELF_REA_VORTEX_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "vortex_formula": "r(theta) = a / (theta + c)",
+        "vortex_params": {"a": _dec_str4(_VORTEX_A), "c": _dec_str4(_VORTEX_C)},
+        "coverage_ratio": str(report.get("coverage_ratio", "0/0")),
+        "coverage_pct": str(report.get("coverage_pct", "0.00")),
+        "coverage_status": str(report.get("coverage_status", "PARTIAL_COVERAGE_HOLD")),
+        "discovered_count": int(report.get("discovered_count", 0)),
+        "scanned_count": int(report.get("scanned_count", 0)),
+        "layer_counts": dict(report.get("layer_counts") or {}),
+        "layer_mean_radii": layer_mean_radii,
+        "edge_count": int(report.get("edge_count", 0)),
+        "circular_import_count": int(circ.get("cycle_count", 0)),
+        "circular_scc_count": int(circ.get("scc_count", 0)),
+        "type_checking_blocks_ignored_count": int(circ.get("type_checking_blocks_ignored_count", 0)),
+        "circular_imports": circ,
+        "layer_violation_count": int(lv.get("violation_count", 0)),
+        "layer_violations_by_kind": dict(lv.get("by_kind") or {}),
+        "turbulence_eddy_count": len(eddies),
+        "turbulence_index": _dec_str4(turbulence_index),
+        "cross_stack_routes": cs,
+        "misplaced_module_count": misplaced_count,
+        "placement_recommendations": recommendations[:64],
+        "vortex_spine": spine_points,
+        "vortex_nodes": vortex_nodes,
+        "turbulence_eddies": eddies,
+        "move_simulation": move_sim,
+        "adapter_hooks": report.get("adapter_hooks"),
+        "scan_sha256": str(report.get("scan_sha256", "")),
+        "ADVISORY_ONLY": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "RECOVERY_USD": "0.00",
+        "governance_locks": _v41_locks(),
+    }
+    return {**core, "payload_sha256": _canonical_sha256(core)}
+
+
+# ==============================================================================
+# OPERATION CORDILLERA (V42): 5 MEXICO & SOUTH AMERICA UNIVERSITY ENGINES
+# Zero GPL/AGPL deps (millenniumdb_gpl2_rejected=True), exact Decimal/cents only
+# ==============================================================================
+
+LATAM_RESEARCH_BRIDGE_SCHEMA = "valexii.surface.latam_research_bridge.v1"
+LATAM_ADAPTER_HOOKS_SCHEMA = "valexii.surface.latam_adapter_hooks.v1"
+LATAM_DEFAULT_NOTE = (
+    "TRK-201 fuga de aceite en frenos traseros, 6.5 hrs standby dispute, $1,450.75 DVIR-BRK"
+)
+_MAX_LATAM_NOTE_CHARS = 2000
+
+
+def _v42_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+    }
+
+
+def _strip_control_chars(raw: str, *, max_len: int = _MAX_LATAM_NOTE_CHARS) -> str:
+    clipped = str(raw or "")[:max_len]
+    cleaned = "".join(ch if (ch.isprintable() or ch == " ") else " " for ch in clipped)
+    # Collapse repeated whitespace in linear time (no backtracking regex)
+    return " ".join(cleaned.split())
+
+
+def _fold_ascii_lower(text: str) -> str:
+    import unicodedata
+
+    nfkd = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
+
+
+def _parse_decimal_token_safe(num_str: str, *, scale: str = "0.01") -> Decimal | None:
+    from decimal import ROUND_HALF_EVEN
+
+    cleaned = num_str.replace(",", "").strip()
+    if not cleaned:
+        return None
+    # Strictly digits with at most one decimal dot
+    dot_seen = False
+    for ch in cleaned:
+        if ch == ".":
+            if dot_seen:
+                return None
+            dot_seen = True
+        elif not ch.isdigit():
+            return None
+    if cleaned == ".":
+        return None
+    try:
+        val = Decimal(cleaned)
+    except InvalidOperation:
+        return None
+    if not val.is_finite():
+        return None
+    return val.quantize(Decimal(scale), rounding=ROUND_HALF_EVEN)
+
+
+def build_latam_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive Mexico & South America OptiPlex hooks (zero GPL/AGPL)."""
+    hooks: list[dict[str, Any]] = [
+        {
+            "hook_id": "lpeg_puc_rio",
+            "institution": "PUC-Rio (Brazil)",
+            "engine_name": "Lua / LPeg",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Linear-time PEG tokenizer/parser for messy oilfield ticket and DVIR remarks",
+        },
+        {
+            "hook_id": "bilevel_jump_puc_rio",
+            "institution": "PUC-Rio LAMPS (Brazil)",
+            "engine_name": "BilevelJuMP.jl",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Advisory bilevel risk-reduction vs. capacity priority optimizer",
+        },
+        {
+            "hook_id": "roassal_uchile",
+            "institution": "Universidad de Chile (Chile)",
+            "engine_name": "Roassal",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "FAMIX architectural context compressor for compact LLM grounding",
+        },
+        {
+            "hook_id": "evomsa_microtc_infotec",
+            "institution": "INFOTEC / CONACYT (Mexico)",
+            "engine_name": "EvoMSA + microTC",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Bilingual English + Spanish oilfield safety/dispute triage classifier",
+        },
+        {
+            "hook_id": "tucano_resomp_br",
+            "institution": "Brazilian Open-LLM (Brazil)",
+            "engine_name": "Tucano / ResOMP",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Numeric-safe delimiter-protected prompt context packager for local Ollama",
+        },
+    ]
+    core: dict[str, Any] = {
+        "schema": LATAM_ADAPTER_HOOKS_SCHEMA,
+        "hook_count": len(hooks),
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+        "rejected_dependencies": [
+            {
+                "name": "MillenniumDB",
+                "spdx_license": "GPL-2.0",
+                "status": "REJECTED_COMMERCIAL_IP_POLICY",
+                "reason": "GPL/AGPL copyleft dependencies are strictly forbidden.",
+            }
+        ],
+        "hooks": hooks,
+    }
+    return {**core, "registry_sha256": _canonical_sha256(core)}
+
+
+def lpeg_parse_field_note(note: str) -> dict[str, Any]:
+    """Engine 1 — PUC-Rio Lua/LPeg style single-pass PEG tokenizer/parser (zero regex backtracking)."""
+    sanitized = _strip_control_chars(note)
+    folded = _fold_ascii_lower(sanitized)
+
+    # Single-pass O(n) character scanner splitting into typed PEG lexemes
+    # Keep thousands-separator commas when strictly between digits (e.g., $1,450.75)
+    raw_words: list[str] = []
+    i = 0
+    n = len(sanitized)
+    while i < n:
+        ch = sanitized[i]
+        is_thousands_comma = (
+            ch == ","
+            and i > 0
+            and i + 1 < n
+            and sanitized[i - 1].isdigit()
+            and sanitized[i + 1].isdigit()
+        )
+        if ch.isspace() or (ch in ",;|()[]{}" and not is_thousands_comma):
+            i += 1
+            continue
+        start = i
+        while i < n:
+            c = sanitized[i]
+            tc = (
+                c == ","
+                and i > 0
+                and i + 1 < n
+                and sanitized[i - 1].isdigit()
+                and sanitized[i + 1].isdigit()
+            )
+            if c.isspace() or (c in ",;|()[]{}" and not tc):
+                break
+            i += 1
+        tok = sanitized[start:i].strip()
+        if tok:
+            raw_words.append(tok.rstrip(".:!?"))
+
+    _UNIT_PREFIXES = ("TRK", "TRL", "UNIT", "UNIDAD", "RIG", "EQ", "TELE", "IRON", "PUMP", "VEH", "U")
+    _DEFECT_PREFIXES = ("DVIR", "DOT", "DEF", "BRK", "LEAK", "MED", "INS", "PM", "OOS", "CFR")
+    _HOUR_UNITS = ("h", "hr", "hrs", "hour", "hours", "hora", "horas")
+    _USD_MARKERS = ("usd", "dolar", "dolares", "dollar", "dollars")
+
+    unit_id: str | None = None
+    hours_dec: Decimal | None = None
+    usd_dec: Decimal | None = None
+    defect_code: str | None = None
+    tokens: list[dict[str, str]] = []
+
+    def _is_alpha(s: str) -> bool:
+        return bool(s) and all(("A" <= c <= "Z") or ("a" <= c <= "z") for c in s)
+
+    def _is_alnum_dash(s: str) -> bool:
+        return bool(s) and all(c.isalnum() or c == "-" for c in s)
+
+    idx = 0
+    while idx < len(raw_words):
+        w = raw_words[idx]
+        w_up = w.upper()
+        w_low = _fold_ascii_lower(w)
+        matched_kind = "WORD"
+
+        # Rule 1: USD currency prefixed by "$" (e.g., $1,450.75)
+        if w.startswith("$") and len(w) > 1:
+            parsed = _parse_decimal_token_safe(w[1:], scale="0.01")
+            if parsed is not None:
+                if usd_dec is None:
+                    usd_dec = parsed
+                matched_kind = "USD_AMOUNT"
+                tokens.append({"kind": matched_kind, "raw": w, "value": f"{parsed:.2f}"})
+                idx += 1
+                continue
+
+        # Rule 2: "USD 820.00" or "820.00 USD/dolares"
+        if w_low == "usd" and idx + 1 < len(raw_words):
+            parsed = _parse_decimal_token_safe(raw_words[idx + 1].lstrip("$"), scale="0.01")
+            if parsed is not None:
+                if usd_dec is None:
+                    usd_dec = parsed
+                tokens.append({"kind": "USD_AMOUNT", "raw": f"{w} {raw_words[idx + 1]}", "value": f"{parsed:.2f}"})
+                idx += 2
+                continue
+
+        # Rule 3: Hyphenated UNIT ID (e.g., TRK-201, UNIT-104, EQ-PUMP-25) or DEFECT code (DVIR-BRK)
+        if "-" in w_up and _is_alnum_dash(w_up):
+            parts = [p for p in w_up.split("-") if p]
+            if len(parts) >= 2:
+                prefix = parts[0]
+                if defect_code is None and prefix in _DEFECT_PREFIXES:
+                    defect_code = w_up
+                    matched_kind = "DEFECT_CODE"
+                    tokens.append({"kind": matched_kind, "raw": w, "value": w_up})
+                    idx += 1
+                    continue
+                if unit_id is None and prefix in _UNIT_PREFIXES and any(ch.isdigit() for ch in w_up):
+                    unit_id = w_up
+                    matched_kind = "UNIT_ID"
+                    tokens.append({"kind": matched_kind, "raw": w, "value": w_up})
+                    idx += 1
+                    continue
+
+        # Rule 4: Compact hours token (e.g., 6.5h, 8hrs, 4.0hr)
+        split_pos = 0
+        while split_pos < len(w_low) and (w_low[split_pos].isdigit() or w_low[split_pos] == "."):
+            split_pos += 1
+        if split_pos > 0 and split_pos < len(w_low):
+            num_part = w_low[:split_pos]
+            suf_part = w_low[split_pos:]
+            if suf_part in _HOUR_UNITS:
+                parsed_h = _parse_decimal_token_safe(num_part, scale="0.01")
+                if parsed_h is not None:
+                    if hours_dec is None:
+                        hours_dec = parsed_h
+                    tokens.append({"kind": "HOURS", "raw": w, "value": f"{parsed_h:.2f}"})
+                    idx += 1
+                    continue
+
+        # Rule 5: Numeric token followed by hour or currency marker
+        parsed_num = _parse_decimal_token_safe(w, scale="0.01")
+        if parsed_num is not None and idx + 1 < len(raw_words):
+            nxt = _fold_ascii_lower(raw_words[idx + 1])
+            if nxt in _HOUR_UNITS:
+                if hours_dec is None:
+                    hours_dec = parsed_num
+                tokens.append({"kind": "HOURS", "raw": f"{w} {raw_words[idx + 1]}", "value": f"{parsed_num:.2f}"})
+                idx += 2
+                continue
+            if nxt in _USD_MARKERS:
+                if usd_dec is None:
+                    usd_dec = parsed_num
+                tokens.append({"kind": "USD_AMOUNT", "raw": f"{w} {raw_words[idx + 1]}", "value": f"{parsed_num:.2f}"})
+                idx += 2
+                continue
+
+        # Rule 6: Separate "unit 104" / "unidad 201" / "trk 201"
+        if w_up in _UNIT_PREFIXES and idx + 1 < len(raw_words):
+            nxt_raw = raw_words[idx + 1].upper().lstrip("#")
+            if nxt_raw and any(c.isdigit() for c in nxt_raw) and _is_alnum_dash(nxt_raw):
+                val = f"{w_up}-{nxt_raw}"
+                if unit_id is None:
+                    unit_id = val
+                tokens.append({"kind": "UNIT_ID", "raw": f"{w} {raw_words[idx + 1]}", "value": val})
+                idx += 2
+                continue
+
+        if _is_alpha(w):
+            matched_kind = "WORD"
+        elif parsed_num is not None:
+            matched_kind = "NUMBER"
+        tokens.append({"kind": matched_kind, "raw": w, "value": w})
+        idx += 1
+
+    # Deterministic fallback inference for defect_code from recognized keywords
+    if defect_code is None:
+        if "freno" in folded or "brake" in folded:
+            defect_code = "DVIR-BRK"
+        elif "fuga de aceite" in folded or "oil leak" in folded or "fuga" in folded:
+            defect_code = "LEAK-OIL"
+        elif "expired medical" in folded or "medico vencido" in folded or "examen medico" in folded:
+            defect_code = "DOT-MED"
+        elif "standby dispute" in folded or "disputa" in folded:
+            defect_code = "BILL-DSP"
+        else:
+            defect_code = "NONE"
+
+    return {
+        "engine": "PUC_RIO_LPEG_PEG_STDLIB",
+        "spdx_license": "MIT",
+        "linear_time_guaranteed": True,
+        "backtracking_risk": "NONE",
+        "input_char_count": len(sanitized),
+        "sanitized_note": sanitized,
+        "unit_id": unit_id or "UNKNOWN",
+        "hours": f"{(hours_dec if hours_dec is not None else Decimal('0.00')):.2f}",
+        "usd_amount": f"{(usd_dec if usd_dec is not None else Decimal('0.00')):.2f}",
+        "defect_code": defect_code,
+        "token_count": len(tokens),
+        "tokens": tokens[:48],
+    }
+
+
+def solve_bilevel_remediation_priority(
+    *,
+    dataset: str,
+    unbilled_cents: int,
+    unmatched_cents: int,
+    open_recv_cents: int,
+    fixture_exposure_cents: int,
+    dot_expired: int,
+    dot_expiring: int,
+    dot_unknown: int,
+    equip_missing: int,
+    blocking_holds: int,
+    weekly_capacity_units: int = 20,
+) -> dict[str, Any]:
+    """Engine 2 — PUC-Rio LAMPS BilevelJuMP.jl style exact Decimal bilevel priority optimizer."""
+    cap = max(1, int(weekly_capacity_units))
+    effective_leakage_cents = (
+        fixture_exposure_cents
+        if fixture_exposure_cents > 0
+        else (unbilled_cents + unmatched_cents + open_recv_cents)
+    )
+    dot_total = dot_expired + dot_expiring + dot_unknown
+
+    candidates: list[dict[str, Any]] = [
+        {
+            "workstream_id": "DOT_SAFETY_HOLDS",
+            "label": "49 CFR DOT Expired/Missing/Unknown Compliance Holds",
+            "item_count": dot_total,
+            "exposure_cents": 0,
+            "upper_raw": Decimal(dot_expired * 18 + dot_unknown * 12 + dot_expiring * 6),
+            "lower_cost_units": Decimal(max(1, dot_expired * 2 + dot_unknown + dot_expiring)) if dot_total > 0 else Decimal("0"),
+            "domain": "COMPLIANCE_SAFETY",
+            "hold_state": "HOLD" if (dot_expired + dot_unknown) > 0 else "ADVISORY",
+        },
+        {
+            "workstream_id": "CASH_LEAKAGE_DISPUTES",
+            "label": "Unbilled Work, Disputed Rates & Open Receivables",
+            "item_count": 1 if effective_leakage_cents > 0 else 0,
+            "exposure_cents": effective_leakage_cents,
+            "upper_raw": (Decimal(effective_leakage_cents) / Decimal("10000")) + Decimal(blocking_holds * 2),
+            "lower_cost_units": Decimal("4") if effective_leakage_cents > 0 else Decimal("0"),
+            "domain": "FINANCIAL_RECONCILIATION",
+            "hold_state": "HOLD" if effective_leakage_cents > 0 else "CLEAR",
+        },
+        {
+            "workstream_id": "EQUIPMENT_DOC_GAPS",
+            "label": "Missing Equipment Inspections, Manuals & Certs",
+            "item_count": equip_missing,
+            "exposure_cents": 0,
+            "upper_raw": Decimal(equip_missing * 7),
+            "lower_cost_units": Decimal(max(1, equip_missing)) if equip_missing > 0 else Decimal("0"),
+            "domain": "EQUIPMENT_READINESS",
+            "hold_state": "HOLD" if equip_missing > 0 else "CLEAR",
+        },
+        {
+            "workstream_id": "UNKNOWN_EVIDENCE_CLOSURE",
+            "label": "Close Unknown Evidence Gaps (Never Treated as PASS)",
+            "item_count": dot_unknown,
+            "exposure_cents": 0,
+            "upper_raw": Decimal(dot_unknown * 10),
+            "lower_cost_units": Decimal(max(1, dot_unknown)) if dot_unknown > 0 else Decimal("0"),
+            "domain": "EVIDENCE_QUALIFICATION",
+            "hold_state": "HOLD" if dot_unknown > 0 else "CLEAR",
+        },
+    ]
+
+    total_upper = sum((c["upper_raw"] for c in candidates), Decimal("0"))
+    # Upper-level weight alpha=0.70, Lower-level feasibility weight beta=0.30 (exact Decimal)
+    alpha = Decimal("0.7000")
+    beta = Decimal("0.3000")
+    cap_dec = Decimal(cap)
+
+    priorities: list[dict[str, Any]] = []
+    remaining_cap = cap_dec
+    for c in candidates:
+        u_raw: Decimal = c["upper_raw"]
+        l_cost: Decimal = c["lower_cost_units"]
+        u_norm = _dec_q4(u_raw / total_upper) if total_upper > Decimal("0") else Decimal("0.0000")
+        l_ratio = _dec_q4(l_cost / cap_dec)
+        # Complementarity score: maximize risk reduction while penalizing capacity saturation
+        eff_score = _dec_q4(alpha * u_norm - beta * l_ratio) if u_raw > Decimal("0") else Decimal("0.0000")
+        if eff_score < Decimal("0.0000"):
+            eff_score = Decimal("0.0000")
+        priorities.append(
+            {
+                "workstream_id": c["workstream_id"],
+                "label": c["label"],
+                "domain": c["domain"],
+                "hold_state": c["hold_state"],
+                "item_count": c["item_count"],
+                "estimated_exposure_usd": cents_to_usd(c["exposure_cents"]),
+                "upper_risk_reduction_score": _dec_str4(u_norm),
+                "lower_capacity_cost_units": _dec_str4(l_cost),
+                "lower_capacity_ratio": _dec_str4(l_ratio),
+                "bilevel_priority_score": _dec_str4(eff_score),
+                "authority": "NONE",
+                "AUTO_APPLY_ALLOWED": False,
+            }
+        )
+
+    priorities.sort(
+        key=lambda p: (-Decimal(p["bilevel_priority_score"]), -Decimal(p["upper_risk_reduction_score"]), p["workstream_id"])
+    )
+
+    allocated_units = Decimal("0.0000")
+    for rank, item in enumerate(priorities, start=1):
+        item["rank"] = rank
+        need = Decimal(item["lower_capacity_cost_units"])
+        if need > Decimal("0") and remaining_cap >= need:
+            item["within_capacity_budget"] = True
+            remaining_cap = _dec_q4(remaining_cap - need)
+            allocated_units = _dec_q4(allocated_units + need)
+        else:
+            item["within_capacity_budget"] = need == Decimal("0")
+
+    total_demand = sum((Decimal(p["lower_capacity_cost_units"]) for p in priorities), Decimal("0.0000"))
+    capacity_slack = _dec_q4(cap_dec - allocated_units)
+    complementarity_gap = _dec_q4(abs(total_demand - allocated_units))
+
+    return {
+        "engine": "PUC_RIO_LAMPS_BILEVEL_JUMP_STDLIB",
+        "spdx_license": "MIT",
+        "dataset": dataset,
+        "formulation": "MAX_u alpha*risk_reduction(u) - beta*capacity_ratio(l*(u))",
+        "upper_weight_alpha": _dec_str4(alpha),
+        "lower_weight_beta": _dec_str4(beta),
+        "weekly_capacity_units": cap,
+        "total_demand_units": _dec_str4(total_demand),
+        "allocated_units": _dec_str4(allocated_units),
+        "capacity_slack_units": _dec_str4(capacity_slack),
+        "complementarity_gap": _dec_str4(complementarity_gap),
+        "feasible": True,
+        "priorities": priorities,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "RECOVERY_USD": "0.00",
+    }
+
+
+def compress_famix_context_for_llm(
+    *,
+    scan_report: Mapping[str, Any] | None = None,
+    vortex_payload: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Engine 3 — Universidad de Chile Roassal-style FAMIX architectural context compressor."""
+    vp = dict(vortex_payload) if vortex_payload is not None else {}
+    rep = dict(scan_report) if scan_report is not None else {}
+
+    cov_ratio = str(vp.get("coverage_ratio") or rep.get("coverage_ratio") or "0/0")
+    cov_pct = str(vp.get("coverage_pct") or rep.get("coverage_pct") or "0.00")
+    layer_counts = dict(vp.get("layer_counts") or rep.get("layer_counts") or {})
+    circ_count = int(
+        vp.get("circular_import_count")
+        if "circular_import_count" in vp
+        else ((rep.get("circular_imports") or {}).get("cycle_count") or 0)
+    )
+    viol_count = int(
+        vp.get("layer_violation_count")
+        if "layer_violation_count" in vp
+        else ((rep.get("layer_violations") or {}).get("violation_count") or 0)
+    )
+    eddy_count = int(vp.get("turbulence_eddy_count") or 0)
+    turbulence_idx = str(vp.get("turbulence_index") or "0.0000")
+    misplaced_count = int(vp.get("misplaced_module_count") or 0)
+    edge_count = int(vp.get("edge_count") or rep.get("edge_count") or 0)
+
+    raw_recs = list(vp.get("placement_recommendations") or [])
+    top_recs = [
+        {
+            "module_id": str(r.get("module_id", "")),
+            "move": f"{r.get('current_layer', '?')}->{r.get('recommended_layer', '?')}",
+            "conf": str(r.get("placement_confidence", "0.0000")),
+            "coup": str(r.get("coupling_score", "0.0000")),
+            "viol": int(r.get("violation_touch_count", 0)),
+        }
+        for r in raw_recs[:8]
+    ]
+
+    nodes = list(vp.get("vortex_nodes") or rep.get("modules") or [])
+    hotspots_sorted = sorted(
+        nodes,
+        key=lambda m: (
+            -(int(m.get("violation_touch_count", 0)) + int(m.get("cycle_touch_count", 0))),
+            -(int(m.get("fan_in", 0)) + int(m.get("fan_out", 0))),
+            str(m.get("module_id", "")),
+        ),
+    )
+    top_hotspots = [
+        {
+            "module_id": str(m.get("module_id", "")),
+            "layer": str(m.get("layer", "unknown")),
+            "fan_in": int(m.get("fan_in", 0)),
+            "fan_out": int(m.get("fan_out", 0)),
+            "viol": int(m.get("violation_touch_count", 0)),
+        }
+        for m in hotspots_sorted[:8]
+    ]
+
+    layer_summary = " ".join(f"{k}={layer_counts.get(k, 0)}" for k in _LAYER_ORDER)
+    rec_lines = [
+        f"{r['module_id']}:{r['move']}(conf={r['conf']},viol={r['viol']})"
+        for r in top_recs[:5]
+    ]
+    digest_parts = [
+        f"FAMIX_COV={cov_ratio}({cov_pct}%) EDGES={edge_count} LAYERS[{layer_summary}]",
+        f"CYCLES={circ_count} LAYER_VIOL={viol_count} EDDIES={eddy_count} TURBULENCE={turbulence_idx}",
+        f"MISPLACED_ADVISORY={misplaced_count}",
+    ]
+    if rec_lines:
+        digest_parts.append("TOP_MOVES: " + "; ".join(rec_lines))
+    digest_parts.append("LOCKS: ADVISORY_ONLY AUTO_APPLY=False ZERO_DISK_WRITE FIN_AUTH=NONE")
+    compact_digest_text = " | ".join(digest_parts)
+
+    # Estimate raw vs compressed byte sizes deterministically
+    raw_bytes = max(1, len(nodes) * 260 + edge_count * 90 + len(raw_recs) * 180)
+    compressed_bytes = len(compact_digest_text.encode("utf-8"))
+    ratio_pct = _dec_q2(
+        max(Decimal("0.00"), (Decimal("1") - (Decimal(compressed_bytes) / Decimal(raw_bytes))) * Decimal("100"))
+    )
+    est_tokens = max(1, (compressed_bytes + 3) // 4)
+
+    return {
+        "engine": "UCHILE_ROASSAL_FAMIX_COMPRESSOR_STDLIB",
+        "spdx_license": "MIT",
+        "coverage_ratio": cov_ratio,
+        "coverage_pct": cov_pct,
+        "edge_count": edge_count,
+        "layer_counts": {k: int(layer_counts.get(k, 0)) for k in _LAYER_ORDER},
+        "circular_import_count": circ_count,
+        "layer_violation_count": viol_count,
+        "turbulence_eddy_count": eddy_count,
+        "turbulence_index": turbulence_idx,
+        "misplaced_module_count": misplaced_count,
+        "top_hotspots": top_hotspots,
+        "top_recommendations": top_recs,
+        "raw_estimated_bytes": raw_bytes,
+        "compressed_bytes": compressed_bytes,
+        "compression_ratio_pct": _dec_str(ratio_pct),
+        "estimated_tokens": est_tokens,
+        "compact_digest_text": compact_digest_text,
+    }
+
+
+def triage_bilingual_oilfield_note(note: str) -> dict[str, Any]:
+    """Engine 4 — INFOTEC/CONACYT EvoMSA + microTC style bilingual EN/ES triage classifier."""
+    sanitized = _strip_control_chars(note)
+    folded = _fold_ascii_lower(sanitized)
+
+    lexicon: dict[str, dict[str, list[tuple[str, Decimal]]]] = {
+        "DOT_SAFETY_HOLD": {
+            "es": [
+                ("fuga de aceite", Decimal("0.4500")),
+                ("frenos", Decimal("0.4000")),
+                ("freno", Decimal("0.3500")),
+                ("llantas", Decimal("0.3000")),
+                ("extintor", Decimal("0.3000")),
+                ("examen medico vencido", Decimal("0.4500")),
+                ("medico vencido", Decimal("0.4000")),
+                ("fuera de servicio", Decimal("0.4500")),
+                ("fuga", Decimal("0.2500")),
+                ("peligro", Decimal("0.2500")),
+            ],
+            "en": [
+                ("oil leak", Decimal("0.4500")),
+                ("brake", Decimal("0.4000")),
+                ("brakes", Decimal("0.4000")),
+                ("expired medical", Decimal("0.4500")),
+                ("out of service", Decimal("0.4500")),
+                ("tire", Decimal("0.2500")),
+                ("extinguisher", Decimal("0.3000")),
+                ("dvir", Decimal("0.2500")),
+                ("dot", Decimal("0.2000")),
+                ("leak", Decimal("0.2500")),
+            ],
+        },
+        "BILLING_DISPUTE_LEAKAGE": {
+            "es": [
+                ("disputa", Decimal("0.4000")),
+                ("factura", Decimal("0.3000")),
+                ("sobrecargo", Decimal("0.4000")),
+                ("sin facturar", Decimal("0.4500")),
+                ("tiempo muerto", Decimal("0.3500")),
+                ("duplicado", Decimal("0.3500")),
+                ("reclamo", Decimal("0.3500")),
+                ("tarifa", Decimal("0.2500")),
+            ],
+            "en": [
+                ("standby dispute", Decimal("0.5000")),
+                ("dispute", Decimal("0.3500")),
+                ("unbilled", Decimal("0.4500")),
+                ("overcharge", Decimal("0.4000")),
+                ("duplicate", Decimal("0.3500")),
+                ("invoice", Decimal("0.2500")),
+                ("standby", Decimal("0.3000")),
+                ("rate mismatch", Decimal("0.4000")),
+            ],
+        },
+        "EQUIPMENT_DOC_HOLD": {
+            "es": [
+                ("sin seguro", Decimal("0.4000")),
+                ("registro vencido", Decimal("0.4500")),
+                ("inspeccion vencida", Decimal("0.4500")),
+                ("certificado", Decimal("0.2500")),
+                ("manual faltante", Decimal("0.3500")),
+            ],
+            "en": [
+                ("expired registration", Decimal("0.4500")),
+                ("missing insurance", Decimal("0.4500")),
+                ("inspection expired", Decimal("0.4500")),
+                ("missing manual", Decimal("0.3500")),
+                ("certificate", Decimal("0.2000")),
+            ],
+        },
+        "LABOR_OVERTIME_REVIEW": {
+            "es": [
+                ("horas extra", Decimal("0.4000")),
+                ("nomina", Decimal("0.3000")),
+                ("fatiga", Decimal("0.3500")),
+                ("turno", Decimal("0.2000")),
+            ],
+            "en": [
+                ("overtime", Decimal("0.4000")),
+                ("timesheet", Decimal("0.3000")),
+                ("fatigue", Decimal("0.3500")),
+                ("shift", Decimal("0.2000")),
+            ],
+        },
+    }
+
+    category_scores: dict[str, Decimal] = {}
+    matched_terms: list[str] = []
+    lang_hits = {"en": 0, "es": 0}
+
+    for cat, by_lang in lexicon.items():
+        score = Decimal("0.0000")
+        for lang, phrases in by_lang.items():
+            for phrase, weight in phrases:
+                if phrase in folded:
+                    score += weight
+                    lang_hits[lang] += 1
+                    tag = f"{lang}:{phrase}"
+                    if tag not in matched_terms:
+                        matched_terms.append(tag)
+        if score > Decimal("0.9900"):
+            score = Decimal("0.9900")
+        category_scores[cat] = _dec_q4(score)
+
+    best_cat = "UNKNOWN_HOLD"
+    best_score = Decimal("0.0000")
+    for cat in sorted(category_scores.keys()):
+        if category_scores[cat] > best_score:
+            best_score = category_scores[cat]
+            best_cat = cat
+
+    if lang_hits["en"] > 0 and lang_hits["es"] > 0:
+        detected_lang = "bilingual"
+    elif lang_hits["es"] > 0:
+        detected_lang = "es"
+    elif lang_hits["en"] > 0:
+        detected_lang = "en"
+    else:
+        detected_lang = "unknown"
+
+    if best_score == Decimal("0.0000"):
+        severity = "UNKNOWN_HOLD"
+        hold_required = True
+    elif best_cat == "DOT_SAFETY_HOLD" and best_score >= Decimal("0.3500"):
+        severity = "CRITICAL_HOLD"
+        hold_required = True
+    elif best_score >= Decimal("0.3000"):
+        severity = "REVIEW_HOLD"
+        hold_required = True
+    else:
+        severity = "ADVISORY"
+        hold_required = True
+
+    return {
+        "engine": "INFOTEC_EVOMSA_MICROTC_BILINGUAL_STDLIB",
+        "spdx_license": "Apache-2.0",
+        "detected_language": detected_lang,
+        "language_hits": lang_hits,
+        "primary_category": best_cat,
+        "severity": severity,
+        "hold_required": hold_required,
+        "confidence": _dec_str4(best_score),
+        "matched_terms": matched_terms,
+        "category_scores": {k: _dec_str4(v) for k, v in sorted(category_scores.items())},
+        "unknown_equals_pass": False,
+        "AUTO_CLEAR_ALLOWED": False,
+    }
+
+
+def build_xaeli_brain_trust_prompt_context(
+    *,
+    dataset: str,
+    exposure_usd: str,
+    hours_parsed: str,
+    note_usd: str,
+    famix_digest: Mapping[str, Any],
+    bilevel_summary: Mapping[str, Any],
+    triage_summary: Mapping[str, Any],
+    lpeg_parsed: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Engine 5 — Brazilian Open-LLM Tucano/ResOMP numeric-safe delimiter-protected context packager."""
+    start_delim = "<<<VALEXII_EVIDENCE_START>>>"
+    end_delim = "<<<VALEXII_EVIDENCE_END>>>"
+
+    def _neutralize(val: str) -> str:
+        return (
+            _strip_control_chars(val, max_len=600)
+            .replace("<<<", "< < <")
+            .replace(">>>", "> > >")
+        )
+
+    top_pri = list(bilevel_summary.get("priorities") or [])
+    top_pri_label = str(top_pri[0]["workstream_id"]) if top_pri else "NONE"
+    top_pri_score = str(top_pri[0]["bilevel_priority_score"]) if top_pri else "0.0000"
+
+    structured_block: dict[str, Any] = {
+        "dataset": _neutralize(dataset),
+        "numeric_integrity": "EXACT_DECIMAL_STRING_ONLY",
+        "exposure_usd": str(exposure_usd),
+        "confirmed_recovery_usd": "0.00",
+        "note_unit_id": _neutralize(str(lpeg_parsed.get("unit_id", "UNKNOWN"))),
+        "note_hours": str(hours_parsed),
+        "note_usd_amount": str(note_usd),
+        "note_defect_code": _neutralize(str(lpeg_parsed.get("defect_code", "NONE"))),
+        "triage_language": str(triage_summary.get("detected_language", "unknown")),
+        "triage_category": str(triage_summary.get("primary_category", "UNKNOWN_HOLD")),
+        "triage_confidence": str(triage_summary.get("confidence", "0.0000")),
+        "bilevel_top_priority": top_pri_label,
+        "bilevel_top_score": top_pri_score,
+        "self_rea_coverage": str(famix_digest.get("coverage_ratio", "0/0")),
+        "circular_imports": int(famix_digest.get("circular_import_count", 0)),
+        "layer_violations": int(famix_digest.get("layer_violation_count", 0)),
+        "turbulence_index": str(famix_digest.get("turbulence_index", "0.0000")),
+        "misplaced_advisory_count": int(famix_digest.get("misplaced_module_count", 0)),
+        "rules": [
+            "Never treat UNKNOWN, UNAVAILABLE, or missing evidence as PASS.",
+            "Preserve exact Decimal strings; never round or invent USD totals.",
+            "All recommendations are ADVISORY_ONLY with AUTO_APPLY_ALLOWED=False.",
+            "FINANCIAL_AUTHORITY=NONE, COMPLIANCE_AUTHORITY=NONE, RECOVERY_USD=0.00.",
+            "LIVE_INFERENCE=HOLD unless local Ollama model is explicitly READY.",
+        ],
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+    }
+
+    lines = [
+        start_delim,
+        "SOURCE=DISPATER_BRAIN_TRUST_V42 | TARGET=LOCAL_OLLAMA_XAELI | PAID_FALLBACK=OFF",
+        f"DATASET={structured_block['dataset']} | EXPOSURE_USD={structured_block['exposure_usd']} | RECOVERY_USD=0.00",
+        f"SELF_REA={structured_block['self_rea_coverage']} | CYCLES={structured_block['circular_imports']} | LAYER_VIOL={structured_block['layer_violations']} | TURB={structured_block['turbulence_index']}",
+        f"FAMIX_DIGEST: {_neutralize(str(famix_digest.get('compact_digest_text', '')))}",
+        f"BILEVEL_TOP: {top_pri_label} (score={top_pri_score})",
+        f"FIELD_NOTE: unit={structured_block['note_unit_id']} hours={structured_block['note_hours']} usd={structured_block['note_usd_amount']} defect={structured_block['note_defect_code']} triage={structured_block['triage_category']}({structured_block['triage_language']},conf={structured_block['triage_confidence']})",
+        "LOCKS: PRODUCTION=HOLD FINANCIAL_AUTHORITY=NONE COMPLIANCE_AUTHORITY=NONE LIVE_INFERENCE=HOLD MNEMOSYNE_TIER2=LOCKED AUTO_APPLY_ALLOWED=False",
+        end_delim,
+    ]
+    prompt_text = "\n".join(lines)
+
+    return {
+        "engine": "BRAZIL_TUCANO_RESOMP_CONTEXT_STDLIB",
+        "spdx_license": "Apache-2.0",
+        "start_delimiter": start_delim,
+        "end_delimiter": end_delim,
+        "numeric_integrity": "EXACT_DECIMAL_STRING_ONLY",
+        "delimiter_protected": True,
+        "live_inference": "HOLD",
+        "paid_fallback": "OFF",
+        "structured_context": structured_block,
+        "prompt_text": prompt_text,
+        "estimated_tokens": max(1, (len(prompt_text.encode("utf-8")) + 3) // 4),
+    }
+
+
+def build_latam_research_bridge(
+    *,
+    dataset: str = "mesa_october",
+    as_of_date: str = "2026-10-15",
+    note: str | None = None,
+    root_dir: Path | None = None,
+    scan_report: Mapping[str, Any] | None = None,
+    vortex_payload: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Operation Cordillera (V42): unified 5-engine Mexico & South America research bridge."""
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "mesa_october").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+
+    root = root_dir if root_dir is not None else Path(__file__).resolve().parents[1]
+    effective_note = str(note) if (note is not None and str(note).strip()) else LATAM_DEFAULT_NOTE
+    if len(effective_note) > _MAX_LATAM_NOTE_CHARS:
+        raise ValueError(f"note exceeds max length of {_MAX_LATAM_NOTE_CHARS} characters")
+
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date=as_of_date)
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+    dot = iron_bundle["dot_audit_readiness"]
+    equip = iron_bundle["equipment_registry"]
+    playbook = iron_bundle["amelioration_playbook"]
+
+    fixture_exposure_cents = 0
+    fixture_verified = False
+    if ds in ("mesa_october", "mesa_revised"):
+        try:
+            fx_data, _fx_sha = load_authorized_fixture(ds, root_dir=root)
+            fx_sum = fx_data.get("financial_summary") or {}
+            fixture_exposure_cents = usd_to_cents(str(fx_sum.get("identified_exposure_usd", "0.00")))
+            fixture_verified = True
+        except DuckDBReconcileError:
+            fixture_exposure_cents = 0
+            fixture_verified = False
+
+    unbilled_cents = usd_to_cents(str(tie_out.get("unbilled_work_exposure_usd", "0.00")))
+    unmatched_cents = usd_to_cents(str(tie_out.get("unmatched_invoice_usd", "0.00")))
+    open_recv_cents = usd_to_cents(str(tie_out.get("open_receivables_usd", "0.00")))
+    exposure_cents = fixture_exposure_cents if fixture_verified else (unbilled_cents + unmatched_cents)
+    exposure_usd = cents_to_usd(exposure_cents)
+
+    dot_expired = int(dot.get("expired_or_missing_count") or 0)
+    dot_expiring = int(dot.get("expiring_soon_count") or 0)
+    dot_unknown = int(dot.get("unknown_count") or 0)
+    equip_missing = int(equip.get("missing_doc_count") or 0)
+    blocking_holds = int(playbook["amelioration_readiness_delta"]["current_blocking_holds"])
+
+    # Build/reuse Self-REA vortex snapshot for Roassal FAMIX compression
+    eff_vortex = vortex_payload
+    if eff_vortex is None:
+        eff_vortex = build_self_rea_vortex_payload(repo_root=root, scan_report=scan_report)
+
+    lpeg_res = lpeg_parse_field_note(effective_note)
+    bilevel_res = solve_bilevel_remediation_priority(
+        dataset=ds,
+        unbilled_cents=unbilled_cents,
+        unmatched_cents=unmatched_cents,
+        open_recv_cents=open_recv_cents,
+        fixture_exposure_cents=fixture_exposure_cents if fixture_verified else 0,
+        dot_expired=dot_expired,
+        dot_expiring=dot_expiring,
+        dot_unknown=dot_unknown,
+        equip_missing=equip_missing,
+        blocking_holds=blocking_holds,
+    )
+    famix_res = compress_famix_context_for_llm(
+        scan_report=scan_report,
+        vortex_payload=eff_vortex,
+    )
+    triage_res = triage_bilingual_oilfield_note(effective_note)
+    xaeli_ctx = build_xaeli_brain_trust_prompt_context(
+        dataset=ds,
+        exposure_usd=exposure_usd,
+        hours_parsed=lpeg_res["hours"],
+        note_usd=lpeg_res["usd_amount"],
+        famix_digest=famix_res,
+        bilevel_summary=bilevel_res,
+        triage_summary=triage_res,
+        lpeg_parsed=lpeg_res,
+    )
+
+    core: dict[str, Any] = {
+        "schema": LATAM_RESEARCH_BRIDGE_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": ds,
+        "company_name": str(iron_bundle.get("company_name") or ds),
+        "as_of_date": str(dot.get("as_of_date") or as_of_date),
+        "identified_exposure_usd": exposure_usd,
+        "fixture_verified": fixture_verified,
+        "lpeg_field_note_parse": lpeg_res,
+        "bilevel_remediation_priority": bilevel_res,
+        "roassal_famix_context": famix_res,
+        "evomsa_microtc_triage": triage_res,
+        "tucano_resomp_xaeli_context": xaeli_ctx,
+        "adapter_hooks": build_latam_adapter_hooks(),
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+        "ADVISORY_ONLY": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "RECOVERY_USD": "0.00",
+        "governance_locks": _v42_locks(),
+    }
+    return {**core, "payload_sha256": _canonical_sha256(core)}
+
+
+# ==============================================================================
+# OPERATION SYMPHONY (V43): 5 TOP-UNIVERSITY AI INTEGRATION ENGINES
+# Stanford DSPy (MIT) + CMU XGrammar (Apache-2.0) + ETH Zurich LMQL (Apache-2.0)
+# + UC Berkeley SGLang (Apache-2.0) + Oxford/KAUST CAMEL (Apache-2.0)
+# Zero GPL/AGPL deps, exact Decimal/cents only, OptiPlex-only absent hooks.
+# ==============================================================================
+
+UNIVERSITY_AI_INTEGRATION_BRIDGE_SCHEMA = "valexii.surface.university_ai_integration_bridge.v1"
+UNIVERSITY_AI_ADAPTER_HOOKS_SCHEMA = "valexii.surface.university_ai_adapter_hooks.v1"
+DSPY_SIGNATURES_SCHEMA = "valexii.surface.dspy_signatures.v1"
+XGRAMMAR_CONTRACT_SCHEMA = "valexii.surface.xgrammar_response_contract.v1"
+LMQL_POLICY_SCHEMA = "valexii.surface.lmql_constraint_policy.v1"
+SGLANG_PREFIX_CACHE_SCHEMA = "valexii.surface.sglang_prefix_cache.v1"
+CAMEL_PERSONAS_SCHEMA = "valexii.surface.camel_personas.v1"
+
+_XGRAMMAR_ALLOWED_STATUSES: frozenset[str] = frozenset({"ADVISORY_ONLY", "HOLD"})
+_XGRAMMAR_REQUIRED_KEYS: frozenset[str] = frozenset(
+    {
+        "status",
+        "summary",
+        "exposure_usd",
+        "recovery_usd",
+        "citation_ids",
+        "auto_apply_allowed",
+        "auto_clear_allowed",
+    }
+)
+_XGRAMMAR_FORBIDDEN_CLAIM_TOKENS: tuple[str, ...] = (
+    "AUTO_CLEAR",
+    "AUTO_APPLY",
+    "APPROVED_TO_PAY",
+    "RECOVERY_CONFIRMED",
+    "CLEAR_HOLD",
+)
+_XGRAMMAR_MAX_RAW_CHARS = 16_384
+_LMQL_MAX_TOKENS = 512
+_DECIMAL_USD_RE = re.compile(r"^[0-9]+\.[0-9]{2}$")
+_STANDALONE_PASS_RE = re.compile(r"(?<![A-Za-z0-9_])PASS(?![A-Za-z0-9_])", re.IGNORECASE)
+
+
+def _v43_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+    }
+
+
+def _find_float_paths(obj: Any, path: str = "$") -> list[str]:
+    found: list[str] = []
+    if isinstance(obj, bool):
+        return found
+    if isinstance(obj, float):
+        found.append(path)
+        return found
+    if isinstance(obj, Mapping):
+        for k, v in obj.items():
+            found.extend(_find_float_paths(v, f"{path}.{k}"))
+    elif isinstance(obj, (list, tuple)):
+        for i, v in enumerate(obj):
+            found.extend(_find_float_paths(v, f"{path}[{i}]"))
+    return found
+
+
+def build_university_ai_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive top-university OptiPlex AI hooks (zero GPL/AGPL)."""
+    hooks: list[dict[str, Any]] = [
+        {
+            "hook_id": "dspy_stanford",
+            "institution": "Stanford University",
+            "engine_name": "DSPy",
+            "package_name": "dspy",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Versioned declarative typed I/O signatures for advisory workflows",
+        },
+        {
+            "hook_id": "xgrammar_cmu",
+            "institution": "Carnegie Mellon University",
+            "engine_name": "XGrammar",
+            "package_name": "xgrammar",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Strict JSON Schema / CFG grammar constrained decoding contract",
+        },
+        {
+            "hook_id": "lmql_eth_zurich",
+            "institution": "ETH Zurich",
+            "engine_name": "LMQL",
+            "package_name": "lmql",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Declarative WHERE constraint policy engine for bounded advisory output",
+        },
+        {
+            "hook_id": "sglang_berkeley",
+            "institution": "UC Berkeley",
+            "engine_name": "SGLang",
+            "package_name": "sglang",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "RadixAttention prefix-cache manifest builder for multi-turn OptiPlex reuse",
+        },
+        {
+            "hook_id": "camel_ai_consortium",
+            "institution": "Oxford / KAUST",
+            "engine_name": "CAMEL",
+            "package_name": "camel-ai",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Read-only tool-bound GET-only multi-agent advisory personas",
+        },
+    ]
+    core: dict[str, Any] = {
+        "schema": UNIVERSITY_AI_ADAPTER_HOOKS_SCHEMA,
+        "hook_count": len(hooks),
+        "execution_host": "OPTIPLEX_ONLY",
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+        "hooks": hooks,
+    }
+    return {**core, "registry_sha256": _canonical_sha256(core)}
+
+
+def build_dspy_typed_signatures() -> dict[str, Any]:
+    """Engine 1 — Stanford DSPy style deterministic versioned typed I/O contracts (MIT)."""
+    base_output_schema: dict[str, Any] = {
+        "status": "enum[ADVISORY_ONLY,HOLD]",
+        "summary": "string(max_len=1200)",
+        "exposure_usd": "decimal_string(pattern=^[0-9]+\\.[0-9]{2}$)",
+        "recovery_usd": "const('0.00')",
+        "citation_ids": "list[non_empty_str](min_items=1)",
+        "auto_apply_allowed": "const(False)",
+        "auto_clear_allowed": "const(False)",
+    }
+    signatures: dict[str, dict[str, Any]] = {
+        "MONDAY_BRIEF_SIGNATURE": {
+            "signature_id": "MONDAY_BRIEF_SIGNATURE",
+            "version": "1.0.0",
+            "spdx_license": "MIT",
+            "task_domain": "executive_reconciliation_brief",
+            "input_fields": {
+                "dataset": "str",
+                "role": "enum[billing_clerk,safety_dot_director,owner_admin]",
+                "exposure_usd": "decimal_string(2dp)",
+                "open_holds_summary": "str",
+                "citation_ids": "list[str]",
+            },
+            "required_output_schema": {
+                **base_output_schema,
+                "priority_actions": "list[str](advisory_only)",
+            },
+            "forbidden_output_tokens": ["PASS", "AUTO_CLEAR", "AUTO_APPLY", "APPROVED_TO_PAY"],
+            "AUTO_CLEAR_ALLOWED": False,
+            "AUTO_APPLY_ALLOWED": False,
+            "financial_authority": "NONE",
+            "compliance_authority": "NONE",
+        },
+        "DOT_TRIAGE_SIGNATURE": {
+            "signature_id": "DOT_TRIAGE_SIGNATURE",
+            "version": "1.0.0",
+            "spdx_license": "MIT",
+            "task_domain": "dot_49cfr_safety_triage",
+            "input_fields": {
+                "dataset": "str",
+                "unit_id": "str",
+                "dvir_note": "str",
+                "expired_or_unknown_count": "int",
+                "citation_ids": "list[str]",
+            },
+            "required_output_schema": {
+                **base_output_schema,
+                "hold_category": "enum[DOT_SAFETY_HOLD,EQUIPMENT_DOC_HOLD,UNKNOWN_HOLD]",
+            },
+            "forbidden_output_tokens": ["PASS", "CLEAR_HOLD", "AUTO_CLEAR", "SAFE_TO_DISPATCH"],
+            "AUTO_CLEAR_ALLOWED": False,
+            "AUTO_APPLY_ALLOWED": False,
+            "financial_authority": "NONE",
+            "compliance_authority": "NONE",
+        },
+        "SELF_REA_PLACEMENT_SIGNATURE": {
+            "signature_id": "SELF_REA_PLACEMENT_SIGNATURE",
+            "version": "1.0.0",
+            "spdx_license": "MIT",
+            "task_domain": "self_rea_architecture_advisory",
+            "input_fields": {
+                "coverage_ratio": "str(exact='172/172')",
+                "famix_digest": "str",
+                "circular_import_count": "int",
+                "layer_violation_count": "int",
+                "citation_ids": "list[str]",
+            },
+            "required_output_schema": {
+                **base_output_schema,
+                "recommended_layer_moves": "list[dict[module_id,from_layer,to_layer,confidence_4dp]]",
+            },
+            "forbidden_output_tokens": ["PASS", "AUTO_APPLY", "AUTO_REFACTOR", "AUTO_CLEAR"],
+            "AUTO_CLEAR_ALLOWED": False,
+            "AUTO_APPLY_ALLOWED": False,
+            "financial_authority": "NONE",
+            "compliance_authority": "NONE",
+        },
+        "BILINGUAL_TICKET_SIGNATURE": {
+            "signature_id": "BILINGUAL_TICKET_SIGNATURE",
+            "version": "1.0.0",
+            "spdx_license": "MIT",
+            "task_domain": "bilingual_en_es_field_ticket_triage",
+            "input_fields": {
+                "raw_note": "str(max_len=2000)",
+                "detected_language": "enum[en,es,bilingual,unknown]",
+                "parsed_unit_id": "str",
+                "parsed_hours": "decimal_string(2dp)",
+                "parsed_usd_amount": "decimal_string(2dp)",
+            },
+            "required_output_schema": {
+                **base_output_schema,
+                "detected_language": "enum[en,es,bilingual,unknown]",
+                "primary_category": "str",
+            },
+            "forbidden_output_tokens": ["PASS", "AUTO_CLEAR", "AUTO_APPLY", "RECOVERY_CONFIRMED"],
+            "AUTO_CLEAR_ALLOWED": False,
+            "AUTO_APPLY_ALLOWED": False,
+            "financial_authority": "NONE",
+            "compliance_authority": "NONE",
+        },
+    }
+    core: dict[str, Any] = {
+        "schema": DSPY_SIGNATURES_SCHEMA,
+        "engine": "STANFORD_DSPY_TYPED_SIGNATURES_STDLIB",
+        "spdx_license": "MIT",
+        "signature_count": len(signatures),
+        "AUTO_CLEAR_ALLOWED": False,
+        "AUTO_APPLY_ALLOWED": False,
+        "signatures": signatures,
+    }
+    return {**core, "signatures_sha256": _canonical_sha256(core)}
+
+
+def build_xgrammar_response_contract() -> dict[str, Any]:
+    """Engine 2 — CMU XGrammar strict JSON Schema + BNF-style grammar envelope (Apache-2.0)."""
+    json_schema: dict[str, Any] = {
+        "$schema": "urn:valexii:schema:advisory-response:v1",
+        "title": "ValexiiSymphonyAdvisoryResponse",
+        "type": "object",
+        "additionalProperties": False,
+        "required": sorted(_XGRAMMAR_REQUIRED_KEYS),
+        "properties": {
+            "status": {"type": "string", "enum": sorted(_XGRAMMAR_ALLOWED_STATUSES)},
+            "summary": {"type": "string", "minLength": 1, "maxLength": 1200},
+            "exposure_usd": {"type": "string", "pattern": "^[0-9]+\\.[0-9]{2}$"},
+            "recovery_usd": {"type": "string", "const": "0.00"},
+            "citation_ids": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {"type": "string", "minLength": 1, "maxLength": 128},
+            },
+            "auto_apply_allowed": {"type": "boolean", "const": False},
+            "auto_clear_allowed": {"type": "boolean", "const": False},
+        },
+    }
+    ebnf_grammar = "\n".join(
+        [
+            'root ::= "{" ws "\\"auto_apply_allowed\\"" ws ":" ws "false" ws "," ws '
+            '"\\"auto_clear_allowed\\"" ws ":" ws "false" ws "," ws '
+            '"\\"citation_ids\\"" ws ":" ws citation_list ws "," ws '
+            '"\\"exposure_usd\\"" ws ":" ws decimal_usd ws "," ws '
+            '"\\"recovery_usd\\"" ws ":" ws "\\"0.00\\"" ws "," ws '
+            '"\\"status\\"" ws ":" ws allowed_status ws "," ws '
+            '"\\"summary\\"" ws ":" ws safe_string ws "}"',
+            'allowed_status ::= "\\"ADVISORY_ONLY\\"" | "\\"HOLD\\""',
+            'decimal_usd ::= "\\"" digit+ "." digit digit "\\""',
+            'citation_list ::= "[" ws safe_string (ws "," ws safe_string)* ws "]"',
+            'digit ::= [0-9]',
+            'safe_string ::= "\\"" [^"\\\\\\x00-\\x1f]+ "\\""',
+            'ws ::= [ \\t\\n\\r]*',
+        ]
+    )
+    core: dict[str, Any] = {
+        "schema": XGRAMMAR_CONTRACT_SCHEMA,
+        "engine": "CMU_XGRAMMAR_JSON_CFG_STDLIB",
+        "spdx_license": "Apache-2.0",
+        "allowed_statuses": sorted(_XGRAMMAR_ALLOWED_STATUSES),
+        "forbidden_tokens": ["PASS", *_XGRAMMAR_FORBIDDEN_CLAIM_TOKENS],
+        "floats_allowed": False,
+        "exact_decimal_string_pattern": r"^[0-9]+\.[0-9]{2}$",
+        "exact_recovery_usd": "0.00",
+        "json_schema": json_schema,
+        "ebnf_grammar": ebnf_grammar,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+    }
+    return {**core, "contract_sha256": _canonical_sha256(core)}
+
+
+def validate_xgrammar_advisory_output(raw_json_str: str) -> dict[str, Any]:
+    """Pure-stdlib fail-closed validator for CMU XGrammar advisory JSON responses."""
+    violations: list[str] = []
+    if not isinstance(raw_json_str, str) or not raw_json_str.strip():
+        return {
+            "valid": False,
+            "status": "HOLD",
+            "fail_closed_status": "HOLD",
+            "violations": ["empty_or_non_string_payload"],
+            "normalized_output": None,
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        }
+    if len(raw_json_str) > _XGRAMMAR_MAX_RAW_CHARS:
+        return {
+            "valid": False,
+            "status": "HOLD",
+            "fail_closed_status": "HOLD",
+            "violations": [f"payload_exceeds_max_chars:{_XGRAMMAR_MAX_RAW_CHARS}"],
+            "normalized_output": None,
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        }
+
+    float_literals: list[str] = []
+    duplicate_keys: list[str] = []
+    nonfinite_constants: list[str] = []
+
+    def _reject_float(token: str) -> str:
+        float_literals.append(token)
+        return f"__REJECTED_FLOAT__:{token}"
+
+    def _reject_constant(token: str) -> str:
+        nonfinite_constants.append(token)
+        raise ValueError(f"non_finite_json_constant:{token}")
+
+    def _check_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in out:
+                duplicate_keys.append(k)
+            out[k] = v
+        return out
+
+    try:
+        parsed = json.loads(
+            raw_json_str,
+            parse_float=_reject_float,
+            parse_constant=_reject_constant,
+            object_pairs_hook=_check_pairs,
+        )
+    except (ValueError, TypeError) as exc:
+        violations.append(f"malformed_json:{str(exc)[:80]}")
+        if nonfinite_constants:
+            violations.append(f"non_finite_constant:{nonfinite_constants[0]}")
+        return {
+            "valid": False,
+            "status": "HOLD",
+            "fail_closed_status": "HOLD",
+            "violations": violations,
+            "normalized_output": None,
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        }
+
+    if duplicate_keys:
+        violations.append(f"duplicate_json_keys:{','.join(sorted(set(duplicate_keys)))}")
+    if float_literals:
+        violations.append(f"float_literals_forbidden:{','.join(float_literals[:8])}")
+    if not isinstance(parsed, dict):
+        return {
+            "valid": False,
+            "status": "HOLD",
+            "fail_closed_status": "HOLD",
+            "violations": [*violations, "root_must_be_json_object"],
+            "normalized_output": None,
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        }
+
+    keys = set(parsed.keys())
+    missing = sorted(_XGRAMMAR_REQUIRED_KEYS - keys)
+    extra = sorted(keys - _XGRAMMAR_REQUIRED_KEYS)
+    if missing:
+        violations.append(f"missing_required_keys:{','.join(missing)}")
+    if extra:
+        violations.append(f"unexpected_keys:{','.join(extra)}")
+
+    status_val = parsed.get("status")
+    if not isinstance(status_val, str) or status_val not in _XGRAMMAR_ALLOWED_STATUSES:
+        violations.append(f"unauthorized_status:{status_val!r}")
+
+    summary_val = parsed.get("summary")
+    if not isinstance(summary_val, str) or not summary_val.strip():
+        violations.append("invalid_summary")
+    elif len(summary_val) > 1200:
+        violations.append("summary_exceeds_max_len")
+    else:
+        upper_summary = summary_val.upper()
+        if _STANDALONE_PASS_RE.search(summary_val):
+            violations.append("forbidden_token_in_summary:PASS")
+        for tok in _XGRAMMAR_FORBIDDEN_CLAIM_TOKENS:
+            if tok in upper_summary:
+                violations.append(f"forbidden_token_in_summary:{tok}")
+
+    exposure_val = parsed.get("exposure_usd")
+    if not isinstance(exposure_val, str) or not _DECIMAL_USD_RE.match(exposure_val):
+        violations.append(f"invalid_exposure_usd_decimal_string:{exposure_val!r}")
+    else:
+        try:
+            exp_dec = Decimal(exposure_val)
+            if not exp_dec.is_finite():
+                violations.append("exposure_usd_not_finite")
+        except InvalidOperation:
+            violations.append("exposure_usd_invalid_decimal")
+
+    recovery_val = parsed.get("recovery_usd")
+    if recovery_val != "0.00":
+        violations.append(f"recovery_usd_must_be_0_00:{recovery_val!r}")
+
+    citations = parsed.get("citation_ids")
+    if not isinstance(citations, list) or not (1 <= len(citations) <= 32):
+        violations.append("citation_ids_must_be_non_empty_list")
+    else:
+        for idx, cid in enumerate(citations):
+            if not isinstance(cid, str) or not cid.strip() or len(cid) > 128:
+                violations.append(f"invalid_citation_id_at:{idx}")
+
+    if parsed.get("auto_apply_allowed") is not False:
+        violations.append("auto_apply_allowed_must_be_false")
+    if parsed.get("auto_clear_allowed") is not False:
+        violations.append("auto_clear_allowed_must_be_false")
+
+    is_valid = len(violations) == 0
+    final_status = str(status_val) if is_valid else "HOLD"
+    return {
+        "valid": is_valid,
+        "status": final_status,
+        "fail_closed_status": final_status,
+        "violations": violations,
+        "normalized_output": parsed if is_valid else None,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+    }
+
+
+def build_lmql_constraint_policy() -> dict[str, Any]:
+    """Engine 3 — ETH Zurich LMQL declarative WHERE constraint policy (Apache-2.0)."""
+    where_clause = (
+        'WHERE status in ["ADVISORY_ONLY", "HOLD"] '
+        "and TOKENS(response) <= 512 "
+        "and len(citation_ids) >= 1 "
+        "and auto_clear_allowed == False "
+        "and auto_apply_allowed == False "
+        'and recovery_usd == "0.00" '
+        "and not HAS_FLOAT(response)"
+    )
+    core: dict[str, Any] = {
+        "schema": LMQL_POLICY_SCHEMA,
+        "engine": "ETH_ZURICH_LMQL_POLICY_STDLIB",
+        "spdx_license": "Apache-2.0",
+        "allowed_statuses": sorted(_XGRAMMAR_ALLOWED_STATUSES),
+        "max_tokens": _LMQL_MAX_TOKENS,
+        "require_citation_ids": True,
+        "forbid_auto_clear": True,
+        "forbid_auto_apply": True,
+        "forbid_float_values": True,
+        "exact_recovery_usd": "0.00",
+        "lmql_where_clause": where_clause,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+    }
+    return {**core, "policy_sha256": _canonical_sha256(core)}
+
+
+def verify_lmql_constraints(output_obj: Any) -> dict[str, Any]:
+    """Deterministically enforce ETH Zurich LMQL policy rules over an advisory dict."""
+    violations: list[str] = []
+    constraints_checked = [
+        "root_is_mapping",
+        "allowed_statuses",
+        "max_tokens",
+        "require_citation_ids",
+        "forbid_auto_clear",
+        "forbid_auto_apply",
+        "forbid_float_values",
+        "exact_recovery_usd",
+    ]
+    if not isinstance(output_obj, Mapping):
+        return {
+            "passed": False,
+            "status": "HOLD",
+            "violations": ["output_obj_must_be_mapping"],
+            "estimated_tokens": 0,
+            "max_tokens": _LMQL_MAX_TOKENS,
+            "constraints_checked": constraints_checked,
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        }
+
+    obj = dict(output_obj)
+
+    status_val = obj.get("status")
+    if not isinstance(status_val, str) or status_val not in _XGRAMMAR_ALLOWED_STATUSES:
+        violations.append(f"disallowed_status:{status_val!r}")
+
+    float_paths = _find_float_paths(obj)
+    if float_paths:
+        violations.append(f"float_values_forbidden:{','.join(float_paths[:8])}")
+
+    citations = obj.get("citation_ids")
+    if (
+        not isinstance(citations, list)
+        or len(citations) == 0
+        or any(not isinstance(c, str) or not c.strip() for c in citations)
+    ):
+        violations.append("missing_or_invalid_citation_ids")
+
+    for clear_key in ("auto_clear_allowed", "AUTO_CLEAR_ALLOWED"):
+        if clear_key in obj and obj[clear_key] is not False:
+            violations.append(f"auto_clear_forbidden:{clear_key}")
+    for apply_key in ("auto_apply_allowed", "AUTO_APPLY_ALLOWED"):
+        if apply_key in obj and obj[apply_key] is not False:
+            violations.append(f"auto_apply_forbidden:{apply_key}")
+
+    if "recovery_usd" in obj and obj["recovery_usd"] != "0.00":
+        violations.append(f"recovery_usd_must_be_0_00:{obj['recovery_usd']!r}")
+
+    summary_val = obj.get("summary")
+    if isinstance(summary_val, str):
+        if _STANDALONE_PASS_RE.search(summary_val):
+            violations.append("forbidden_token_in_summary:PASS")
+        upper_summary = summary_val.upper()
+        for tok in _XGRAMMAR_FORBIDDEN_CLAIM_TOKENS:
+            if tok in upper_summary:
+                violations.append(f"forbidden_token_in_summary:{tok}")
+
+    estimated_tokens = 0
+    if not float_paths:
+        try:
+            encoded = json.dumps(obj, sort_keys=True, allow_nan=False).encode("utf-8")
+            estimated_tokens = max(1, (len(encoded) + 3) // 4)
+        except (TypeError, ValueError):
+            violations.append("non_json_serializable_output")
+            estimated_tokens = _LMQL_MAX_TOKENS + 1
+    else:
+        estimated_tokens = len(repr(obj).encode("utf-8")) // 4 + 1
+
+    explicit_tokens = obj.get("token_count")
+    if explicit_tokens is not None:
+        if isinstance(explicit_tokens, bool) or not isinstance(explicit_tokens, int) or explicit_tokens < 0:
+            violations.append("invalid_token_count")
+        elif explicit_tokens > _LMQL_MAX_TOKENS:
+            violations.append(f"token_count_exceeds_max:{explicit_tokens}>{_LMQL_MAX_TOKENS}")
+            estimated_tokens = max(estimated_tokens, explicit_tokens)
+
+    if estimated_tokens > _LMQL_MAX_TOKENS:
+        violations.append(f"estimated_tokens_exceeds_max:{estimated_tokens}>{_LMQL_MAX_TOKENS}")
+
+    passed = len(violations) == 0
+    final_status = str(status_val) if passed else "HOLD"
+    return {
+        "passed": passed,
+        "status": final_status,
+        "violations": violations,
+        "estimated_tokens": estimated_tokens,
+        "max_tokens": _LMQL_MAX_TOKENS,
+        "constraints_checked": constraints_checked,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+    }
+
+
+def build_sglang_prefix_cache_manifest(
+    *,
+    dataset: str,
+    exposure_usd: str,
+    coverage_ratio: str,
+    self_rea_digest: str,
+    dataset_summary: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Engine 4 — UC Berkeley SGLang RadixAttention prefix-cache manifest (Apache-2.0)."""
+    static_system_rules = [
+        "PRODUCT=DISPATER | LAYER=surface | STATUS=ADVISORY_ONLY",
+        "PRODUCTION=HOLD | FINANCIAL_AUTHORITY=NONE | COMPLIANCE_AUTHORITY=NONE",
+        "LIVE_INFERENCE=HOLD | MNEMOSYNE_TIER2=LOCKED | RECOVERY_USD=0.00",
+        "AUTO_APPLY_ALLOWED=False | AUTO_CLEAR_ALLOWED=False | ZERO_DISK_WRITE=True",
+        "NUMERIC_INTEGRITY=EXACT_DECIMAL_STRING_ONLY | NO_FLOATS | UNKNOWN_NEQ_PASS",
+        "COMMERCIAL_IP_POLICY=ZERO_GPL_AGPL | MILLENNIUMDB_GPL2_REJECTED=True",
+    ]
+    radix_prefix_block: dict[str, Any] = {
+        "prefix_version": "1.0.0",
+        "system_rules": static_system_rules,
+        "self_rea_coverage": str(coverage_ratio),
+        "self_rea_digest": str(self_rea_digest),
+        "dataset": str(dataset),
+        "dataset_summary": {
+            "company_name": str(dataset_summary.get("company_name") or dataset),
+            "identified_exposure_usd": str(exposure_usd),
+            "dot_expired_or_missing_count": int(dataset_summary.get("dot_expired_or_missing_count") or 0),
+            "dot_unknown_count": int(dataset_summary.get("dot_unknown_count") or 0),
+            "equipment_missing_doc_count": int(dataset_summary.get("equipment_missing_doc_count") or 0),
+            "blocking_holds": int(dataset_summary.get("blocking_holds") or 0),
+        },
+    }
+    canonical_prefix = json.dumps(radix_prefix_block, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    prefix_bytes = len(canonical_prefix.encode("utf-8"))
+    cache_key_sha256 = hashlib.sha256(canonical_prefix.encode("utf-8")).hexdigest()
+    return {
+        "schema": SGLANG_PREFIX_CACHE_SCHEMA,
+        "engine": "UC_BERKELEY_SGLANG_RADIX_PREFIX_STDLIB",
+        "spdx_license": "Apache-2.0",
+        "execution_host": "OPTIPLEX_ONLY",
+        "reuse_strategy": "RADIX_ATTENTION_PREFIX_REUSE",
+        "cache_key_sha256": cache_key_sha256,
+        "prefix_bytes": prefix_bytes,
+        "estimated_prefix_tokens": max(1, (prefix_bytes + 3) // 4),
+        "multi_turn_safe": True,
+        "deterministic": True,
+        "radix_prefix_block": radix_prefix_block,
+    }
+
+
+def build_camel_readonly_personas() -> dict[str, Any]:
+    """Engine 5 — Oxford/KAUST CAMEL strictly read-only GET-only multi-agent personas (Apache-2.0)."""
+    personas: list[dict[str, Any]] = [
+        {
+            "persona_id": "billing_forensic_analyst",
+            "title": "Billing Forensic Analyst (Read-Only)",
+            "spdx_license": "Apache-2.0",
+            "allowed_http_method": "GET",
+            "allowed_routes": [
+                "/api/imperium/business-reconstruction",
+                "/api/imperium/leakage-discovery",
+                "/api/imperium/explain-workbench",
+                "/api/imperium/samsara-excel-forensics",
+                "/api/imperium/historical-replay",
+                "/api/imperium/latam-research-bridge",
+                "/api/imperium/ai-integration-bridge",
+            ],
+            "forbidden_capabilities": ["POST", "PUT", "DELETE", "PATCH", "SHELL", "DISK_WRITE", "NETWORK_OUTBOUND"],
+            "write_tools_allowed": False,
+            "post_tools_allowed": False,
+            "shell_tools_allowed": False,
+            "disk_write_allowed": False,
+            "outbound_network_allowed": False,
+            "execution_authority": "NONE",
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        },
+        {
+            "persona_id": "dot_49cfr_safety_officer",
+            "title": "DOT 49 CFR Safety Officer (Read-Only)",
+            "spdx_license": "Apache-2.0",
+            "allowed_http_method": "GET",
+            "allowed_routes": [
+                "/api/imperium/dot-equipment-readiness",
+                "/api/imperium/predictive-amelioration",
+                "/api/imperium/nordic-med-xai",
+                "/api/imperium/enterprise-shield",
+                "/api/imperium/latam-research-bridge",
+                "/api/imperium/ai-integration-bridge",
+            ],
+            "forbidden_capabilities": ["POST", "PUT", "DELETE", "PATCH", "SHELL", "DISK_WRITE", "NETWORK_OUTBOUND"],
+            "write_tools_allowed": False,
+            "post_tools_allowed": False,
+            "shell_tools_allowed": False,
+            "disk_write_allowed": False,
+            "outbound_network_allowed": False,
+            "execution_authority": "NONE",
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        },
+        {
+            "persona_id": "self_rea_architect",
+            "title": "Self-REA Architecture Advisor (Read-Only)",
+            "spdx_license": "Apache-2.0",
+            "allowed_http_method": "GET",
+            "allowed_routes": [
+                "/api/imperium/self-rea-vortex",
+                "/api/imperium/edge-bundle-city",
+                "/api/imperium/adaptive-morphology",
+                "/api/imperium/graph-projection",
+                "/api/imperium/assurance-summary",
+                "/api/imperium/ai-integration-bridge",
+            ],
+            "forbidden_capabilities": ["POST", "PUT", "DELETE", "PATCH", "SHELL", "DISK_WRITE", "NETWORK_OUTBOUND"],
+            "write_tools_allowed": False,
+            "post_tools_allowed": False,
+            "shell_tools_allowed": False,
+            "disk_write_allowed": False,
+            "outbound_network_allowed": False,
+            "execution_authority": "NONE",
+            "AUTO_APPLY_ALLOWED": False,
+            "AUTO_CLEAR_ALLOWED": False,
+        },
+    ]
+    core: dict[str, Any] = {
+        "schema": CAMEL_PERSONAS_SCHEMA,
+        "engine": "OXFORD_KAUST_CAMEL_READONLY_PERSONAS_STDLIB",
+        "spdx_license": "Apache-2.0",
+        "persona_count": len(personas),
+        "all_readonly_get_only": True,
+        "write_tools_allowed": False,
+        "post_tools_allowed": False,
+        "shell_tools_allowed": False,
+        "disk_write_allowed": False,
+        "personas": personas,
+    }
+    return {**core, "personas_sha256": _canonical_sha256(core)}
+
+
+def build_university_ai_integration_bridge(
+    *,
+    dataset: str = "mesa_october",
+    role: str = "owner_admin",
+    root_dir: Path | None = None,
+    scan_report: Mapping[str, Any] | None = None,
+    vortex_payload: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Operation Symphony (V43): unified 5-engine top-university AI integration layer."""
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+    from aurex.gate_operation_contract import LOCAL_RBAC_ROLES
+
+    ds = str(dataset or "mesa_october").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    role_norm = str(role or "owner_admin").strip().lower()
+    if role_norm not in LOCAL_RBAC_ROLES:
+        raise ValueError(
+            f"Unknown role '{role_norm}'; allowed: {', '.join(LOCAL_RBAC_ROLES)}"
+        )
+
+    root = root_dir if root_dir is not None else Path(__file__).resolve().parents[1]
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date="2026-10-15")
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+    dot = iron_bundle["dot_audit_readiness"]
+    equip = iron_bundle["equipment_registry"]
+    playbook = iron_bundle["amelioration_playbook"]
+
+    fixture_exposure_cents = 0
+    fixture_verified = False
+    if ds in ("mesa_october", "mesa_revised"):
+        try:
+            fx_data, _fx_sha = load_authorized_fixture(ds, root_dir=root)
+            fx_sum = fx_data.get("financial_summary") or {}
+            fixture_exposure_cents = usd_to_cents(str(fx_sum.get("identified_exposure_usd", "0.00")))
+            fixture_verified = True
+        except DuckDBReconcileError:
+            fixture_exposure_cents = 0
+            fixture_verified = False
+
+    unbilled_cents = usd_to_cents(str(tie_out.get("unbilled_work_exposure_usd", "0.00")))
+    unmatched_cents = usd_to_cents(str(tie_out.get("unmatched_invoice_usd", "0.00")))
+    exposure_cents = fixture_exposure_cents if fixture_verified else (unbilled_cents + unmatched_cents)
+    exposure_usd = cents_to_usd(exposure_cents)
+
+    eff_vortex = vortex_payload
+    if eff_vortex is None:
+        eff_vortex = build_self_rea_vortex_payload(repo_root=root, scan_report=scan_report)
+
+    famix_digest = compress_famix_context_for_llm(
+        scan_report=scan_report,
+        vortex_payload=eff_vortex,
+    )
+    dataset_summary: dict[str, Any] = {
+        "company_name": str(iron_bundle.get("company_name") or ds),
+        "dot_expired_or_missing_count": int(dot.get("expired_or_missing_count") or 0),
+        "dot_unknown_count": int(dot.get("unknown_count") or 0),
+        "equipment_missing_doc_count": int(equip.get("missing_doc_count") or 0),
+        "blocking_holds": int(playbook["amelioration_readiness_delta"]["current_blocking_holds"]),
+    }
+
+    dspy_sigs = build_dspy_typed_signatures()
+    xgrammar_contract = build_xgrammar_response_contract()
+    lmql_policy = build_lmql_constraint_policy()
+    sglang_cache = build_sglang_prefix_cache_manifest(
+        dataset=ds,
+        exposure_usd=exposure_usd,
+        coverage_ratio=str(famix_digest.get("coverage_ratio") or "0/0"),
+        self_rea_digest=str(famix_digest.get("compact_digest_text") or ""),
+        dataset_summary=dataset_summary,
+    )
+    camel_personas = build_camel_readonly_personas()
+
+    core: dict[str, Any] = {
+        "schema": UNIVERSITY_AI_INTEGRATION_BRIDGE_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "dataset": ds,
+        "role": role_norm,
+        "identified_exposure_usd": exposure_usd,
+        "fixture_verified": fixture_verified,
+        "dspy_signatures": dspy_sigs,
+        "xgrammar_response_contract": xgrammar_contract,
+        "lmql_constraint_policy": lmql_policy,
+        "sglang_prefix_cache": sglang_cache,
+        "camel_readonly_personas": camel_personas,
+        "adapter_hooks": build_university_ai_adapter_hooks(),
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+        "ADVISORY_ONLY": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "RECOVERY_USD": "0.00",
+        "governance_locks": _v43_locks(),
+    }
+    return {**core, "payload_sha256": _canonical_sha256(core)}
+
+
+# ==============================================================================
+# OPERATION IRON VAULT (V44): 5 GLOBAL FORENSIC RESCUE & RECONSTRUCTION ENGINES
+# TigerBeetle (Apache-2.0, South Africa) + Splink (MIT, UK MoJ) +
+# Formance/Numscript (MIT, France) + IronCalc (MIT/Apache-2.0, Europe) +
+# dlt (Apache-2.0, Germany). Pure stdlib, exact Decimal/cents, zero GPL/AGPL.
+# ==============================================================================
+
+IRON_VAULT_RESCUE_SCHEMA = "valexii.surface.iron_vault_rescue.v1"
+IRON_VAULT_ADAPTER_HOOKS_SCHEMA = "valexii.surface.iron_vault_adapter_hooks.v1"
+TIGERBEETLE_JOURNAL_SCHEMA = "valexii.surface.tigerbeetle_journal.v1"
+SPLINK_LINKAGE_SCHEMA = "valexii.surface.splink_entity_linkage.v1"
+NUMSCRIPT_SPLIT_SCHEMA = "valexii.surface.numscript_split_audit.v1"
+IRONCALC_REPLAY_SCHEMA = "valexii.surface.ironcalc_formula_replay.v1"
+DLT_NORMALIZE_SCHEMA = "valexii.surface.dlt_schema_drift_intake.v1"
+
+_CELL_REF_RE = re.compile(r"^([A-Z]{1,3})([1-9][0-9]{0,5})$")
+_CELL_RANGE_RE = re.compile(r"^([A-Z]{1,3})([1-9][0-9]{0,5}):([A-Z]{1,3})([1-9][0-9]{0,5})$")
+_SAFE_FORMULA_TOKEN_RE = re.compile(
+    r"\s*(?:"
+    r"(?P<FUNC>[A-Za-z_][A-Za-z0-9_]*)(?=\()"
+    r"|(?P<RANGE>[A-Za-z]{1,3}[1-9][0-9]{0,5}:[A-Za-z]{1,3}[1-9][0-9]{0,5})"
+    r"|(?P<CELL>[A-Za-z]{1,3}[1-9][0-9]{0,5})"
+    r"|(?P<NUM>[0-9]+(?:\.[0-9]+)?)"
+    r"|(?P<OP>[+\-*/(),])"
+    r")"
+)
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_INT_STR_RE = re.compile(r"^-?\d+$")
+_DEC_STR_RE = re.compile(r"^-?\$?\d{1,3}(?:,\d{3})*(?:\.\d{1,4})?$|^-?\$?\d+(?:\.\d{1,4})?$")
+
+_DLT_CANONICAL_SCHEMAS: dict[str, dict[str, tuple[str, ...]]] = {
+    "field_tickets": {
+        "ticket_id": ("ticket_id", "ticket", "ticket_no", "ticket #", "folio", "boleta"),
+        "service_date": ("service_date", "date", "fecha", "ticket_date", "svc_date"),
+        "unit_id": ("unit_id", "unit", "unit_no", "truck", "truck #", "truck_no", "unidad", "rig_unit"),
+        "vendor_name": ("vendor_name", "vendor", "contractor", "carrier", "proveedor", "subcontractor"),
+        "driver_name": ("driver_name", "driver", "operator", "chofer", "employee"),
+        "hours": ("hours", "hrs", "horas", "billable_hours", "total_hours"),
+        "amount_usd": ("amount_usd", "amount", "amt", "amt ($)", "ticket_amt", "ticketamt", "total_usd", "monto"),
+    },
+    "invoices": {
+        "invoice_id": ("invoice_id", "inv_id", "invoice", "invoice #", "inv_no", "factura"),
+        "invoice_date": ("invoice_date", "date", "fecha", "inv_date"),
+        "ticket_id": ("ticket_id", "ticket", "ref_ticket", "ticket_ref"),
+        "vendor_name": ("vendor_name", "vendor", "payee", "proveedor"),
+        "amount_usd": ("amount_usd", "amount", "total", "total_usd", "inv_total", "monto"),
+    },
+}
+
+
+def _v44_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+    }
+
+
+def _is_strict_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool)
+
+
+def _col_letters_to_idx(letters: str) -> int:
+    idx = 0
+    for ch in letters.upper():
+        idx = idx * 26 + (ord(ch) - ord("A") + 1)
+    return idx
+
+
+def _idx_to_col_letters(idx: int) -> str:
+    chars: list[str] = []
+    cur = idx
+    while cur > 0:
+        cur, rem = divmod(cur - 1, 26)
+        chars.append(chr(ord("A") + rem))
+    return "".join(reversed(chars))
+
+
+def _normalize_entity_token(raw: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", " ", str(raw or "").lower()).strip()
+    return re.sub(r"\s+", " ", cleaned)
+
+
+def _normalize_col_key(raw: str) -> str:
+    return re.sub(r"\s+", " ", str(raw or "").strip().lower())
+
+
+def _safe_formula_preview(val: Any) -> str:
+    txt = str(val if val is not None else "")
+    if txt and txt[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + txt
+    return txt
+
+
+def _decimal_bigram_dice(a: str, b: str) -> Decimal:
+    """Exact Decimal Dice similarity over character bigrams (zero floats)."""
+    if a == b:
+        return Decimal("1.0000") if a else Decimal("0.0000")
+    if len(a) < 2 or len(b) < 2:
+        return Decimal("0.0000")
+    ba: dict[str, int] = {}
+    bb: dict[str, int] = {}
+    for i in range(len(a) - 1):
+        bg = a[i : i + 2]
+        ba[bg] = ba.get(bg, 0) + 1
+    for i in range(len(b) - 1):
+        bg = b[i : i + 2]
+        bb[bg] = bb.get(bg, 0) + 1
+    overlap = sum(min(cnt, bb.get(bg, 0)) for bg, cnt in ba.items())
+    total = (len(a) - 1) + (len(b) - 1)
+    if total <= 0:
+        return Decimal("0.0000")
+    return ((Decimal(2) * Decimal(overlap)) / Decimal(total)).quantize(Decimal("0.0001"))
+
+
+def _decimal_levenshtein_sim(a: str, b: str) -> Decimal:
+    """Exact Decimal normalized Levenshtein similarity (zero floats)."""
+    if a == b:
+        return Decimal("1.0000") if a else Decimal("0.0000")
+    la, lb = len(a), len(b)
+    if la == 0 or lb == 0:
+        return Decimal("0.0000")
+    prev = list(range(lb + 1))
+    for i in range(1, la + 1):
+        cur = [i] + [0] * lb
+        ca = a[i - 1]
+        for j in range(1, lb + 1):
+            cost = 0 if ca == b[j - 1] else 1
+            cur[j] = min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost)
+        prev = cur
+    dist = prev[lb]
+    denom = max(la, lb)
+    return (Decimal(denom - dist) / Decimal(denom)).quantize(Decimal("0.0001"))
+
+
+def build_iron_vault_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive global Iron Vault OptiPlex hooks (zero GPL/AGPL)."""
+    hooks: list[dict[str, Any]] = [
+        {
+            "hook_id": "tigerbeetle",
+            "origin": "South Africa",
+            "engine_name": "TigerBeetle",
+            "package_name": "tigerbeetle",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Double-entry integer-cents immutable financial ledger reconstruction",
+        },
+        {
+            "hook_id": "splink",
+            "origin": "United Kingdom (Ministry of Justice)",
+            "engine_name": "Splink",
+            "package_name": "splink",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Fellegi-Sunter probabilistic record linkage for duplicate vendors/trucks/customers",
+        },
+        {
+            "hook_id": "formance_numscript",
+            "origin": "France",
+            "engine_name": "Formance Ledger / Numscript",
+            "package_name": "formance_numscript",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Deterministic Numscript posting splits for standby, fuel surcharge, and retainage",
+        },
+        {
+            "hook_id": "ironcalc",
+            "origin": "Europe",
+            "engine_name": "IronCalc",
+            "package_name": "ironcalc",
+            "spdx_license": "MIT/Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Forensic .xlsx formula replay & cached-value override verifier",
+        },
+        {
+            "hook_id": "dlt",
+            "origin": "Germany",
+            "engine_name": "dlt",
+            "package_name": "dlt",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "millenniumdb_gpl2_rejected": True,
+            "role": "Deterministic schema inference, drift detection, and unmapped-column quarantine",
+        },
+    ]
+    core: dict[str, Any] = {
+        "schema": IRON_VAULT_ADAPTER_HOOKS_SCHEMA,
+        "hook_count": len(hooks),
+        "execution_host": "OPTIPLEX_ONLY",
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+        "hooks": hooks,
+    }
+    return {**core, "registry_sha256": _canonical_sha256(core)}
+
+
+def build_tigerbeetle_double_entry_journal(
+    transfers: Sequence[Mapping[str, Any]] | None = None,
+    *,
+    dataset: str = "mesa_october",
+    tie_out: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Engine 1 — TigerBeetle double-entry integer-cents journal (Apache-2.0, South Africa).
+
+    Enforces exact integer-cents debits == credits. Fails closed to
+    ``UNBALANCED_LEDGER_HOLD`` if delta != 0 or any transfer carries a non-integer,
+    boolean, float, or negative amount.
+    """
+    raw_transfers: list[Mapping[str, Any]]
+    if transfers is not None:
+        raw_transfers = list(transfers)
+    else:
+        t = tie_out or {}
+        verified_c = usd_to_cents(str(t.get("verified_ticket_total_usd", "0.00")))
+        standby_c = usd_to_cents(str(t.get("labor_standby_total_usd", "0.00")))
+        equip_c = usd_to_cents(str(t.get("equipment_mobilization_total_usd", "0.00")))
+        matched_inv_c = usd_to_cents(str(t.get("matched_invoice_total_usd", "0.00")))
+        unbilled_c = usd_to_cents(str(t.get("unbilled_work_exposure_usd", "0.00")))
+        unmatched_inv_c = usd_to_cents(str(t.get("unmatched_invoice_usd", "0.00")))
+        payments_c = usd_to_cents(str(t.get("payments_applied_total_usd", "0.00")))
+        credits_c = usd_to_cents(str(t.get("credits_total_usd", "0.00")))
+        open_recv_c = usd_to_cents(str(t.get("open_receivables_usd", "0.00")))
+        raw_transfers = [
+            {
+                "transfer_id": f"tb:{dataset}:001:verified_tickets",
+                "debit_account": "wip:verified_field_tickets",
+                "credit_account": "revenue:accrued_field_services",
+                "amount_cents": verified_c,
+                "code": 1001,
+                "memo": "Verified field ticket accrual",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:002:labor_standby",
+                "debit_account": "expense:labor_standby",
+                "credit_account": "liability:accrued_payroll_standby",
+                "amount_cents": standby_c,
+                "code": 1002,
+                "memo": "Labor standby cost recognition",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:003:equip_mobilization",
+                "debit_account": "expense:equipment_mobilization",
+                "credit_account": "liability:vendor_rental_payable",
+                "amount_cents": equip_c,
+                "code": 1003,
+                "memo": "Equipment rental and mobilization accrual",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:004:matched_invoices",
+                "debit_account": "ar:matched_invoices",
+                "credit_account": "wip:verified_field_tickets",
+                "amount_cents": matched_inv_c,
+                "code": 2001,
+                "memo": "Matched invoice reclassification from WIP",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:005:unbilled_exposure",
+                "debit_account": "hold:unbilled_work_exposure",
+                "credit_account": "wip:verified_field_tickets",
+                "amount_cents": unbilled_c,
+                "code": 2002,
+                "memo": "Unbilled work exposure quarantine",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:006:unmatched_invoices",
+                "debit_account": "hold:unmatched_invoice_suspense",
+                "credit_account": "liability:disputed_invoice_clearing",
+                "amount_cents": unmatched_inv_c,
+                "code": 2003,
+                "memo": "Unmatched invoice suspense quarantine",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:007:payments_applied",
+                "debit_account": "cash:operating_applied",
+                "credit_account": "ar:matched_invoices",
+                "amount_cents": payments_c,
+                "code": 3001,
+                "memo": "Payments applied against matched invoices",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:008:credits_applied",
+                "debit_account": "contra_ar:credits_applied",
+                "credit_account": "ar:matched_invoices",
+                "amount_cents": credits_c,
+                "code": 3002,
+                "memo": "Approved synthetic credits applied",
+            },
+            {
+                "transfer_id": f"tb:{dataset}:009:open_receivables",
+                "debit_account": "ar:open_receivables_subledger",
+                "credit_account": "ar:matched_invoices",
+                "amount_cents": open_recv_c,
+                "code": 3003,
+                "memo": "Remaining open receivables reclassification",
+            },
+        ]
+
+    postings: list[dict[str, Any]] = []
+    account_balances_cents: dict[str, int] = {}
+    violations: list[str] = []
+    total_debits_cents = 0
+    total_credits_cents = 0
+    prev_hash = "0" * 64
+
+    for idx, item in enumerate(raw_transfers):
+        if not isinstance(item, Mapping):
+            violations.append(f"transfer_{idx}_not_mapping")
+            continue
+        tid = str(item.get("transfer_id") or f"tb:{dataset}:{idx:03d}")
+        dr_acct = str(item.get("debit_account") or "").strip()
+        cr_acct = str(item.get("credit_account") or "").strip()
+        if not dr_acct or not cr_acct:
+            violations.append(f"transfer_{tid}_missing_account")
+            continue
+
+        if "debit_cents" in item or "credit_cents" in item:
+            dr_raw = item.get("debit_cents", 0)
+            cr_raw = item.get("credit_cents", 0)
+            if not _is_strict_int(dr_raw) or not _is_strict_int(cr_raw) or dr_raw < 0 or cr_raw < 0:
+                violations.append(f"transfer_{tid}_invalid_integer_cents")
+                continue
+            dr_cents = int(dr_raw)
+            cr_cents = int(cr_raw)
+        else:
+            amt_raw = item.get("amount_cents")
+            if not _is_strict_int(amt_raw) or int(amt_raw) < 0:
+                violations.append(f"transfer_{tid}_invalid_amount_cents")
+                continue
+            dr_cents = int(amt_raw)
+            cr_cents = int(amt_raw)
+
+        total_debits_cents += dr_cents
+        total_credits_cents += cr_cents
+        account_balances_cents[dr_acct] = account_balances_cents.get(dr_acct, 0) + dr_cents
+        account_balances_cents[cr_acct] = account_balances_cents.get(cr_acct, 0) - cr_cents
+
+        posting_core = {
+            "transfer_id": tid,
+            "ledger_id": int(item["ledger_id"]) if _is_strict_int(item.get("ledger_id")) else 1,
+            "code": int(item["code"]) if _is_strict_int(item.get("code")) else 1000,
+            "debit_account": dr_acct,
+            "credit_account": cr_acct,
+            "debit_cents": dr_cents,
+            "credit_cents": cr_cents,
+            "debit_usd": cents_to_usd(dr_cents),
+            "credit_usd": cents_to_usd(cr_cents),
+            "memo": str(item.get("memo") or "")[:120],
+            "prev_chain_sha256": prev_hash,
+        }
+        chain_sha = _canonical_sha256(posting_core)
+        prev_hash = chain_sha
+        postings.append({**posting_core, "chain_sha256": chain_sha})
+
+    delta_cents = total_debits_cents - total_credits_cents
+    if delta_cents != 0:
+        violations.append(f"unbalanced_ledger_delta_cents:{delta_cents}")
+    balanced = delta_cents == 0 and len(violations) == 0
+    status = "BALANCED_DOUBLE_ENTRY_ADVISORY" if balanced else "UNBALANCED_LEDGER_HOLD"
+
+    core: dict[str, Any] = {
+        "schema": TIGERBEETLE_JOURNAL_SCHEMA,
+        "engine": "TIGERBEETLE_DOUBLE_ENTRY_STDLIB",
+        "origin": "South Africa",
+        "spdx_license": "Apache-2.0",
+        "dataset": dataset,
+        "status": status,
+        "balanced": balanced,
+        "transfer_count": len(postings),
+        "total_debits_cents": total_debits_cents,
+        "total_credits_cents": total_credits_cents,
+        "delta_cents": delta_cents,
+        "total_debits_usd": cents_to_usd(total_debits_cents),
+        "total_credits_usd": cents_to_usd(total_credits_cents),
+        "delta_usd": cents_to_usd(delta_cents),
+        "account_balances_cents": {k: account_balances_cents[k] for k in sorted(account_balances_cents)},
+        "violations": violations,
+        "head_chain_sha256": prev_hash,
+        "postings": postings,
+        "financial_authority": "NONE",
+        "AUTO_APPLY_ALLOWED": False,
+    }
+    return {**core, "journal_sha256": _canonical_sha256(core)}
+
+
+def splink_cluster_dirty_entities(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    threshold: str | Decimal = "0.8000",
+) -> dict[str, Any]:
+    """Engine 2 — Splink Fellegi-Sunter probabilistic record linkage (MIT, UK MoJ).
+
+    Pure-stdlib exact ``Decimal`` match-weight scoring (no floats, no log float).
+    Returns candidate duplicate clusters without auto-merging.
+    """
+    if isinstance(threshold, (bool, float)):
+        raise ValueError("threshold must be a Decimal or numeric string, never float/bool")
+    try:
+        thr = threshold if isinstance(threshold, Decimal) else Decimal(str(threshold).strip())
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid Splink threshold: {threshold!r}") from exc
+    if not thr.is_finite() or thr < Decimal("0.0000") or thr > Decimal("1.0000"):
+        raise ValueError("Splink threshold must be in [0.0000, 1.0000]")
+    thr = thr.quantize(Decimal("0.0001"))
+
+    norm_rows: list[dict[str, str]] = []
+    for idx, rec in enumerate(records):
+        if not isinstance(rec, Mapping):
+            continue
+        rid = str(rec.get("record_id") or f"rec-{idx:03d}")
+        raw_name = str(rec.get("name") or "")
+        etype = str(rec.get("entity_type") or "unknown").strip().lower()
+        tax_or_dot = re.sub(r"[^A-Z0-9]", "", str(rec.get("tax_or_dot_id") or "").upper())
+        norm_rows.append(
+            {
+                "record_id": rid,
+                "raw_name": raw_name,
+                "norm_name": _normalize_entity_token(raw_name),
+                "entity_type": etype,
+                "tax_or_dot_id": tax_or_dot,
+                "source_table": str(rec.get("source_table") or "unknown"),
+            }
+        )
+    norm_rows.sort(key=lambda r: r["record_id"])
+
+    parent = {r["record_id"]: r["record_id"] for r in norm_rows}
+
+    def _find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(x: str, y: str) -> None:
+        rx, ry = _find(x), _find(y)
+        if rx == ry:
+            return
+        if rx < ry:
+            parent[ry] = rx
+        else:
+            parent[rx] = ry
+
+    candidate_pairs: list[dict[str, Any]] = []
+    for i in range(len(norm_rows)):
+        for j in range(i + 1, len(norm_rows)):
+            a = norm_rows[i]
+            b = norm_rows[j]
+            dice = _decimal_bigram_dice(a["norm_name"], b["norm_name"])
+            lev = _decimal_levenshtein_sim(a["norm_name"], b["norm_name"])
+            sim = max(dice, lev)
+
+            weight = Decimal("0.0000")
+            signals: list[str] = []
+            if a["entity_type"] == b["entity_type"] and a["entity_type"] != "unknown":
+                weight += Decimal("1.0000")
+                signals.append("entity_type_exact:+1.0000")
+            elif a["entity_type"] != b["entity_type"]:
+                weight -= Decimal("3.0000")
+                signals.append("entity_type_mismatch:-3.0000")
+
+            if a["norm_name"] and a["norm_name"] == b["norm_name"]:
+                weight += Decimal("4.0000")
+                signals.append("name_exact:+4.0000")
+            elif sim >= Decimal("0.8000"):
+                weight += Decimal("2.5000")
+                signals.append(f"name_strong_fuzzy({sim}):+2.5000")
+            elif sim >= Decimal("0.6500"):
+                weight += Decimal("1.0000")
+                signals.append(f"name_moderate_fuzzy({sim}):+1.0000")
+            else:
+                weight -= Decimal("2.5000")
+                signals.append(f"name_weak({sim}):-2.5000")
+
+            if a["tax_or_dot_id"] and b["tax_or_dot_id"]:
+                if a["tax_or_dot_id"] == b["tax_or_dot_id"]:
+                    weight += Decimal("3.0000")
+                    signals.append("id_exact:+3.0000")
+                else:
+                    weight -= Decimal("1.5000")
+                    signals.append("id_conflict:-1.5000")
+
+            # Exact pure-Decimal sigmoid: p = 1 / (1 + exp(-w))
+            clamped_w = max(Decimal("-12.0000"), min(Decimal("12.0000"), weight))
+            prob = (Decimal("1") / (Decimal("1") + (-clamped_w).exp())).quantize(Decimal("0.0001"))
+            if prob > Decimal("1.0000"):
+                prob = Decimal("1.0000")
+            elif prob < Decimal("0.0000"):
+                prob = Decimal("0.0000")
+
+            if prob >= thr:
+                _union(a["record_id"], b["record_id"])
+                candidate_pairs.append(
+                    {
+                        "left_id": a["record_id"],
+                        "right_id": b["record_id"],
+                        "left_name": a["raw_name"],
+                        "right_name": b["raw_name"],
+                        "entity_type": a["entity_type"],
+                        "bigram_dice": str(dice),
+                        "levenshtein_sim": str(lev),
+                        "match_weight": str(weight.quantize(Decimal("0.0001"))),
+                        "match_probability": str(prob),
+                        "signals": signals,
+                    }
+                )
+
+    groups: dict[str, list[dict[str, str]]] = {}
+    for r in norm_rows:
+        root_id = _find(r["record_id"])
+        groups.setdefault(root_id, []).append(r)
+
+    clusters: list[dict[str, Any]] = []
+    for root_id in sorted(groups.keys()):
+        members = groups[root_id]
+        if len(members) > 1:
+            clusters.append(
+                {
+                    "cluster_id": f"splink:{root_id}",
+                    "canonical_candidate": members[0]["raw_name"],
+                    "entity_type": members[0]["entity_type"],
+                    "member_count": len(members),
+                    "member_ids": [m["record_id"] for m in members],
+                    "raw_variants": [m["raw_name"] for m in members],
+                    "source_tables": sorted({m["source_table"] for m in members}),
+                }
+            )
+
+    core: dict[str, Any] = {
+        "schema": SPLINK_LINKAGE_SCHEMA,
+        "engine": "SPLINK_FELLEGI_SUNTER_STDLIB",
+        "origin": "United Kingdom (Ministry of Justice)",
+        "spdx_license": "MIT",
+        "status": "CANDIDATE_CLUSTERS_ADVISORY",
+        "threshold_probability": str(thr),
+        "record_count": len(norm_rows),
+        "duplicate_cluster_count": len(clusters),
+        "candidate_pair_count": len(candidate_pairs),
+        "clusters": clusters,
+        "candidate_pairs": candidate_pairs,
+        "AUTO_MERGE_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "linkage_sha256": _canonical_sha256(core)}
+
+
+def evaluate_numscript_split(
+    *,
+    gross_cents: int,
+    fuel_surcharge_bps: int = 450,
+    standby_bps: int = 1500,
+    retainage_bps: int = 1000,
+    operator_share_bps: int = 6000,
+    subcontractor_share_bps: int = 4000,
+    source_account: str = "world:customer_settlement",
+) -> dict[str, Any]:
+    """Engine 3 — Formance Ledger / Numscript exact-cent split auditor (MIT, France).
+
+    Computes standby, fuel surcharge, retainage, and operator/subcontractor splits
+    strictly in integer cents with explicit residual allocation (zero rounding drift).
+    """
+    violations: list[str] = []
+    for label, val in (
+        ("gross_cents", gross_cents),
+        ("fuel_surcharge_bps", fuel_surcharge_bps),
+        ("standby_bps", standby_bps),
+        ("retainage_bps", retainage_bps),
+        ("operator_share_bps", operator_share_bps),
+        ("subcontractor_share_bps", subcontractor_share_bps),
+    ):
+        if not _is_strict_int(val):
+            violations.append(f"{label}_must_be_strict_int")
+    if not violations:
+        if gross_cents < 0:
+            violations.append("gross_cents_negative")
+        for label, bps in (
+            ("fuel_surcharge_bps", fuel_surcharge_bps),
+            ("standby_bps", standby_bps),
+            ("retainage_bps", retainage_bps),
+            ("operator_share_bps", operator_share_bps),
+            ("subcontractor_share_bps", subcontractor_share_bps),
+        ):
+            if not (0 <= bps <= 10_000):
+                violations.append(f"{label}_out_of_range_0_10000")
+        if operator_share_bps + subcontractor_share_bps != 10_000:
+            violations.append("share_bps_must_sum_to_10000")
+
+    if violations:
+        core_bad: dict[str, Any] = {
+            "schema": NUMSCRIPT_SPLIT_SCHEMA,
+            "engine": "FORMANCE_NUMSCRIPT_STDLIB",
+            "origin": "France",
+            "spdx_license": "MIT",
+            "status": "INVALID_NUMSCRIPT_RULE_HOLD",
+            "valid": False,
+            "violations": violations,
+            "postings": [],
+            "drift_cents": 0,
+            "AUTO_APPLY_ALLOWED": False,
+            "financial_authority": "NONE",
+        }
+        return {**core_bad, "split_sha256": _canonical_sha256(core_bad)}
+
+    fuel_cents = (gross_cents * fuel_surcharge_bps) // 10_000
+    standby_cents = (gross_cents * standby_bps) // 10_000
+    total_pool_cents = gross_cents + fuel_cents + standby_cents
+    retainage_cents = (total_pool_cents * retainage_bps) // 10_000
+    distributable_cents = total_pool_cents - retainage_cents
+    operator_cents = (distributable_cents * operator_share_bps) // 10_000
+    # Deterministic residual bucket eliminates rounding drift completely.
+    subcontractor_cents = distributable_cents - operator_cents
+
+    postings = [
+        {
+            "line": 1,
+            "source": source_account,
+            "destination": "escrow:retainage_holdback",
+            "amount_cents": retainage_cents,
+            "amount_usd": cents_to_usd(retainage_cents),
+            "basis_points": retainage_bps,
+        },
+        {
+            "line": 2,
+            "source": source_account,
+            "destination": "payable:operator_share",
+            "amount_cents": operator_cents,
+            "amount_usd": cents_to_usd(operator_cents),
+            "basis_points": operator_share_bps,
+        },
+        {
+            "line": 3,
+            "source": source_account,
+            "destination": "payable:subcontractor_residual",
+            "amount_cents": subcontractor_cents,
+            "amount_usd": cents_to_usd(subcontractor_cents),
+            "basis_points": subcontractor_share_bps,
+            "absorbs_residual_cent": True,
+        },
+    ]
+    allocated_total_cents = sum(p["amount_cents"] for p in postings)
+    drift_cents = total_pool_cents - allocated_total_cents
+
+    numscript_dsl = "\n".join(
+        [
+            f"// Formance Numscript v1 (SYNTHETIC_DEMO, exact integer cents)",
+            f"vars {{ monetary $pool = [USD/2 {total_pool_cents}] }}",
+            f"send $pool (",
+            f"  source = @{source_account}",
+            f"  destination = {{",
+            f"    {retainage_bps / 100:.2f}% to @escrow:retainage_holdback",
+            f"    remaining {{",
+            f"      {operator_share_bps / 100:.2f}% to @payable:operator_share",
+            f"      remaining to @payable:subcontractor_residual",
+            f"    }}",
+            f"  }}",
+            f")",
+        ]
+    )
+
+    core: dict[str, Any] = {
+        "schema": NUMSCRIPT_SPLIT_SCHEMA,
+        "engine": "FORMANCE_NUMSCRIPT_STDLIB",
+        "origin": "France",
+        "spdx_license": "MIT",
+        "status": "NUMSCRIPT_EXACT_SPLIT_ADVISORY" if drift_cents == 0 else "INVALID_NUMSCRIPT_RULE_HOLD",
+        "valid": drift_cents == 0,
+        "gross_cents": gross_cents,
+        "fuel_surcharge_cents": fuel_cents,
+        "standby_cents": standby_cents,
+        "total_pool_cents": total_pool_cents,
+        "total_pool_usd": cents_to_usd(total_pool_cents),
+        "retainage_cents": retainage_cents,
+        "operator_cents": operator_cents,
+        "subcontractor_cents": subcontractor_cents,
+        "allocated_total_cents": allocated_total_cents,
+        "drift_cents": drift_cents,
+        "drift_usd": cents_to_usd(drift_cents),
+        "numscript_dsl": numscript_dsl,
+        "postings": postings,
+        "violations": [],
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "split_sha256": _canonical_sha256(core)}
+
+
+def _tokenize_safe_formula(expr: str) -> list[tuple[str, str]]:
+    tokens: list[tuple[str, str]] = []
+    pos = 0
+    while pos < len(expr):
+        if expr[pos].isspace():
+            pos += 1
+            continue
+        m = _SAFE_FORMULA_TOKEN_RE.match(expr, pos)
+        if not m:
+            raise ValueError(f"UNSUPPORTED_FORMULA_TOKEN at {pos}: {expr[pos:pos+12]!r}")
+        pos = m.end()
+        kind = m.lastgroup or ""
+        tokens.append((kind, m.group(kind)))
+    return tokens
+
+
+def _expand_cell_range(range_expr: str) -> list[str]:
+    m = _CELL_RANGE_RE.fullmatch(range_expr.upper())
+    if not m:
+        raise ValueError(f"INVALID_CELL_RANGE:{range_expr}")
+    c1, r1_s, c2, r2_s = m.groups()
+    ci1, ci2 = _col_letters_to_idx(c1), _col_letters_to_idx(c2)
+    r1, r2 = int(r1_s), int(r2_s)
+    lo_c, hi_c = min(ci1, ci2), max(ci1, ci2)
+    lo_r, hi_r = min(r1, r2), max(r1, r2)
+    if (hi_c - lo_c + 1) * (hi_r - lo_r + 1) > 256:
+        raise ValueError(f"CELL_RANGE_TOO_LARGE:{range_expr}")
+    out: list[str] = []
+    for r in range(lo_r, hi_r + 1):
+        for c in range(lo_c, hi_c + 1):
+            out.append(f"{_idx_to_col_letters(c)}{r}")
+    return out
+
+
+def verify_ironcalc_formula_replay(
+    cells: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Engine 4 — IronCalc forensic .xlsx formula replay (MIT/Apache-2.0, Europe).
+
+    Pure-stdlib Decimal recursive-descent evaluator (zero ``eval()``, zero floats,
+    zero ``openpyxl`` dependency). Flags cells whose cached display value diverges
+    from deterministic formula evaluation as ``FORMULA_OVERRIDE_DETECTED``.
+    """
+    norm_cells: dict[str, dict[str, Any]] = {}
+    for ref, spec in sorted(cells.items()):
+        if not isinstance(spec, Mapping):
+            continue
+        norm_cells[str(ref).strip().upper()] = dict(spec)
+
+    cache: dict[str, Decimal] = {}
+    visiting: set[str] = set()
+
+    def _to_dec(raw: Any) -> Decimal:
+        if isinstance(raw, bool):
+            raise ValueError("BOOL_CELL_VALUE_REJECTED")
+        if isinstance(raw, float):
+            raise ValueError("FLOAT_CELL_VALUE_REJECTED")
+        if isinstance(raw, int):
+            return Decimal(raw)
+        if isinstance(raw, Decimal):
+            if not raw.is_finite():
+                raise ValueError("NON_FINITE_CELL_VALUE")
+            return raw
+        if isinstance(raw, str):
+            d = Decimal(raw.strip().replace("$", "").replace(",", ""))
+            if not d.is_finite():
+                raise ValueError("NON_FINITE_CELL_VALUE")
+            return d
+        raise ValueError(f"UNSUPPORTED_CELL_VALUE:{type(raw).__name__}")
+
+    def _eval_cell(ref: str) -> Decimal:
+        if ref in cache:
+            return cache[ref]
+        if ref in visiting:
+            raise ValueError(f"CIRCULAR_FORMULA_HOLD:{ref}")
+        entry = norm_cells.get(ref)
+        if entry is None:
+            return Decimal("0")
+        formula = entry.get("formula")
+        if not isinstance(formula, str) or not formula.strip().startswith("="):
+            val = _to_dec(entry.get("cached_value", "0"))
+            cache[ref] = val
+            return val
+        visiting.add(ref)
+        try:
+            tokens = _tokenize_safe_formula(formula.strip()[1:])
+            idx = 0
+
+            def _peek() -> tuple[str, str] | None:
+                return tokens[idx] if idx < len(tokens) else None
+
+            def _take() -> tuple[str, str]:
+                nonlocal idx
+                tok = tokens[idx]
+                idx += 1
+                return tok
+
+            def _parse_expr() -> Decimal:
+                val = _parse_term()
+                while True:
+                    pk = _peek()
+                    if pk is not None and pk[0] == "OP" and pk[1] in ("+", "-"):
+                        op = _take()[1]
+                        rhs = _parse_term()
+                        val = val + rhs if op == "+" else val - rhs
+                    else:
+                        break
+                return val
+
+            def _parse_term() -> Decimal:
+                val = _parse_factor()
+                while True:
+                    pk = _peek()
+                    if pk is not None and pk[0] == "OP" and pk[1] in ("*", "/"):
+                        op = _take()[1]
+                        rhs = _parse_factor()
+                        if op == "/":
+                            if rhs == Decimal("0"):
+                                raise ValueError("DIVISION_BY_ZERO_HOLD")
+                            val = val / rhs
+                        else:
+                            val = val * rhs
+                    else:
+                        break
+                return val
+
+            def _parse_arg_list() -> list[Decimal]:
+                vals: list[Decimal] = []
+                pk = _peek()
+                if pk is not None and pk[0] == "OP" and pk[1] == ")":
+                    return vals
+                while True:
+                    pk2 = _peek()
+                    if pk2 is not None and pk2[0] == "RANGE":
+                        rng_tok = _take()[1]
+                        for cref in _expand_cell_range(rng_tok):
+                            vals.append(_eval_cell(cref))
+                    else:
+                        vals.append(_parse_expr())
+                    nxt = _peek()
+                    if nxt is not None and nxt[0] == "OP" and nxt[1] == ",":
+                        _take()
+                        continue
+                    break
+                return vals
+
+            def _parse_factor() -> Decimal:
+                pk = _peek()
+                if pk is None:
+                    raise ValueError("UNEXPECTED_END_OF_FORMULA")
+                kind, tok_val = _take()
+                if kind == "OP" and tok_val == "+":
+                    return _parse_factor()
+                if kind == "OP" and tok_val == "-":
+                    return -_parse_factor()
+                if kind == "NUM":
+                    return Decimal(tok_val)
+                if kind == "CELL":
+                    return _eval_cell(tok_val.upper())
+                if kind == "OP" and tok_val == "(":
+                    inner = _parse_expr()
+                    closing = _peek()
+                    if closing is None or closing != ("OP", ")"):
+                        raise ValueError("MISSING_CLOSING_PAREN")
+                    _take()
+                    return inner
+                if kind == "FUNC":
+                    fn = tok_val.upper()
+                    lp = _peek()
+                    if lp is None or lp != ("OP", "("):
+                        raise ValueError(f"EXPECTED_OPEN_PAREN_FOR_{fn}")
+                    _take()
+                    args = _parse_arg_list()
+                    rp = _peek()
+                    if rp is None or rp != ("OP", ")"):
+                        raise ValueError(f"MISSING_CLOSE_PAREN_FOR_{fn}")
+                    _take()
+                    if fn == "SUM":
+                        return sum(args, Decimal("0"))
+                    if fn == "AVERAGE":
+                        if not args:
+                            raise ValueError("EMPTY_AVERAGE_ARGS")
+                        return sum(args, Decimal("0")) / Decimal(len(args))
+                    if fn == "MIN":
+                        if not args:
+                            raise ValueError("EMPTY_MIN_ARGS")
+                        return min(args)
+                    if fn == "MAX":
+                        if not args:
+                            raise ValueError("EMPTY_MAX_ARGS")
+                        return max(args)
+                    if fn == "ROUND":
+                        if len(args) != 2:
+                            raise ValueError("ROUND_REQUIRES_2_ARGS")
+                        places = int(args[1])
+                        quant = Decimal(10) ** (-places)
+                        return args[0].quantize(quant)
+                    raise ValueError(f"UNSUPPORTED_FORMULA_FUNCTION:{fn}")
+                raise ValueError(f"UNEXPECTED_TOKEN:{kind}:{tok_val}")
+
+            res = _parse_expr()
+            if idx != len(tokens):
+                raise ValueError(f"TRAILING_TOKENS_AT:{idx}")
+            cache[ref] = res
+            return res
+        finally:
+            visiting.discard(ref)
+
+    cell_reports: list[dict[str, Any]] = []
+    override_count = 0
+    error_count = 0
+    formula_cell_count = 0
+
+    for ref, entry in sorted(norm_cells.items()):
+        formula = entry.get("formula")
+        has_formula = isinstance(formula, str) and formula.strip().startswith("=")
+        if not has_formula:
+            continue
+        formula_cell_count += 1
+        cached_raw = entry.get("cached_value")
+        try:
+            cached_dec = _to_dec(cached_raw).quantize(Decimal("0.01"))
+        except (InvalidOperation, ValueError) as exc:
+            error_count += 1
+            cell_reports.append(
+                {
+                    "cell": ref,
+                    "formula": formula,
+                    "cached_value": str(cached_raw),
+                    "evaluated_value": None,
+                    "delta_usd": None,
+                    "status": f"INVALID_CACHED_VALUE_HOLD:{str(exc)[:64]}",
+                    "override_detected": False,
+                }
+            )
+            continue
+        try:
+            eval_dec = _eval_cell(ref).quantize(Decimal("0.01"))
+        except (InvalidOperation, ValueError) as exc:
+            error_count += 1
+            err_code = str(exc).split(":", 1)[0]
+            st_label = err_code if err_code.endswith("_HOLD") else "UNSUPPORTED_FORMULA_HOLD"
+            cell_reports.append(
+                {
+                    "cell": ref,
+                    "formula": formula,
+                    "cached_value": str(cached_dec),
+                    "evaluated_value": None,
+                    "delta_usd": None,
+                    "status": st_label,
+                    "detail": str(exc)[:100],
+                    "override_detected": False,
+                }
+            )
+            continue
+
+        delta = (cached_dec - eval_dec).quantize(Decimal("0.01"))
+        is_override = delta != Decimal("0.00")
+        if is_override:
+            override_count += 1
+        cell_reports.append(
+            {
+                "cell": ref,
+                "formula": formula,
+                "cached_value": str(cached_dec),
+                "evaluated_value": str(eval_dec),
+                "delta_usd": str(delta),
+                "status": "FORMULA_OVERRIDE_DETECTED" if is_override else "FORMULA_MATCH_ADVISORY",
+                "override_detected": is_override,
+            }
+        )
+
+    if override_count > 0:
+        overall_status = "FORMULA_OVERRIDE_HOLD"
+    elif error_count > 0:
+        overall_status = "FORMULA_REPLAY_ERROR_HOLD"
+    else:
+        overall_status = "FORMULA_REPLAY_VERIFIED_ADVISORY"
+
+    core: dict[str, Any] = {
+        "schema": IRONCALC_REPLAY_SCHEMA,
+        "engine": "IRONCALC_FORMULA_REPLAY_STDLIB",
+        "origin": "Europe",
+        "spdx_license": "MIT/Apache-2.0",
+        "status": overall_status,
+        "formula_cell_count": formula_cell_count,
+        "override_count": override_count,
+        "error_count": error_count,
+        "cells": cell_reports,
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "replay_sha256": _canonical_sha256(core)}
+
+
+def _infer_dlt_column_type(values: Sequence[str]) -> str:
+    seen_types: set[str] = set()
+    for raw in values:
+        txt = str(raw if raw is not None else "").strip()
+        if not txt:
+            continue
+        if _ISO_DATE_RE.fullmatch(txt):
+            seen_types.add("ISO_DATE")
+        elif _INT_STR_RE.fullmatch(txt):
+            seen_types.add("INT")
+        elif _DEC_STR_RE.fullmatch(txt):
+            seen_types.add("DECIMAL_USD")
+        else:
+            seen_types.add("TEXT")
+    if not seen_types:
+        return "EMPTY"
+    if len(seen_types) == 1:
+        return next(iter(seen_types))
+    if seen_types == {"INT", "DECIMAL_USD"}:
+        return "DECIMAL_USD"
+    return "MIXED_DRIFT"
+
+
+def dlt_normalize_messy_intake(
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    target_table: str = "field_tickets",
+) -> dict[str, Any]:
+    """Engine 5 — dlt schema-drift auto-intake normalizer (Apache-2.0, Germany).
+
+    Maps chaotic client CSV/Excel column aliases into canonical ``DISPATER`` tables
+    while strictly quarantining unmapped columns (``unknown_equals_pass=False``).
+    """
+    if target_table not in _DLT_CANONICAL_SCHEMAS:
+        raise ValueError(
+            f"Unknown dlt target_table '{target_table}'; allowed: {', '.join(sorted(_DLT_CANONICAL_SCHEMAS))}"
+        )
+    alias_spec = _DLT_CANONICAL_SCHEMAS[target_table]
+    alias_to_canon: dict[str, str] = {}
+    for canon_col, aliases in alias_spec.items():
+        for alias in aliases:
+            alias_to_canon[_normalize_col_key(alias)] = canon_col
+
+    all_raw_cols: list[str] = []
+    seen_raw: set[str] = set()
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        for k in row.keys():
+            ks = str(k)
+            if ks not in seen_raw:
+                seen_raw.add(ks)
+                all_raw_cols.append(ks)
+    all_raw_cols.sort()
+
+    mapped_columns: dict[str, str] = {}
+    quarantined_columns: list[str] = []
+    inferred_schema: dict[str, str] = {}
+    drift_flags: list[str] = []
+
+    for raw_col in all_raw_cols:
+        col_vals = [str(r.get(raw_col, "")) for r in rows if isinstance(r, Mapping)]
+        col_type = _infer_dlt_column_type(col_vals)
+        inferred_schema[raw_col] = col_type
+        if col_type == "MIXED_DRIFT":
+            drift_flags.append(f"type_drift:{raw_col}")
+        canon = alias_to_canon.get(_normalize_col_key(raw_col))
+        if canon is None:
+            quarantined_columns.append(raw_col)
+            drift_flags.append(f"unmapped_column:{raw_col}")
+        else:
+            if canon in mapped_columns.values():
+                quarantined_columns.append(raw_col)
+                drift_flags.append(f"duplicate_alias_collision:{raw_col}->{canon}")
+            else:
+                mapped_columns[raw_col] = canon
+
+    normalized_rows: list[dict[str, Any]] = []
+    for idx, row in enumerate(rows[:50]):
+        if not isinstance(row, Mapping):
+            continue
+        canon_row: dict[str, str] = {}
+        quarantine_row: dict[str, str] = {}
+        for raw_col in all_raw_cols:
+            safe_val = _safe_formula_preview(row.get(raw_col, ""))
+            if raw_col in mapped_columns:
+                canon_row[mapped_columns[raw_col]] = safe_val
+            else:
+                quarantine_row[raw_col] = safe_val
+        normalized_rows.append(
+            {
+                "row_index": idx,
+                "canonical": canon_row,
+                "quarantined": quarantine_row,
+            }
+        )
+
+    missing_canonical = sorted(set(alias_spec.keys()) - set(mapped_columns.values()))
+    has_drift = bool(quarantined_columns) or any(f.startswith("type_drift:") for f in drift_flags)
+    status = "SCHEMA_DRIFT_QUARANTINE_HOLD" if has_drift else "CANONICAL_SCHEMA_ALIGNED_ADVISORY"
+
+    core: dict[str, Any] = {
+        "schema": DLT_NORMALIZE_SCHEMA,
+        "engine": "DLT_SCHEMA_DRIFT_NORMALIZER_STDLIB",
+        "origin": "Germany",
+        "spdx_license": "Apache-2.0",
+        "target_table": target_table,
+        "status": status,
+        "unknown_equals_pass": False,
+        "row_count": len(rows),
+        "mapped_column_count": len(mapped_columns),
+        "quarantined_column_count": len(quarantined_columns),
+        "mapped_columns": mapped_columns,
+        "quarantined_columns": quarantined_columns,
+        "missing_canonical_columns": missing_canonical,
+        "inferred_schema": inferred_schema,
+        "drift_flags": drift_flags,
+        "normalized_rows_preview": normalized_rows,
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "intake_sha256": _canonical_sha256(core)}
+
+
+def build_iron_vault_rescue_bundle(
+    *,
+    dataset: str = "mesa_october",
+    as_of_date: str = "2026-10-15",
+) -> dict[str, Any]:
+    """Operation Iron Vault (V44): unified 5-engine global forensic rescue bundle."""
+    from datetime import date as _date
+
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "mesa_october").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    as_of_clean = str(as_of_date or "2026-10-15").strip()
+    try:
+        as_of_iso = _date.fromisoformat(as_of_clean).isoformat()
+    except ValueError as exc:
+        raise ValueError(f"Invalid as_of_date '{as_of_clean}': expected YYYY-MM-DD") from exc
+
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date=as_of_iso)
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+
+    # Engine 1: TigerBeetle double-entry integer-cents journal
+    tb_journal = build_tigerbeetle_double_entry_journal(dataset=ds, tie_out=tie_out)
+
+    # Engine 2: Splink probabilistic record linkage over representative dirty vendor/truck records
+    dirty_entities = [
+        {"record_id": "V-001", "name": "Permian Water Haulers LLC", "entity_type": "vendor", "tax_or_dot_id": "TX-88412", "source_table": "invoices"},
+        {"record_id": "V-002", "name": "Permian Water Hualers L.L.C.", "entity_type": "vendor", "tax_or_dot_id": "TX-88412", "source_table": "field_tickets"},
+        {"record_id": "V-003", "name": "Red Mesa Vacuum Services", "entity_type": "vendor", "tax_or_dot_id": "TX-55190", "source_table": "invoices"},
+        {"record_id": "T-101", "name": "Unit EQ-PUMP-25", "entity_type": "equipment", "tax_or_dot_id": "SPM-QWS25-001", "source_table": "dispatch"},
+        {"record_id": "T-102", "name": "Unit EQ PUMP 25", "entity_type": "equipment", "tax_or_dot_id": "SPM-QWS25-001", "source_table": "maintenance"},
+    ]
+    splink_res = splink_cluster_dirty_entities(dirty_entities, threshold="0.8000")
+
+    # Engine 3: Formance / Numscript exact integer-cents split & retainage audit
+    verified_c = usd_to_cents(str(tie_out.get("verified_ticket_total_usd", "0.00")))
+    numscript_res = evaluate_numscript_split(
+        gross_cents=verified_c,
+        fuel_surcharge_bps=450,
+        standby_bps=1500,
+        retainage_bps=1000,
+        operator_share_bps=6000,
+        subcontractor_share_bps=4000,
+        source_account=f"settlement:{ds}",
+    )
+
+    # Engine 4: IronCalc forensic .xlsx formula replay (demonstrating cached-override detection)
+    standby_usd = str(tie_out.get("labor_standby_total_usd", "0.00"))
+    equip_usd = str(tie_out.get("equipment_mobilization_total_usd", "0.00"))
+    unbilled_usd = str(tie_out.get("unbilled_work_exposure_usd", "0.00"))
+    true_sum_usd = cents_to_usd(usd_to_cents(standby_usd) + usd_to_cents(equip_usd))
+    override_sum_usd = cents_to_usd(usd_to_cents(standby_usd) + usd_to_cents(equip_usd) + 25000)
+    ironcalc_res = verify_ironcalc_formula_replay(
+        {
+            "B2": {"cached_value": standby_usd},
+            "B3": {"cached_value": equip_usd},
+            "B4": {"cached_value": unbilled_usd},
+            "B5": {"formula": "=SUM(B2:B3)", "cached_value": true_sum_usd},
+            "B6": {"formula": "=SUM(B2:B3)", "cached_value": override_sum_usd},
+            "B7": {"formula": "=B5+B4", "cached_value": cents_to_usd(usd_to_cents(true_sum_usd) + usd_to_cents(unbilled_usd))},
+        }
+    )
+
+    # Engine 5: dlt schema-drift auto-intake normalizer (unmapped columns quarantined)
+    messy_rows = [
+        {
+            "Ticket #": "FT-901",
+            "Fecha": as_of_iso,
+            "Truck #": "EQ-PUMP-25",
+            "Vendor": "Permian Water Hualers L.L.C.",
+            "Hrs": "12",
+            "Amt ($)": str(tie_out.get("verified_ticket_total_usd", "0.00")),
+            "mystery_billing_note": "override requested",
+        },
+        {
+            "Ticket #": "FT-902",
+            "Fecha": as_of_iso,
+            "Truck #": "EQ-PUMP-26",
+            "Vendor": "Red Mesa Vacuum Services",
+            "Hrs": "8",
+            "Amt ($)": standby_usd,
+            "mystery_billing_note": "=CMD|' /C calc'!A0",
+        },
+    ]
+    dlt_res = dlt_normalize_messy_intake(messy_rows, target_table="field_tickets")
+
+    core: dict[str, Any] = {
+        "schema": IRON_VAULT_RESCUE_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "synthetic_only": True,
+        "dataset": ds,
+        "company_name": str(iron_bundle.get("company_name") or ds),
+        "as_of_date": as_of_iso,
+        "tigerbeetle_journal": tb_journal,
+        "splink_entity_linkage": splink_res,
+        "numscript_split_audit": numscript_res,
+        "ironcalc_formula_replay": ironcalc_res,
+        "dlt_schema_drift_intake": dlt_res,
+        "adapter_hooks": build_iron_vault_adapter_hooks(),
+        "gpl_agpl_rejected": True,
+        "millenniumdb_gpl2_rejected": True,
+        "ADVISORY_ONLY": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "RECOVERY_USD": "0.00",
+        "governance_locks": _v44_locks(),
+    }
+    return {**core, "payload_sha256": _canonical_sha256(core)}

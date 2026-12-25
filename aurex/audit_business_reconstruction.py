@@ -4360,3 +4360,972 @@ def build_monday_morning_action_packet(
     core["typst_document"] = render_monday_packet_typst(core)
     core["packet_sha256"] = _canonical_sha256(core)
     return core
+
+
+# ---------------------------------------------------------------------------
+# Operation Aegean-Tokyo Bridge (V36): Pure-Stdlib Legacy Excel Formula
+# Forensics + DuckDB/Decimal Optimization Blueprint + Samsara DOT/PM Fusion.
+# ZERO openpyxl dependency, ZERO floats, ZERO eval(), strict zip/XML guards.
+# ---------------------------------------------------------------------------
+
+XLSX_FORENSICS_SCHEMA = "valexii.audit.xlsx_formula_forensics.v1"
+SAMSARA_EXCEL_FORENSICS_SCHEMA = "valexii.audit.samsara_excel_forensics.v1"
+
+_XLSX_MAX_ENTRIES = 256
+_XLSX_MAX_ENTRY_BYTES = 4 * 1024 * 1024
+_XLSX_MAX_TOTAL_BYTES = 16 * 1024 * 1024
+_XLSX_MAX_RATIO = 100
+_UNIX_SYMLINK_MODE_V36 = 0o120000
+_UNIX_FILETYPE_MASK_V36 = 0o170000
+
+_EXCEL_ERROR_TOKENS: tuple[str, ...] = ("#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#N/A", "#NUM!")
+_CELL_REF_RE = re.compile(r"^([A-Za-z]+)(\d+)$")
+_FORMULA_REF_TOKEN_RE = re.compile(r"\$?([A-Za-z]{1,3})\$?(\d+)")
+_XML_DANGEROUS_DECL_RE = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_SIMPLE_DECIMAL_STR_RE = re.compile(r"^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$")
+
+_PM_INTERVALS_BY_ASSET_CLASS: dict[str, tuple[Decimal, Decimal]] = {
+    "HEAVY_HAUL_TRACTOR": (Decimal("15000.0"), Decimal("500.00")),
+    "HEAVY_HAUL_TRAILER": (Decimal("25000.0"), Decimal("750.00")),
+    "TELEHANDLER": (Decimal("5000.0"), Decimal("500.00")),
+    "FRAC_PUMP": (Decimal("5000.0"), Decimal("250.00")),
+    "PRESSURE_IRON": (Decimal("5000.0"), Decimal("200.00")),
+}
+_DEFAULT_PM_INTERVAL: tuple[Decimal, Decimal] = (Decimal("15000.0"), Decimal("500.00"))
+
+
+def _local_xml_tag(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+
+def _col_to_index(col: str) -> int:
+    idx = 0
+    for ch in col.upper():
+        idx = idx * 26 + (ord(ch) - ord("A") + 1)
+    return idx
+
+
+def _index_to_col(idx: int) -> str:
+    out: list[str] = []
+    n = idx
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        out.append(chr(ord("A") + rem))
+    return "".join(reversed(out))
+
+
+def _expand_cell_range(start_ref: str, end_ref: str, *, max_cells: int = 1000) -> list[str] | None:
+    m1 = _CELL_REF_RE.fullmatch(start_ref.replace("$", "").strip())
+    m2 = _CELL_REF_RE.fullmatch(end_ref.replace("$", "").strip())
+    if not m1 or not m2:
+        return None
+    c1, r1 = _col_to_index(m1.group(1)), int(m1.group(2))
+    c2, r2 = _col_to_index(m2.group(1)), int(m2.group(2))
+    if c1 > c2:
+        c1, c2 = c2, c1
+    if r1 > r2:
+        r1, r2 = r2, r1
+    if (c2 - c1 + 1) * (r2 - r1 + 1) > max_cells:
+        return None
+    refs: list[str] = []
+    for c in range(c1, c2 + 1):
+        col_s = _index_to_col(c)
+        for r in range(r1, r2 + 1):
+            refs.append(f"{col_s}{r}")
+    return refs
+
+
+def _safe_parse_decimal_cell(raw: str | None) -> Decimal | None:
+    if raw is None:
+        return None
+    txt = raw.strip()
+    if not txt or not _SIMPLE_DECIMAL_STR_RE.fullmatch(txt):
+        return None
+    try:
+        d = Decimal(txt)
+    except InvalidOperation:
+        return None
+    return d if d.is_finite() else None
+
+
+def _normalize_formula_pattern(formula_text: str) -> str:
+    cleaned = formula_text.strip()
+    if cleaned.startswith("="):
+        cleaned = cleaned[1:].strip()
+    return _FORMULA_REF_TOKEN_RE.sub(lambda m: f"{m.group(1).upper()}{{R}}", cleaned).upper()
+
+
+def _safe_eval_decimal_formula(formula_text: str, cell_values: Mapping[str, Decimal]) -> Decimal | None:
+    """Pure-stdlib recursive-descent exact Decimal evaluator (NO eval(), same-sheet only)."""
+    expr = formula_text.strip()
+    if expr.startswith("="):
+        expr = expr[1:].strip()
+    if not expr or "!" in expr or "[" in expr:
+        return None
+    if any(err in expr.upper() for err in _EXCEL_ERROR_TOKENS):
+        return None
+
+    # Expand SUM(...) calls safely into parenthesized additions
+    def _replace_sum(match: re.Match[str]) -> str:
+        inner = match.group(1).strip()
+        if not inner:
+            raise ValueError("EMPTY_SUM")
+        total = Decimal("0")
+        for part in inner.split(","):
+            tok = part.strip().replace("$", "").upper()
+            if ":" in tok:
+                bounds = tok.split(":")
+                if len(bounds) != 2:
+                    raise ValueError("BAD_RANGE")
+                refs = _expand_cell_range(bounds[0], bounds[1])
+                if refs is None:
+                    raise ValueError("RANGE_TOO_LARGE")
+                for ref in refs:
+                    if ref in cell_values:
+                        total += cell_values[ref]
+            elif _CELL_REF_RE.fullmatch(tok):
+                if tok in cell_values:
+                    total += cell_values[tok]
+            else:
+                lit = _safe_parse_decimal_cell(tok)
+                if lit is None:
+                    raise ValueError("UNSUPPORTED_SUM_ARG")
+                total += lit
+        return f"({total})"
+
+    try:
+        expr = re.sub(r"\bSUM\s*\(([^()]*)\)", _replace_sum, expr, flags=re.IGNORECASE)
+    except ValueError:
+        return None
+
+    # Tokenize numbers, cell refs, operators, parens
+    token_re = re.compile(r"\s*(\d+(?:\.\d+)?|\$?[A-Za-z]{1,3}\$?\d+|[+\-*/()])\s*")
+    pos = 0
+    tokens: list[str] = []
+    while pos < len(expr):
+        m = token_re.match(expr, pos)
+        if not m:
+            return None
+        tokens.append(m.group(1))
+        pos = m.end()
+    if not tokens:
+        return None
+
+    cursor = [0]
+
+    def _peek() -> str | None:
+        return tokens[cursor[0]] if cursor[0] < len(tokens) else None
+
+    def _consume() -> str:
+        tok = tokens[cursor[0]]
+        cursor[0] += 1
+        return tok
+
+    def _parse_expr() -> Decimal:
+        val = _parse_term()
+        while _peek() in ("+", "-"):
+            op = _consume()
+            rhs = _parse_term()
+            val = val + rhs if op == "+" else val - rhs
+        return val
+
+    def _parse_term() -> Decimal:
+        val = _parse_factor()
+        while _peek() in ("*", "/"):
+            op = _consume()
+            rhs = _parse_factor()
+            if op == "*":
+                val = val * rhs
+            else:
+                if rhs == Decimal("0"):
+                    raise ZeroDivisionError("DIV_ZERO")
+                val = val / rhs
+        return val
+
+    def _parse_factor() -> Decimal:
+        tok = _peek()
+        if tok is None:
+            raise ValueError("UNEXPECTED_EOF")
+        if tok == "+":
+            _consume()
+            return _parse_factor()
+        if tok == "-":
+            _consume()
+            return -_parse_factor()
+        if tok == "(":
+            _consume()
+            val = _parse_expr()
+            if _consume() != ")":
+                raise ValueError("MISSING_RPAREN")
+            return val
+        _consume()
+        lit = _safe_parse_decimal_cell(tok)
+        if lit is not None:
+            return lit
+        clean_ref = tok.replace("$", "").upper()
+        if clean_ref in cell_values:
+            return cell_values[clean_ref]
+        raise ValueError(f"UNKNOWN_TOKEN:{tok}")
+
+    try:
+        result = _parse_expr()
+        if cursor[0] != len(tokens):
+            return None
+        if not result.is_finite():
+            return None
+        return result
+    except (ValueError, IndexError, InvalidOperation, ZeroDivisionError):
+        return None
+
+
+def _safe_read_zip_xml(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> Any:
+    import xml.etree.ElementTree as ET
+
+    if info.file_size > _XLSX_MAX_ENTRY_BYTES:
+        raise ValueError(f"XLSX_ENTRY_TOO_LARGE:{info.filename}")
+    comp_size = max(int(info.compress_size), 1)
+    if int(info.file_size) > comp_size * _XLSX_MAX_RATIO:
+        raise ValueError(f"XLSX_ZIP_BOMB_RATIO_EXCEEDED:{info.filename}")
+    raw = zf.read(info)
+    if len(raw) > _XLSX_MAX_ENTRY_BYTES:
+        raise ValueError(f"XLSX_ENTRY_DECOMPRESSED_OVERFLOW:{info.filename}")
+    if _XML_DANGEROUS_DECL_RE.search(raw):
+        raise ValueError(f"XLSX_XML_ENTITY_DECLARATION_FORBIDDEN:{info.filename}")
+    return ET.fromstring(raw)
+
+
+def _format_decimal_clean(val: Decimal) -> str:
+    q = val.quantize(Decimal("0.0001"))
+    txt = format(q, "f")
+    if "." in txt:
+        txt = txt.rstrip("0").rstrip(".")
+        if "." not in txt:
+            txt = f"{txt}.00"
+        elif len(txt.split(".")[1]) == 1:
+            txt = f"{txt}0"
+    else:
+        txt = f"{txt}.00"
+    return txt
+
+
+def _build_optimization_blueprint(findings: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Map brittle Excel formula findings to auditable DuckDB SQL / Decimal replacement rules."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for f in findings:
+        key = str(f.get("defect_type") or "UNKNOWN")
+        grouped.setdefault(key, []).append(dict(f))
+
+    blueprint: list[dict[str, Any]] = []
+    rule_idx = 1
+
+    if "FORMULA_ERROR" in grouped:
+        items = grouped["FORMULA_ERROR"]
+        blueprint.append(
+            {
+                "rule_id": f"OPT-{rule_idx:03d}",
+                "defect_type": "FORMULA_ERROR",
+                "affected_count": len(items),
+                "affected_cells": [f"{i['sheet']}!{i['cell_ref']}" for i in items],
+                "source_pattern": "Broken cell references / error tokens (#REF!, #DIV/0!, #VALUE!, #NAME?, #N/A, #NUM!)",
+                "duckdb_sql_replacement": (
+                    "SELECT record_id, CASE WHEN denominator = 0 THEN NULL "
+                    "ELSE ROUND(CAST(numerator AS DECIMAL(18,2)) / CAST(denominator AS DECIMAL(18,2)), 2) END AS computed_value "
+                    "FROM staging_ledger WHERE numerator IS NOT NULL;"
+                ),
+                "decimal_python_rule": "Explicit Decimal division guard; treat NULL/zero-denominator as HOLD (never coerce to 0.00).",
+                "auto_apply_allowed": False,
+                "status": "ADVISORY_ONLY",
+            }
+        )
+        rule_idx += 1
+
+    if "HARDCODED_OVERRIDE" in grouped:
+        items = grouped["HARDCODED_OVERRIDE"]
+        patterns = sorted({str(i.get("expected_pattern") or "FORMULA_COL") for i in items})
+        blueprint.append(
+            {
+                "rule_id": f"OPT-{rule_idx:03d}",
+                "defect_type": "HARDCODED_OVERRIDE",
+                "affected_count": len(items),
+                "affected_cells": [f"{i['sheet']}!{i['cell_ref']}" for i in items],
+                "source_pattern": f"Hardcoded numeric override breaking column formula consistency ({', '.join(patterns)})",
+                "duckdb_sql_replacement": (
+                    "SELECT row_id, CAST(qty AS DECIMAL(18,4)) * CAST(unit_rate AS DECIMAL(18,2)) AS expected_amount_usd, "
+                    "CAST(reported_amount AS DECIMAL(18,2)) AS reported_amount_usd, "
+                    "(CAST(reported_amount AS DECIMAL(18,2)) - CAST(qty AS DECIMAL(18,4)) * CAST(unit_rate AS DECIMAL(18,2))) AS variance_usd "
+                    "FROM staging_lines;"
+                ),
+                "decimal_python_rule": "Compute line totals strictly from qty * unit_rate via Decimal; store manual adjustments as separate audited credit/adjustment rows.",
+                "auto_apply_allowed": False,
+                "status": "ADVISORY_ONLY",
+            }
+        )
+        rule_idx += 1
+
+    if "CACHED_VALUE_DRIFT" in grouped or "MISSING_CACHED_VALUE" in grouped:
+        items = grouped.get("CACHED_VALUE_DRIFT", []) + grouped.get("MISSING_CACHED_VALUE", [])
+        blueprint.append(
+            {
+                "rule_id": f"OPT-{rule_idx:03d}",
+                "defect_type": "CACHED_VALUE_DRIFT",
+                "affected_count": len(items),
+                "affected_cells": [f"{i['sheet']}!{i['cell_ref']}" for i in items],
+                "source_pattern": "Stale/missing cached <v> value or IEEE-754 float rounding drift",
+                "duckdb_sql_replacement": (
+                    "SELECT group_key, CAST(SUM(CAST(amount_cents AS BIGINT)) AS DECIMAL(18,2)) / 100 AS exact_total_usd "
+                    "FROM reconciled_entries GROUP BY group_key;"
+                ),
+                "decimal_python_rule": "Never trust Excel cached <v> tags; recompute totals independently in integer cents / Decimal and raise DISPUTED_FINDING on any mismatch.",
+                "auto_apply_allowed": False,
+                "status": "ADVISORY_ONLY",
+            }
+        )
+        rule_idx += 1
+
+    if "CROSS_SHEET_LINK" in grouped or "EXTERNAL_WORKBOOK_LINK" in grouped:
+        items = grouped.get("CROSS_SHEET_LINK", []) + grouped.get("EXTERNAL_WORKBOOK_LINK", [])
+        blueprint.append(
+            {
+                "rule_id": f"OPT-{rule_idx:03d}",
+                "defect_type": "CROSS_SHEET_LINK",
+                "affected_count": len(items),
+                "affected_cells": [f"{i['sheet']}!{i['cell_ref']}" for i in items],
+                "source_pattern": "Fragile cross-sheet or external workbook cell references ('Sheet'!A1 / [Book.xlsx]Sheet!A1)",
+                "duckdb_sql_replacement": (
+                    "SELECT l.ticket_id, l.amount_cents, r.rate_card_cents "
+                    "FROM field_tickets l INNER JOIN master_rate_cards r ON l.rate_card_id = r.rate_card_id;"
+                ),
+                "decimal_python_rule": "Replace positional cross-sheet pointers with keyed relational joins bound to immutable SHA-256 source digests.",
+                "auto_apply_allowed": False,
+                "status": "ADVISORY_ONLY",
+            }
+        )
+
+    return blueprint
+
+
+def audit_xlsx_formula_forensics(
+    raw_xlsx_bytes: bytes,
+    *,
+    source_name: str = "legacy.xlsx",
+) -> dict[str, Any]:
+    """Pure-stdlib legacy Excel (.xlsx) formula forensics scanner (zero openpyxl needed).
+
+    Safely inspects OOXML ZIP entries (`xl/worksheets/*.xml`) with zip-bomb and XML
+    entity-declaration guards to detect:
+      - Formula error tokens (`#REF!`, `#VALUE!`, `#DIV/0!`, `#NAME?`, `#N/A`, `#NUM!`)
+      - Hardcoded numeric overrides breaking formula-column consistency
+      - Formula-vs-cached `<v>` value drift (or missing cached `<v>`)
+      - Fragile cross-sheet / external workbook links
+    Emits a deterministic DuckDB/Decimal Optimization Blueprint (`AUTO_APPLY_ALLOWED=False`).
+    """
+    if not isinstance(raw_xlsx_bytes, (bytes, bytearray)):
+        raise TypeError("raw_xlsx_bytes must be bytes or bytearray")
+    payload = bytes(raw_xlsx_bytes)
+    source_sha = hashlib.sha256(payload).hexdigest()
+    safe_name = str(source_name or "legacy.xlsx").replace("\\", "/").rsplit("/", 1)[-1][:128] or "legacy.xlsx"
+    findings: list[dict[str, Any]] = []
+    sheets_audited: list[str] = []
+    total_formula_cells = 0
+    total_cells_scanned = 0
+    guard_errors: list[str] = []
+
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(payload), "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        core_bad: dict[str, Any] = {
+            "schema": XLSX_FORENSICS_SCHEMA,
+            "source_filename": safe_name,
+            "source_sha256": source_sha,
+            "stdlib_only": True,
+            "openpyxl_used": False,
+            "sheets_audited": [],
+            "cells_scanned": 0,
+            "formula_cells_scanned": 0,
+            "findings": [],
+            "finding_count": 0,
+            "counts_by_type": {},
+            "optimization_blueprint": [],
+            "guard_errors": [f"INVALID_XLSX_ARCHIVE:{type(exc).__name__}"],
+            "auto_apply_allowed": False,
+            "status": "QUARANTINED_INVALID_XLSX",
+            "governance_locks": _iron_ledger_governance_locks(),
+        }
+        core_bad["report_sha256"] = _canonical_sha256(core_bad)
+        return core_bad
+
+    with zf:
+        infos = [i for i in zf.infolist() if not i.is_dir()]
+        if len(infos) > _XLSX_MAX_ENTRIES:
+            guard_errors.append(f"XLSX_TOO_MANY_ENTRIES:{len(infos)}>{_XLSX_MAX_ENTRIES}")
+        total_declared = 0
+        safe_infos: dict[str, zipfile.ZipInfo] = {}
+        for info in sorted(infos, key=lambda x: x.filename):
+            if ((info.external_attr >> 16) & _UNIX_FILETYPE_MASK_V36) == _UNIX_SYMLINK_MODE_V36:
+                guard_errors.append(f"XLSX_SYMLINK_FORBIDDEN:{info.filename}")
+                continue
+            if info.flag_bits & 0x1:
+                guard_errors.append(f"XLSX_ENCRYPTED_ENTRY_FORBIDDEN:{info.filename}")
+                continue
+            try:
+                safe_p = validate_safe_inner_path(info.filename)
+            except Exception:
+                guard_errors.append(f"XLSX_UNSAFE_PATH:{info.filename}")
+                continue
+            total_declared += int(info.file_size)
+            if total_declared > _XLSX_MAX_TOTAL_BYTES:
+                guard_errors.append(f"XLSX_TOTAL_SIZE_EXCEEDED:{total_declared}>{_XLSX_MAX_TOTAL_BYTES}")
+                break
+            comp_sz = max(int(info.compress_size), 1)
+            if int(info.file_size) > comp_sz * _XLSX_MAX_RATIO:
+                guard_errors.append(f"XLSX_ZIP_BOMB_RATIO_EXCEEDED:{safe_p}")
+                continue
+            safe_infos[safe_p] = info
+
+        if guard_errors:
+            core_guard: dict[str, Any] = {
+                "schema": XLSX_FORENSICS_SCHEMA,
+                "source_filename": safe_name,
+                "source_sha256": source_sha,
+                "stdlib_only": True,
+                "openpyxl_used": False,
+                "sheets_audited": [],
+                "cells_scanned": 0,
+                "formula_cells_scanned": 0,
+                "findings": [],
+                "finding_count": 0,
+                "counts_by_type": {},
+                "optimization_blueprint": [],
+                "guard_errors": guard_errors,
+                "auto_apply_allowed": False,
+                "status": "QUARANTINED_XLSX_GUARD_HOLD",
+                "governance_locks": _iron_ledger_governance_locks(),
+            }
+            core_guard["report_sha256"] = _canonical_sha256(core_guard)
+            return core_guard
+
+        # Shared strings (optional)
+        shared_strings: list[str] = []
+        if "xl/sharedStrings.xml" in safe_infos:
+            try:
+                ss_root = _safe_read_zip_xml(zf, safe_infos["xl/sharedStrings.xml"])
+                for si in ss_root:
+                    if _local_xml_tag(si.tag) == "si":
+                        txt_parts = [elem.text or "" for elem in si.iter() if _local_xml_tag(elem.tag) == "t"]
+                        shared_strings.append("".join(txt_parts))
+            except Exception as exc:
+                guard_errors.append(f"SHARED_STRINGS_PARSE_HOLD:{type(exc).__name__}")
+
+        # Sheet names map (optional)
+        sheet_names_by_path: dict[str, str] = {}
+        if "xl/workbook.xml" in safe_infos:
+            rels_by_id: dict[str, str] = {}
+            if "xl/_rels/workbook.xml.rels" in safe_infos:
+                try:
+                    rels_root = _safe_read_zip_xml(zf, safe_infos["xl/_rels/workbook.xml.rels"])
+                    for rel in rels_root:
+                        if _local_xml_tag(rel.tag) == "Relationship":
+                            rid = str(rel.attrib.get("Id") or "")
+                            tgt = str(rel.attrib.get("Target") or "").lstrip("/")
+                            if tgt and not tgt.startswith("xl/"):
+                                tgt = f"xl/{tgt}"
+                            if rid and tgt:
+                                rels_by_id[rid] = tgt
+                except Exception:
+                    pass
+            try:
+                wb_root = _safe_read_zip_xml(zf, safe_infos["xl/workbook.xml"])
+                sheet_idx = 0
+                for elem in wb_root.iter():
+                    if _local_xml_tag(elem.tag) == "sheet":
+                        sheet_idx += 1
+                        nm = str(elem.attrib.get("name") or f"Sheet{sheet_idx}")
+                        rid = ""
+                        for k, v in elem.attrib.items():
+                            if k == "id" or k.endswith("}id"):
+                                rid = str(v)
+                                break
+                        tgt_path = rels_by_id.get(rid, f"xl/worksheets/sheet{sheet_idx}.xml")
+                        sheet_names_by_path[tgt_path] = nm
+            except Exception:
+                pass
+
+        ws_paths = sorted(p for p in safe_infos if p.startswith("xl/worksheets/") and p.endswith(".xml"))
+        if not ws_paths:
+            guard_errors.append("NO_WORKSHEET_XML_FOUND")
+
+        for ws_path in ws_paths:
+            sheet_name = sheet_names_by_path.get(ws_path, Path(ws_path).stem)
+            sheets_audited.append(sheet_name)
+            try:
+                ws_root = _safe_read_zip_xml(zf, safe_infos[ws_path])
+            except Exception as exc:
+                guard_errors.append(f"WORKSHEET_PARSE_HOLD:{ws_path}:{type(exc).__name__}")
+                continue
+
+            cells: dict[str, dict[str, Any]] = {}
+            numeric_values: dict[str, Decimal] = {}
+            col_formulas: dict[str, list[tuple[int, str, str]]] = {}
+            col_literals: dict[str, list[tuple[int, str, Decimal]]] = {}
+
+            for elem in ws_root.iter():
+                if _local_xml_tag(elem.tag) != "c":
+                    continue
+                total_cells_scanned += 1
+                ref = str(elem.attrib.get("r") or "").upper().strip()
+                m_ref = _CELL_REF_RE.fullmatch(ref)
+                if not m_ref:
+                    continue
+                col_s, row_i = m_ref.group(1), int(m_ref.group(2))
+                cell_type = str(elem.attrib.get("t") or "")
+                f_text: str | None = None
+                v_text: str | None = None
+                for child in elem:
+                    ctag = _local_xml_tag(child.tag)
+                    if ctag == "f":
+                        f_text = child.text or ""
+                    elif ctag == "v":
+                        v_text = child.text
+                    elif ctag == "is":
+                        parts = [t_el.text or "" for t_el in child.iter() if _local_xml_tag(t_el.tag) == "t"]
+                        v_text = "".join(parts)
+
+                resolved_val = v_text
+                if cell_type == "s" and v_text is not None and v_text.strip().isdigit():
+                    s_idx = int(v_text.strip())
+                    if 0 <= s_idx < len(shared_strings):
+                        resolved_val = shared_strings[s_idx]
+
+                cells[ref] = {
+                    "col": col_s,
+                    "row": row_i,
+                    "t": cell_type,
+                    "formula": f_text,
+                    "value": resolved_val,
+                }
+
+                val_dec = _safe_parse_decimal_cell(resolved_val) if cell_type not in ("s", "e", "str", "inlineStr", "b") else None
+                if val_dec is not None:
+                    numeric_values[ref] = val_dec
+
+                if f_text is not None:
+                    total_formula_cells += 1
+                    pat = _normalize_formula_pattern(f_text)
+                    col_formulas.setdefault(col_s, []).append((row_i, ref, pat))
+                elif val_dec is not None and row_i >= 2:
+                    col_literals.setdefault(col_s, []).append((row_i, ref, val_dec))
+
+            # Per-cell checks: formula errors, cross-sheet links, cached-value drift
+            for ref in sorted(cells.keys(), key=lambda r: (_col_to_index(_CELL_REF_RE.fullmatch(r).group(1)), int(_CELL_REF_RE.fullmatch(r).group(2)))):  # type: ignore[union-attr]
+                info_c = cells[ref]
+                f_text = info_c["formula"]
+                val_txt = str(info_c["value"] or "").strip()
+                f_display = (f"={f_text.lstrip('=')}" if f_text is not None else "")
+
+                err_token: str | None = None
+                if info_c["t"] == "e" and val_txt:
+                    err_token = val_txt.upper()
+                else:
+                    for tok in _EXCEL_ERROR_TOKENS:
+                        if val_txt.upper() == tok or (f_text is not None and tok in f_text.upper()):
+                            err_token = tok
+                            break
+                if err_token is not None:
+                    findings.append(
+                        {
+                            "finding_id": f"XLS-ERR-{sheet_name}-{ref}",
+                            "defect_type": "FORMULA_ERROR",
+                            "severity": "P0_BLOCKING_HOLD",
+                            "sheet": sheet_name,
+                            "cell_ref": ref,
+                            "formula": f_display,
+                            "cached_value": val_txt,
+                            "error_token": err_token,
+                            "summary": f"Excel formula error {err_token} at {sheet_name}!{ref}.",
+                            "source_ref": f"{safe_name}:{sheet_name}!{ref}",
+                        }
+                    )
+                    continue
+
+                if f_text is not None:
+                    # Cross-sheet / external link detection
+                    if "!" in f_text or "[" in f_text:
+                        is_ext = "[" in f_text
+                        dtype = "EXTERNAL_WORKBOOK_LINK" if is_ext else "CROSS_SHEET_LINK"
+                        findings.append(
+                            {
+                                "finding_id": f"XLS-LNK-{sheet_name}-{ref}",
+                                "defect_type": dtype,
+                                "severity": "P0_BLOCKING_HOLD" if is_ext else "P1_HIGH",
+                                "sheet": sheet_name,
+                                "cell_ref": ref,
+                                "formula": f_display,
+                                "cached_value": val_txt,
+                                "summary": f"Fragile {'external workbook' if is_ext else 'cross-sheet'} link at {sheet_name}!{ref}: {f_display}.",
+                                "source_ref": f"{safe_name}:{sheet_name}!{ref}",
+                            }
+                        )
+                        continue
+
+                    # Formula-vs-cached-value drift check (exact Decimal)
+                    computed = _safe_eval_decimal_formula(f_text, numeric_values)
+                    cached_dec = _safe_parse_decimal_cell(val_txt) if val_txt else None
+                    if not val_txt:
+                        findings.append(
+                            {
+                                "finding_id": f"XLS-MISSV-{sheet_name}-{ref}",
+                                "defect_type": "MISSING_CACHED_VALUE",
+                                "severity": "P1_HIGH",
+                                "sheet": sheet_name,
+                                "cell_ref": ref,
+                                "formula": f_display,
+                                "cached_value": "",
+                                "computed_decimal": _format_decimal_clean(computed) if computed is not None else "UNKNOWN",
+                                "summary": f"Formula at {sheet_name}!{ref} has no cached <v> value ({f_display}).",
+                                "source_ref": f"{safe_name}:{sheet_name}!{ref}",
+                            }
+                        )
+                    elif computed is not None and cached_dec is not None and computed != cached_dec:
+                        diff = computed - cached_dec
+                        abs_diff = abs(diff)
+                        findings.append(
+                            {
+                                "finding_id": f"XLS-DRIFT-{sheet_name}-{ref}",
+                                "defect_type": "CACHED_VALUE_DRIFT",
+                                "severity": "P0_BLOCKING_HOLD" if abs_diff >= Decimal("0.01") else "P1_HIGH",
+                                "sheet": sheet_name,
+                                "cell_ref": ref,
+                                "formula": f_display,
+                                "cached_value": _format_decimal_clean(cached_dec),
+                                "computed_decimal": _format_decimal_clean(computed),
+                                "variance_decimal": _format_decimal_clean(diff),
+                                "summary": (
+                                    f"Cached value drift at {sheet_name}!{ref}: cached={_format_decimal_clean(cached_dec)} "
+                                    f"vs computed={_format_decimal_clean(computed)} (var={_format_decimal_clean(diff)})."
+                                ),
+                                "source_ref": f"{safe_name}:{sheet_name}!{ref}",
+                            }
+                        )
+
+            # Column-level hardcoded numeric override detection
+            for col_s, f_entries in sorted(col_formulas.items()):
+                l_entries = col_literals.get(col_s, [])
+                if len(f_entries) < 2 or not l_entries:
+                    continue
+                # Find dominant formula pattern in column
+                pat_counts: dict[str, int] = {}
+                for _, _, pat in f_entries:
+                    pat_counts[pat] = pat_counts.get(pat, 0) + 1
+                dom_pat, dom_count = max(pat_counts.items(), key=lambda kv: (kv[1], kv[0]))
+                if dom_count < 2:
+                    continue
+                dom_rows = [r for r, _, pat in f_entries if pat == dom_pat]
+                min_r, max_r = min(dom_rows), max(dom_rows)
+                if dom_count <= len(l_entries):
+                    continue
+                for l_row, l_ref, l_val in sorted(l_entries):
+                    if min_r - 1 <= l_row <= max_r + 1:
+                        findings.append(
+                            {
+                                "finding_id": f"XLS-OVRD-{sheet_name}-{l_ref}",
+                                "defect_type": "HARDCODED_OVERRIDE",
+                                "severity": "P0_BLOCKING_HOLD",
+                                "sheet": sheet_name,
+                                "cell_ref": l_ref,
+                                "formula": "",
+                                "expected_pattern": f"={dom_pat}",
+                                "cached_value": _format_decimal_clean(l_val),
+                                "summary": (
+                                    f"Hardcoded numeric override ({_format_decimal_clean(l_val)}) at {sheet_name}!{l_ref} "
+                                    f"breaks column formula pattern ={dom_pat} ({dom_count} matching rows)."
+                                ),
+                                "source_ref": f"{safe_name}:{sheet_name}!{l_ref}",
+                            }
+                        )
+
+    findings.sort(key=lambda x: (0 if x["severity"] == "P0_BLOCKING_HOLD" else 1, x["sheet"], x["cell_ref"], x["defect_type"]))
+    counts_by_type: dict[str, int] = {}
+    for f in findings:
+        dt = str(f["defect_type"])
+        counts_by_type[dt] = counts_by_type.get(dt, 0) + 1
+    blueprint = _build_optimization_blueprint(findings)
+    status = "FORENSIC_FINDINGS_HOLD" if (findings or guard_errors) else "CLEAN_NO_FORMULA_DEFECTS"
+
+    core: dict[str, Any] = {
+        "schema": XLSX_FORENSICS_SCHEMA,
+        "source_filename": safe_name,
+        "source_sha256": source_sha,
+        "stdlib_only": True,
+        "openpyxl_used": False,
+        "sheets_audited": sheets_audited,
+        "cells_scanned": total_cells_scanned,
+        "formula_cells_scanned": total_formula_cells,
+        "findings": findings,
+        "finding_count": len(findings),
+        "counts_by_type": counts_by_type,
+        "optimization_blueprint": blueprint,
+        "guard_errors": guard_errors,
+        "auto_apply_allowed": False,
+        "status": status,
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["report_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def _build_synthetic_xlsx_bytes(*, clean: bool) -> bytes:
+    """Construct a valid minimal .xlsx ZIP archive in pure stdlib Python (ZERO openpyxl)."""
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '</Types>'
+    )
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>'
+    )
+    workbook = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets>'
+        '<sheet name="BillingLines" sheetId="1" r:id="rId1"/>'
+        '<sheet name="RateCards" sheetId="2" r:id="rId2"/>'
+        '</sheets></workbook>'
+    )
+    wb_rels = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+        '</Relationships>'
+    )
+    if clean:
+        rows_xml = "".join(
+            f'<row r="{r}">'
+            f'<c r="B{r}"><v>2</v></c>'
+            f'<c r="C{r}"><v>500</v></c>'
+            f'<c r="D{r}"><f>B{r}*C{r}</f><v>1000</v></c>'
+            f'</row>'
+            for r in range(2, 6)
+        )
+    else:
+        rows_list: list[str] = []
+        for r in range(2, 8):
+            if r == 5:
+                # Hardcoded override inside a formula column!
+                rows_list.append(
+                    f'<row r="{r}"><c r="B{r}"><v>2</v></c><c r="C{r}"><v>500</v></c><c r="D{r}"><v>999</v></c></row>'
+                )
+            elif r == 6:
+                # Formula-vs-cached-value drift!
+                rows_list.append(
+                    f'<row r="{r}"><c r="B{r}"><v>2</v></c><c r="C{r}"><v>500</v></c><c r="D{r}"><f>B{r}*C{r}</f><v>1050</v></c></row>'
+                )
+            elif r == 7:
+                # Excel #REF! formula error + cross-sheet link on E7
+                rows_list.append(
+                    f'<row r="{r}"><c r="B{r}"><v>1</v></c><c r="C{r}"><v>600</v></c>'
+                    f'<c r="D{r}" t="e"><f>#REF!*C{r}</f><v>#REF!</v></c>'
+                    f'<c r="E{r}"><f>RateCards!B2</f><v>600</v></c></row>'
+                )
+            else:
+                rows_list.append(
+                    f'<row r="{r}"><c r="B{r}"><v>2</v></c><c r="C{r}"><v>500</v></c><c r="D{r}"><f>B{r}*C{r}</f><v>1000</v></c></row>'
+                )
+        rows_xml = "".join(rows_list)
+
+    sheet1 = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheetData>'
+        '<row r="1"><c r="B1" t="inlineStr"><is><t>Qty</t></is></c><c r="C1" t="inlineStr"><is><t>Rate</t></is></c><c r="D1" t="inlineStr"><is><t>Total</t></is></c></row>'
+        f'{rows_xml}'
+        '</sheetData></worksheet>'
+    )
+    sheet2 = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheetData><row r="1"><c r="B1" t="inlineStr"><is><t>Rate</t></is></c></row>'
+        '<row r="2"><c r="B2"><v>600</v></c></row></sheetData></worksheet>'
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types)
+        zf.writestr("_rels/.rels", rels)
+        zf.writestr("xl/workbook.xml", workbook)
+        zf.writestr("xl/_rels/workbook.xml.rels", wb_rels)
+        zf.writestr("xl/worksheets/sheet1.xml", sheet1)
+        zf.writestr("xl/worksheets/sheet2.xml", sheet2)
+    return buf.getvalue()
+
+
+def _build_synthetic_samsara_drops(*, clean: bool) -> list[tuple[str, bytes]]:
+    if clean:
+        hos = (
+            "driver_id,cycle_hours_remaining,drive_hours_remaining,shift_hours_remaining,violations,date\n"
+            "DRV-01,27.50,8.25,10.50,NONE,2026-10-15\n"
+        ).encode("utf-8")
+        dvir = (
+            "unit_id,defect_type,mechanic_signed_off,inspection_date\n"
+            "CL-UNIT-01,NONE,true,2026-10-15\n"
+        ).encode("utf-8")
+        tel = (
+            "unit_id,make_model,odometer_miles,engine_hours,recorded_date\n"
+            "CL-UNIT-01,JLG 1055,1200.0,180.50,2026-10-15\n"
+        ).encode("utf-8")
+    else:
+        hos = (
+            "driver_id,cycle_hours_remaining,drive_hours_remaining,shift_hours_remaining,violations,date\n"
+            "EMP-041,6.50,1.25,1.75,NONE,2026-10-15\n"
+            "EMP-042,0.00,-0.50,0.25,11H_DRIVE_EXCEEDED,2026-10-15\n"
+        ).encode("utf-8")
+        dvir = (
+            "unit_id,defect_type,mechanic_signed_off,inspection_date\n"
+            "TRK-201,Air brake chamber leak,false,2026-10-14\n"
+        ).encode("utf-8")
+        tel = (
+            "unit_id,make_model,odometer_miles,engine_hours,recorded_date\n"
+            "TRK-201,Kenworth T880,18420.5,612.25,2026-10-15\n"
+            "EQ-PUMP-25,SPM QWS 2500,0.0,310.00,2026-10-15\n"
+        ).encode("utf-8")
+    return [
+        ("samsara_hos_export.csv", hos),
+        ("samsara_dvir_export.csv", dvir),
+        ("samsara_telemetry_export.csv", tel),
+    ]
+
+
+def build_samsara_excel_forensics_report(
+    *,
+    dataset: str = "basin_ridge",
+    as_of_date: str = "2026-10-15",
+    xlsx_bytes: bytes | None = None,
+    xlsx_filename: str = "legacy_bookkeeper_ledger.xlsx",
+    samsara_csv_drops: Sequence[tuple[str, bytes]] | None = None,
+) -> dict[str, Any]:
+    """Unite V36 auto-guess Samsara ingestion, Obsidian PM intervals, and XLSX formula forensics."""
+    from aurex.intake_archive_corpus import (
+        auto_guess_and_route_drop,
+        build_aegean_tokyo_adapter_hooks,
+    )
+
+    ds = str(dataset or "basin_ridge").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    ref_date = _parse_strict_iso_date(as_of_date, field_name="as_of_date").isoformat()
+    is_clean = ds == "iron_ledger_clean"
+
+    corpus = build_iron_ledger_corpus(ds)
+    eq_registry = build_equipment_registry(corpus)
+    asset_class_by_unit: dict[str, str] = {
+        str(a["unit_id"]): str(a["asset_class"]).upper()
+        for a in eq_registry.get("assets") or []
+    }
+
+    raw_xlsx = xlsx_bytes if xlsx_bytes is not None else _build_synthetic_xlsx_bytes(clean=is_clean)
+    xlsx_route = auto_guess_and_route_drop(xlsx_filename, raw_xlsx)
+    xlsx_forensics = audit_xlsx_formula_forensics(raw_xlsx, source_name=xlsx_filename)
+
+    drops = list(samsara_csv_drops) if samsara_csv_drops is not None else _build_synthetic_samsara_drops(clean=is_clean)
+    routed_drops: list[dict[str, Any]] = []
+    samsara_alerts: list[dict[str, Any]] = []
+    pm_alerts: list[dict[str, Any]] = []
+    quarantined_records: list[dict[str, Any]] = []
+
+    for fname, raw_b in drops:
+        routed = auto_guess_and_route_drop(fname, raw_b)
+        routed_drops.append(
+            {
+                "source_filename": routed["source_filename"],
+                "source_sha256": routed["source_sha256"],
+                "detected_format": routed["detected_format"],
+                "route_target": routed["route_target"],
+                "status": routed["status"],
+                "normalized_count": routed["normalized_count"],
+                "quarantined_count": routed["quarantined_count"],
+                "alert_count": routed["alert_count"],
+                "route_sha256": routed["route_sha256"],
+            }
+        )
+        samsara_alerts.extend(routed.get("alerts") or [])
+        quarantined_records.extend(routed.get("quarantined_records") or [])
+
+        if routed["detected_format"] == "SAMSARA_TELEMETRY_CSV":
+            for rec in routed.get("normalized_records") or []:
+                uid = str(rec["unit_id"])
+                odo = Decimal(str(rec["odometer_miles"]))
+                eng = Decimal(str(rec["engine_hours"]))
+                a_cls = asset_class_by_unit.get(uid, "UNKNOWN_ASSET_CLASS")
+                max_mi, max_hr = _PM_INTERVALS_BY_ASSET_CLASS.get(a_cls, _DEFAULT_PM_INTERVAL)
+                overdue_mi = odo >= max_mi
+                overdue_hr = eng >= max_hr
+                if overdue_mi or overdue_hr:
+                    reasons: list[str] = []
+                    if overdue_mi:
+                        reasons.append(f"odometer={odo}mi>={max_mi}mi")
+                    if overdue_hr:
+                        reasons.append(f"engine_hours={eng}h>={max_hr}h")
+                    pm_alerts.append(
+                        {
+                            "alert_id": f"PM-OVERDUE-{uid}",
+                            "source": "SAMSARA_TELEMETRY_PM",
+                            "cfr_basis": "49 CFR Part 396.3 / Obsidian PM",
+                            "severity": "P0_BLOCKING_HOLD",
+                            "subject_id": uid,
+                            "asset_class": a_cls,
+                            "odometer_miles": str(odo),
+                            "engine_hours": str(eng),
+                            "interval_miles": str(max_mi),
+                            "interval_engine_hours": str(max_hr),
+                            "status": "HOLD",
+                            "summary": f"Overdue PM interval for {uid} ({a_cls}): {', '.join(reasons)}.",
+                        }
+                    )
+
+    if xlsx_route["quarantined_count"] > 0:
+        quarantined_records.extend(xlsx_route.get("quarantined_records") or [])
+
+    all_samsara_alerts = samsara_alerts + pm_alerts
+    hold_present = bool(
+        xlsx_forensics["finding_count"] > 0
+        or len(xlsx_forensics["guard_errors"]) > 0
+        or len(all_samsara_alerts) > 0
+        or len(quarantined_records) > 0
+    )
+
+    core: dict[str, Any] = {
+        "schema": SAMSARA_EXCEL_FORENSICS_SCHEMA,
+        "dataset": ds,
+        "as_of_date": ref_date,
+        "status": "HOLD_OR_FORENSIC_FINDING" if hold_present else "CLEAN_CANDIDATE",
+        "hold_or_finding_present": hold_present,
+        "xlsx_route": {
+            "source_filename": xlsx_route["source_filename"],
+            "source_sha256": xlsx_route["source_sha256"],
+            "detected_format": xlsx_route["detected_format"],
+            "route_target": xlsx_route["route_target"],
+            "status": xlsx_route["status"],
+        },
+        "xlsx_forensics": xlsx_forensics,
+        "samsara_drops": routed_drops,
+        "samsara_alerts": all_samsara_alerts,
+        "samsara_alert_count": len(all_samsara_alerts),
+        "quarantined_records": quarantined_records,
+        "quarantine_count": len(quarantined_records),
+        "optimization_blueprint": xlsx_forensics["optimization_blueprint"],
+        "auto_apply_allowed": False,
+        "adapter_hooks": build_aegean_tokyo_adapter_hooks(),
+        "governance_locks": _iron_ledger_governance_locks(),
+    }
+    core["report_sha256"] = _canonical_sha256(core)
+    return core

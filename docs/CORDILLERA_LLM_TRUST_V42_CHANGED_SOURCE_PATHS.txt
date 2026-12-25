@@ -1,0 +1,6 @@
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+demo/dispater_surface_visual.html
+tests/test_cordillera_llm_trust_v42.py
+docs/CORDILLERA_LLM_TRUST_V42_AGENT_HANDOFF.md
+docs/CORDILLERA_LLM_TRUST_V42_CHANGED_SOURCE_PATHS.txt

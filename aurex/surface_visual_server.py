@@ -173,6 +173,15 @@ _GET_ONLY_ROUTES: frozenset[str] = frozenset(
         "/api/imperium/dot-equipment-readiness",
         "/api/imperium/process-mining",
         "/api/imperium/enterprise-shield",
+        "/api/imperium/samsara-excel-forensics",
+        "/api/imperium/adaptive-morphology",
+        "/api/imperium/reana-telemetry",
+        "/api/imperium/nordic-med-xai",
+        "/api/imperium/edge-bundle-city",
+        "/api/imperium/self-rea-vortex",
+        "/api/imperium/latam-research-bridge",
+        "/api/imperium/ai-integration-bridge",
+        "/api/imperium/iron-vault-rescue",
         "/api/imperium/visual-routing",
         "/api/imperium/unified-workspace",
         "/api/knowledge/retrieve",
@@ -415,6 +424,41 @@ def make_visual_handler(
     xaeli_ask_timestamps: deque[float] = deque()
     scoped_rea_lock = threading.Lock()
     scoped_rea_cache: dict[str, Any] = {"key": None, "report": None}
+    full_rea_lock = threading.Lock()
+    full_rea_cache: dict[str, Any] = {"key": None, "report": None}
+
+    def _get_cached_full_self_rea() -> dict[str, Any]:
+        """Cache full 172/172 Self-REA report per server instance keyed on stat signature."""
+        from aurex.audit_self_rea_scanner import run_full_system_self_rea
+
+        resolved_root = target_root.resolve()
+        stat_sig: list[tuple[str, int, int]] = []
+        aurex_dir = resolved_root / "aurex"
+        if aurex_dir.is_dir():
+            for p in sorted(aurex_dir.rglob("*.py")):
+                if p.is_symlink() or not p.is_file() or "__pycache__" in p.parts:
+                    continue
+                try:
+                    st = p.stat()
+                except OSError:
+                    continue
+                stat_sig.append((p.relative_to(resolved_root).as_posix(), st.st_size, st.st_mtime_ns))
+        html_file = resolved_root / "demo" / "dispater_surface_visual.html"
+        if html_file.is_file() and not html_file.is_symlink():
+            try:
+                st = html_file.stat()
+                stat_sig.append(("demo/dispater_surface_visual.html", st.st_size, st.st_mtime_ns))
+            except OSError:
+                pass
+        key = tuple(stat_sig)
+        with full_rea_lock:
+            if full_rea_cache["key"] == key and full_rea_cache["report"] is not None:
+                return dict(full_rea_cache["report"])
+        report = run_full_system_self_rea(resolved_root)
+        with full_rea_lock:
+            full_rea_cache["key"] = key
+            full_rea_cache["report"] = report
+        return dict(report)
 
     def _get_cached_scoped_report() -> dict[str, Any]:
         """Cache scoped Self-REA report per server instance, keyed on exact file mtime/size stat vector."""
@@ -576,6 +620,7 @@ def make_visual_handler(
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Content-Security-Policy", _API_CSP)
+            self.send_header("X-Payload-SHA256", sha256_bytes(body))
             if allow_header is not None:
                 self.send_header("Allow", allow_header)
             if close_after:
@@ -1307,17 +1352,24 @@ def make_visual_handler(
                 else:
                     out_fmt = fmt_vals[0]
 
-                projection = build_imperium_graph_projection(
-                    target_root,
-                    capability_dir=capability_dir,
-                    otel_collector=otel_collector,
-                    otel_projection_path=otel_projection_path,
-                    otel_scope_id=otel_scope_id,
-                    scoped_report=_get_cached_scoped_report(),
-                    operation_receipt=operation_receipt,
-                    mode=proj_mode,
-                    include_ghosts=inc_ghosts,
-                )
+                try:
+                    projection = build_imperium_graph_projection(
+                        target_root,
+                        capability_dir=capability_dir,
+                        otel_collector=otel_collector,
+                        otel_projection_path=otel_projection_path,
+                        otel_scope_id=otel_scope_id,
+                        scoped_report=_get_cached_scoped_report(),
+                        operation_receipt=operation_receipt,
+                        mode=proj_mode,
+                        include_ghosts=inc_ghosts,
+                    )
+                except ModuleNotFoundError as exc:
+                    self._send_json(
+                        503,
+                        {"error": f"Optional dependency unavailable: {exc.name}", "status": "DEPENDENCY_HOLD"},
+                    )
+                    return
                 if out_fmt == "mermaid":
                     mmd = serialize_projection_to_mermaid(projection, include_ghosts=inc_ghosts)
                     mmd_body = mmd["mermaid_text"].encode("utf-8")
@@ -1328,9 +1380,10 @@ def make_visual_handler(
                     self.send_header("X-Frame-Options", "DENY")
                     self.send_header("Content-Security-Policy", _API_CSP)
                     self.send_header("X-Mermaid-SHA256", mmd["mermaid_sha256"])
+                    self.send_header("X-Payload-SHA256", sha256_bytes(mmd_body))
                     self.send_header("Content-Length", str(len(mmd_body)))
-                    self.end_headers()
-                    self.wfile.write(mmd_body)
+                    if _send_headers_safe(self) and not _write_response_bytes(self.wfile, mmd_body):
+                        self.close_connection = True
                     return
                 self._send_json(200, projection)
                 return
@@ -1435,15 +1488,29 @@ def make_visual_handler(
                 if not self._valid_loopback_origin():
                     self._send_json(403, {"error": "invalid loopback origin"})
                     return
-                from aurex.audit_business_reconstruction import build_synthetic_business_corpus
-                from aurex.audit_providence_intelligence import build_historical_business_timeline
-                from aurex.surface_visual_projection import build_historical_replay_projection
-
                 query = parse_qs(parsed.query, keep_blank_values=True)
-                as_of_raw = (query.get("as_of") or ["2026-10-15"])[0].strip()
+                as_of_vals = query.get("as_of")
+                if as_of_vals is None:
+                    as_of_raw = "2026-10-15"
+                elif len(as_of_vals) != 1:
+                    self._send_json(400, {"error": "Provide a single as_of query parameter"})
+                    return
+                else:
+                    as_of_raw = as_of_vals[0].strip()
                 if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of_raw):
                     self._send_json(400, {"error": "as_of must be YYYY-MM-DD"})
                     return
+                from aurex.audit_business_reconstruction import build_synthetic_business_corpus
+                try:
+                    from aurex.audit_providence_intelligence import build_historical_business_timeline
+                except ModuleNotFoundError as exc:
+                    self._send_json(
+                        503,
+                        {"error": f"Optional dependency unavailable: {exc.name}", "status": "DEPENDENCY_HOLD"},
+                    )
+                    return
+                from aurex.surface_visual_projection import build_historical_replay_projection
+
                 corpus = build_synthetic_business_corpus(include_ops_events=True)
                 op_id = str((operation_receipt or {}).get("operation_id") or "op-standalone")
                 diag = str((operation_receipt or {}).get("diagnostic_ref") or "diag-standalone")
@@ -1464,12 +1531,19 @@ def make_visual_handler(
                     build_synthetic_business_corpus,
                     evaluate_golden_and_corpus_lineage,
                 )
-                from aurex.audit_providence_intelligence import (
-                    build_bayesian_advisory_report,
-                    build_historical_business_timeline,
-                    build_predictive_amelioration_register,
-                    build_process_intelligence_report,
-                )
+                try:
+                    from aurex.audit_providence_intelligence import (
+                        build_bayesian_advisory_report,
+                        build_historical_business_timeline,
+                        build_predictive_amelioration_register,
+                        build_process_intelligence_report,
+                    )
+                except ModuleNotFoundError as exc:
+                    self._send_json(
+                        503,
+                        {"error": f"Optional dependency unavailable: {exc.name}", "status": "DEPENDENCY_HOLD"},
+                    )
+                    return
                 from aurex.surface_visual_projection import build_predictive_ghost_projection
 
                 corpus = build_synthetic_business_corpus(include_ops_events=True)
@@ -1610,7 +1684,7 @@ def make_visual_handler(
                 if not self._valid_loopback_origin():
                     self._send_json(403, {"error": "invalid loopback origin"})
                     return
-                import urllib.parse as _up; query = _up.parse_qs(_up.urlparse(self.path).query)
+                query = parse_qs(parsed.query, keep_blank_values=True)
                 for single_param in ("dataset", "as_of_date", "view_mode", "selected_id"):
                     vals = query.get(single_param)
                     if vals is not None and len(vals) != 1:
@@ -1664,6 +1738,7 @@ def make_visual_handler(
                 self.send_header("X-Frame-Options", "DENY")
                 self.send_header("Content-Security-Policy", _API_CSP)
                 self.send_header("X-Export-SHA256", str(export_payload["export_sha256"]))
+                self.send_header("X-Payload-SHA256", sha256_bytes(encoded))
                 self.send_header(
                     "Content-Disposition",
                     f'attachment; filename="obsidian_mirror_{dataset}.json"',
@@ -1726,6 +1801,7 @@ def make_visual_handler(
                 self.send_header("X-Frame-Options", "DENY")
                 self.send_header("Content-Security-Policy", _API_CSP)
                 self.send_header("X-Export-SHA256", str(summary_payload["summary_sha256"]))
+                self.send_header("X-Payload-SHA256", sha256_bytes(encoded))
                 self.send_header("Content-Length", str(len(encoded)))
                 if not _send_headers_safe(self):
                     return
@@ -1784,6 +1860,7 @@ def make_visual_handler(
                 self.send_header("X-Frame-Options", "DENY")
                 self.send_header("Content-Security-Policy", _API_CSP)
                 self.send_header("X-Export-SHA256", str(workbench_payload["workbench_sha256"]))
+                self.send_header("X-Payload-SHA256", sha256_bytes(encoded))
                 self.send_header("Content-Length", str(len(encoded)))
                 if not _send_headers_safe(self):
                     return
@@ -2079,6 +2156,523 @@ def make_visual_handler(
                 }
                 shield_payload["payload_sha256"] = canonical_digest(shield_payload)
                 encoded = json.dumps(shield_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/samsara-excel-forensics":
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                for single_param in ("dataset", "as_of_date"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import build_samsara_excel_forensics_projection
+
+                dataset = (query.get("dataset") or ["basin_ridge"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    rf_payload = build_samsara_excel_forensics_projection(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                    )
+                except (ValueError, OSError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                encoded = json.dumps(rf_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/adaptive-morphology":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "as_of_date", "format"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import (
+                    build_adaptive_morphology_profile,
+                    export_morphology_dxf_blueprint,
+                )
+
+                dataset = (query.get("dataset") or ["basin_ridge"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                out_format = (query.get("format") or ["json"])[0].strip().lower()
+                if out_format not in ("json", "dxf"):
+                    self._send_json(400, {"error": "format must be json or dxf"})
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    profile = build_adaptive_morphology_profile(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                        root_dir=target_root,
+                    )
+                    if out_format == "dxf":
+                        dxf_text = export_morphology_dxf_blueprint(profile)
+                        encoded = dxf_text.encode("ascii")
+                        content_type = "application/dxf; charset=us-ascii"
+                        disp = f'attachment; filename="anastylosis_{dataset}.dxf"'
+                    else:
+                        encoded = json.dumps(profile, sort_keys=True, allow_nan=False).encode("utf-8")
+                        content_type = "application/json; charset=utf-8"
+                        disp = None
+                except (ValueError, OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                if disp is not None:
+                    self.send_header("Content-Disposition", disp)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/reana-telemetry":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "as_of_date", "format"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import (
+                    build_reana_telemetry_bundle,
+                    export_reana_yaml,
+                )
+
+                dataset = (query.get("dataset") or ["basin_ridge"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                out_format = (query.get("format") or ["json"])[0].strip().lower()
+                if out_format not in ("json", "reana_yaml"):
+                    self._send_json(400, {"error": "format must be json or reana_yaml"})
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    bundle = build_reana_telemetry_bundle(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                        root_dir=target_root,
+                    )
+                    if out_format == "reana_yaml":
+                        yaml_text = export_reana_yaml(bundle)
+                        encoded = yaml_text.encode("utf-8")
+                        content_type = "application/yaml; charset=utf-8"
+                        disp = f'attachment; filename="reana_{dataset}.yaml"'
+                    else:
+                        encoded = json.dumps(bundle, sort_keys=True, allow_nan=False).encode("utf-8")
+                        content_type = "application/json; charset=utf-8"
+                        disp = None
+                except (ValueError, OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                if disp is not None:
+                    self.send_header("Content-Disposition", disp)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/nordic-med-xai":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "as_of_date"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import build_nordic_med_xai_bundle
+
+                dataset = (query.get("dataset") or ["mesa_october"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    bundle = build_nordic_med_xai_bundle(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                        root_dir=target_root,
+                    )
+                    encoded = json.dumps(bundle, sort_keys=True, allow_nan=False).encode("utf-8")
+                except (ValueError, OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/edge-bundle-city":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "k"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import build_edge_bundle_city_payload
+
+                dataset = (query.get("dataset") or ["mesa_october"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                k_raw = (query.get("k") or ["2.00"])[0].strip()
+                try:
+                    bundle = build_edge_bundle_city_payload(
+                        dataset=dataset,
+                        k_distortion=k_raw,
+                        root_dir=target_root,
+                    )
+                    encoded = json.dumps(bundle, sort_keys=True, allow_nan=False).encode("utf-8")
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                except (OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/self-rea-vortex":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("module_id", "target_layer"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                mod_vals = query.get("module_id")
+                layer_vals = query.get("target_layer")
+                module_id_arg: str | None = mod_vals[0].strip() if mod_vals is not None else None
+                target_layer_arg: str | None = layer_vals[0].strip().lower() if layer_vals is not None else None
+                if (module_id_arg is not None) != (target_layer_arg is not None):
+                    self._send_json(400, {"error": "Provide both module_id and target_layer for move simulation"})
+                    return
+                if module_id_arg is not None and (_has_traversal_token(module_id_arg) or not module_id_arg):
+                    self._send_json(400, {"error": "Invalid module_id parameter"})
+                    return
+                if target_layer_arg is not None and target_layer_arg not in ("intake", "audit", "gate", "surface"):
+                    self._send_json(
+                        400,
+                        {"error": f"Invalid target_layer: {target_layer_arg}", "allowed": ["intake", "audit", "gate", "surface"]},
+                    )
+                    return
+                from aurex.surface_visual_projection import build_self_rea_vortex_payload
+
+                try:
+                    full_report = _get_cached_full_self_rea()
+                    vortex_payload = build_self_rea_vortex_payload(
+                        repo_root=target_root,
+                        scan_report=full_report,
+                        module_id=module_id_arg,
+                        target_layer=target_layer_arg,
+                    )
+                    encoded = json.dumps(vortex_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                except (OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/latam-research-bridge":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "as_of_date", "note"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import build_latam_research_bridge
+
+                dataset = (query.get("dataset") or ["mesa_october"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                note_vals = query.get("note")
+                note_arg: str | None = note_vals[0] if note_vals is not None else None
+                if note_arg is not None and len(note_arg) > 2000:
+                    self._send_json(400, {"error": "note exceeds maximum length of 2000 characters"})
+                    return
+                try:
+                    full_report = _get_cached_full_self_rea()
+                    bridge_payload = build_latam_research_bridge(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                        note=note_arg,
+                        root_dir=target_root,
+                        scan_report=full_report,
+                    )
+                    encoded = json.dumps(bridge_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                except (OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/ai-integration-bridge":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "role"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.gate_operation_contract import LOCAL_RBAC_ROLES
+                from aurex.surface_visual_projection import build_university_ai_integration_bridge
+
+                dataset = (query.get("dataset") or ["mesa_october"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                role = (query.get("role") or ["owner_admin"])[0].strip().lower()
+                if role not in LOCAL_RBAC_ROLES:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown role: {role}", "allowed": list(LOCAL_RBAC_ROLES)},
+                    )
+                    return
+                try:
+                    full_report = _get_cached_full_self_rea()
+                    bridge_payload = build_university_ai_integration_bridge(
+                        dataset=dataset,
+                        role=role,
+                        root_dir=target_root,
+                        scan_report=full_report,
+                    )
+                    encoded = json.dumps(bridge_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                except (OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/iron-vault-rescue":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "as_of_date"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import build_iron_vault_rescue_bundle
+
+                dataset = (query.get("dataset") or ["mesa_october"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                as_of_raw = (query.get("as_of_date") or [DEFAULT_SYNTHETIC_AS_OF_DATE])[0].strip()
+                try:
+                    as_of_str = parse_explicit_as_of_date(as_of_raw).isoformat()
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    vault_payload = build_iron_vault_rescue_bundle(
+                        dataset=dataset,
+                        as_of_date=as_of_str,
+                    )
+                    encoded = json.dumps(vault_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                except (OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
                 payload_sha = sha256_bytes(encoded)
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")

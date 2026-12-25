@@ -1,0 +1,6 @@
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+requirements-optiplex.txt
+tests/test_iron_vault_harden_v44.py
+docs/IRON_VAULT_HARDENING_V44_REPORT.md
+docs/IRON_VAULT_V44_CHANGED_SOURCE_PATHS.txt

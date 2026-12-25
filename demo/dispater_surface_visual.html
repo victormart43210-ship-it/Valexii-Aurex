@@ -176,13 +176,25 @@ html,body{
 .v29-render-btn:disabled{opacity:.45;color:#64748B;cursor:not-allowed}
 #uplot-telemetry-strip{
   position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bottombar-h) + 12px);
-  width:min(540px, calc(100vw - 420px));min-width:260px;height:44px;
+  width:min(580px, calc(100vw - 420px));min-width:280px;height:44px;
   display:flex;align-items:center;gap:8px;padding:3px 8px;
   background:var(--panel);border:1px solid var(--hairline);border-top:1px solid #38BDF8;
   border-radius:var(--radius);z-index:var(--z-hud);pointer-events:auto;
 }
-.v29-uplot-meta{display:flex;flex-direction:column;gap:1px;min-width:118px;flex-shrink:0}
-.v29-uplot-title{font-size:8.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase;white-space:nowrap}
+#uplot-telemetry-strip.openmct-critical{border-top:2px solid #EF4444}
+#uplot-telemetry-strip.openmct-warning{border-top:2px solid #F59E0B}
+#uplot-telemetry-strip.openmct-nominal{border-top:2px solid #22C55E}
+.v29-uplot-meta{display:flex;flex-direction:column;gap:1px;min-width:146px;flex-shrink:0}
+.v29-uplot-title{font-size:8.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.v38-openmct-badge{display:inline-flex;align-items:center;padding:0 4px;font-size:7.5px;letter-spacing:.05em;border:1px solid #64748B;color:#cbd5e1;background:#070B12;font-variant-numeric:tabular-nums;border-radius:var(--radius)}
+.v38-openmct-badge.nominal{border-color:#22C55E;color:#22C55E}
+.v38-openmct-badge.warning{border-color:#F59E0B;color:#F59E0B}
+.v38-openmct-badge.critical{border-color:#EF4444;color:#EF4444}
+.v38-openmct-dots{display:inline-flex;align-items:center;gap:3px;font-size:7.5px;color:#94a3b8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v38-mct-dot{display:inline-block;width:6px;height:6px;border:1px solid #64748B;background:#070B12}
+.v38-mct-dot.nominal{background:#22C55E;border-color:#22C55E}
+.v38-mct-dot.warning{background:#F59E0B;border-color:#F59E0B}
+.v38-mct-dot.critical{background:#EF4444;border-color:#EF4444}
 #uplot-telemetry-readout{font-size:8.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 #uplot-spark-mount{flex:1 1 auto;min-width:0;height:32px;overflow:hidden;background:#070B12;border:1px solid var(--hairline)}
 #uplot-spark-mount .uplot{background:#070B12;color:var(--dim);font-family:var(--font)}
@@ -201,14 +213,165 @@ html,body{
   border-radius:var(--radius);
 }
 
-/* Ultra-thin floating Sovereign Acuity top bar */
+/* V38.1 Palantir Blueprint + IBM Carbon flex-column top stack (zero overlap on 1366x768) */
+#hud-top-stack{
+  position:fixed;top:8px;left:8px;right:8px;
+  display:flex;flex-direction:column;gap:4px;
+  z-index:calc(var(--z-hud) + 2);pointer-events:none;
+}
+#hud-top-stack > *{pointer-events:auto}
 #top-bar{
-  top:8px;left:8px;right:8px;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:5px 10px;min-height:40px;max-height:42vh;overflow-y:auto;
+  position:static;width:100%;
+  display:flex;align-items:center;justify-content:space-between;gap:5px 8px;
+  padding:5px 10px;min-height:40px;height:auto;overflow:visible;
   border-top:2px solid var(--ws-accent);
   flex-wrap:wrap;z-index:calc(var(--z-hud) + 2);
 }
+.v37-morph-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 6px;min-height:22px;border:1px solid #38BDF8;
+  background:#070B12;color:#38BDF8;font-size:9px;letter-spacing:.05em;
+  white-space:nowrap;border-radius:var(--radius);font-variant-numeric:tabular-nums;flex-shrink:0;
+}
+.v37-popover-btn{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 8px;min-height:24px;border:1px solid var(--hairline-hi);
+  background:var(--panel-elev);color:var(--text);font-size:9.5px;
+  letter-spacing:.04em;white-space:nowrap;border-radius:var(--radius);cursor:pointer;flex-shrink:0;
+}
+.v37-popover-btn[aria-expanded="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
+.v37-popover{
+  position:fixed;top:calc(var(--topbar-h) + var(--crumb-h) + 18px);right:8px;
+  width:368px;max-width:calc(100vw - 16px);
+  max-height:calc(100vh - var(--topbar-h) - var(--crumb-h) - var(--bottombar-h) - 34px);
+  overflow-y:auto;display:none;flex-direction:column;gap:8px;
+  padding:10px 11px;background:#0D131F;border:1px solid #1F2D45;
+  border-top:2px solid #38BDF8;border-radius:var(--radius);z-index:var(--z-popover);
+  font-variant-numeric:tabular-nums;
+}
+.v37-popover.open{display:flex}
+.v37-pop-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1F2D45;padding-bottom:5px}
+.v37-pop-head strong{font-size:10px;letter-spacing:.08em;color:#38BDF8;text-transform:uppercase}
+.v37-pop-sec{display:flex;flex-direction:column;gap:5px;border:1px solid #1F2D45;background:#070B12;padding:7px 8px;border-radius:var(--radius)}
+.v37-pop-lbl{display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:.06em;color:#94a3b8;text-transform:uppercase}
+.v37-pop-lbl b{color:#e4ecf3;font-variant-numeric:tabular-nums}
+.v37-seg-group{display:inline-flex;width:100%;border:1px solid #1F2D45;background:#0D131F;border-radius:var(--radius)}
+.v37-seg-btn{flex:1;border:0;background:transparent;color:#94a3b8;padding:4px 6px;min-height:24px;font-size:9.5px;letter-spacing:.04em;cursor:pointer;border-radius:0}
+.v37-seg-btn:hover{color:#e4ecf3;background:#162032}
+.v37-seg-btn[aria-pressed="true"]{color:#070B12;background:#38BDF8;font-weight:700}
+.v37-layer-pills{display:flex;flex-wrap:wrap;gap:4px}
+.v37-pill{padding:2px 6px;min-height:20px;font-size:8.5px;letter-spacing:.04em;border:1px solid #1F2D45;background:#162032;color:#94a3b8;cursor:pointer;border-radius:var(--radius)}
+.v37-pill[aria-pressed="true"]{border-color:#22C55E;color:#22C55E;background:#0D131F}
+.v37-pill[data-cad-layer="HOLD_DEFECT"][aria-pressed="true"]{border-color:#EF4444;color:#EF4444}
+.v37-pill[data-cad-layer="AMELIORATION_SHELL"][aria-pressed="true"]{border-color:#38BDF8;color:#38BDF8}
+.v37-pill[data-cad-layer="GRID_AXES"][aria-pressed="true"]{border-color:#94a3b8;color:#e4ecf3}
+.v37-slider-row{display:flex;align-items:center;gap:6px}
+.v37-slider-row input[type=range]{flex:1 1 auto;accent-color:#38BDF8;cursor:pointer}
+.v37-btn-grid{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.v37-meta-line{font-size:8.5px;color:#94a3b8;font-variant-numeric:tabular-nums;line-height:1.35}
+/* V38.1 Aerospace REANA: Right-side Monday-Morning Launch Brief slide-over drawer (closed by default) */
+#monday-brief-panel{
+  position:fixed;top:calc(var(--topbar-h) + var(--crumb-h) + 18px);right:8px;
+  bottom:calc(var(--bottombar-h) + 16px);
+  width:372px;max-width:calc(100vw - 16px);
+  overflow-y:auto;display:none;flex-direction:column;gap:6px;
+  padding:9px 11px;background:#0D131F;border:1px solid #1F2D45;
+  border-top:2px solid #38BDF8;border-radius:var(--radius);
+  z-index:var(--z-drawer);font-variant-numeric:tabular-nums;
+}
+#monday-brief-panel[hidden]{display:none !important}
+#monday-brief-panel.open{display:flex}
+.v38-brief-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1F2D45;padding-bottom:4px}
+.v38-brief-head strong{font-size:9.5px;letter-spacing:.08em;color:#38BDF8;text-transform:uppercase}
+.v38-brief-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.v38-mct-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.v38-mct-card{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 6px;border:1px solid #1F2D45;background:#070B12;font-size:8.5px;border-radius:var(--radius)}
+.v38-mct-card .lbl{color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v38-mct-card .val{color:#e4ecf3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v38-mct-card.nominal{border-left:2px solid #22C55E}
+.v38-mct-card.warning{border-left:2px solid #F59E0B}
+.v38-mct-card.critical{border-left:2px solid #EF4444}
+.v38-brief-list{display:flex;flex-direction:column;gap:4px}
+.v38-brief-item{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border:1px solid #1F2D45;background:#070B12;border-radius:var(--radius)}
+.v38-brief-item.critical{border-left:2px solid #EF4444}
+.v38-brief-item.warning{border-left:2px solid #F59E0B}
+.v38-brief-item.nominal{border-left:2px solid #22C55E}
+.v38-brief-item-top{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:8.5px}
+.v38-brief-item-title{font-size:9px;color:#e4ecf3;line-height:1.3}
+.v38-brief-item-foot{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:8px;color:#94a3b8}
+.v38-trace-btn{padding:2px 6px;min-height:20px;font-size:8.5px;letter-spacing:.04em;border:1px solid #38BDF8;background:#0D131F;color:#38BDF8;cursor:pointer;border-radius:var(--radius);white-space:nowrap}
+.v38-trace-btn:hover{background:#38BDF8;color:#070B12;font-weight:700}
+.v38-reana-chain{padding:4px 6px;border:1px solid #1F2D45;background:#070B12;font-size:8px;color:#94a3b8;line-height:1.35;word-break:break-word;font-variant-numeric:tabular-nums}
+.v38-cg-sep{color:#64748B;font-weight:400}
+@media (max-width:720px){#monday-brief-panel{width:calc(100vw - 16px)}}
+/* V39 Operation Nordic-Med Clarity: Plain-English Explainer slide-over (closed by default) */
+#nordic-xai-panel{
+  position:fixed;top:calc(var(--topbar-h) + var(--crumb-h) + 18px);right:8px;
+  bottom:calc(var(--bottombar-h) + 16px);
+  width:386px;max-width:calc(100vw - 16px);
+  overflow-y:auto;display:none;flex-direction:column;gap:7px;
+  padding:10px 12px;background:#0D131F;border:1px solid #1F2D45;
+  border-top:2px solid #22C55E;border-radius:var(--radius);
+  z-index:var(--z-drawer);font-variant-numeric:tabular-nums;
+}
+#nordic-xai-panel[hidden]{display:none !important}
+#nordic-xai-panel.open{display:flex}
+.v39-xai-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1F2D45;padding-bottom:5px}
+.v39-xai-head strong{font-size:9.5px;letter-spacing:.08em;color:#22C55E;text-transform:uppercase}
+.v39-xai-summary{padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #38BDF8;background:#070B12;font-size:9.5px;color:#e4ecf3;line-height:1.45;border-radius:var(--radius)}
+.v39-xai-card{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border:1px solid #1F2D45;background:#070B12;border-radius:var(--radius)}
+.v39-xai-card.logic{border-left:2px solid #38BDF8}
+.v39-xai-card.fix{border-left:2px solid #22C55E}
+.v39-xai-card.precedent{border-left:2px solid #F59E0B}
+.v39-xai-lbl{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:8px;letter-spacing:.06em;color:#94a3b8;text-transform:uppercase}
+.v39-xai-code{font-size:9px;color:#e4ecf3;line-height:1.4;word-break:break-word;background:#0D131F;border:1px solid #1F2D45;padding:5px 6px;border-radius:var(--radius)}
+.v39-pol-row{display:flex;flex-wrap:wrap;gap:4px}
+.v39-pol-chip{padding:1px 5px;font-size:7.5px;letter-spacing:.05em;border:1px solid #64748B;color:#cbd5e1;background:#0D131F;border-radius:var(--radius)}
+.v39-pol-chip.pos{border-color:#22C55E;color:#22C55E}
+.v39-pol-chip.neg{border-color:#EF4444;color:#EF4444}
+.v39-svg-wrap{background:#0D131F;border:1px solid #1F2D45;border-radius:var(--radius);padding:5px 6px}
+.v39-svg-legend{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:5px;font-size:8px;color:#cbd5e1;font-variant-numeric:tabular-nums}
+.v39-legend-item{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.v39-legend-sw{display:inline-block;width:7px;height:7px;margin-right:4px;vertical-align:middle;flex-shrink:0}
+.v39-tab-row{display:flex;flex-wrap:wrap;gap:4px}
+.v39-tab-btn{padding:2px 6px;min-height:20px;font-size:8px;border:1px solid #1F2D45;background:#070B12;color:#94a3b8;cursor:pointer;border-radius:var(--radius)}
+.v39-tab-btn[aria-pressed="true"]{border-color:#22C55E;color:#070B12;background:#22C55E;font-weight:700}
+.v39-prec-badge{display:inline-flex;align-items:center;padding:1px 5px;font-size:7.5px;border:1px solid #F59E0B;color:#F59E0B;background:#0D131F;border-radius:var(--radius);font-weight:700;letter-spacing:.04em}
+.v39-xai-body{font-size:9px;color:#cbd5e1;line-height:1.4}
+@media (max-width:720px){#nordic-xai-panel{width:calc(100vw - 16px)}}
+/* V41/V42 Brain Trust inside XAELI drawer (closed by default, zero gradients, zero overlap) */
+#rea-brain-trust-panel{
+  position:static;top:auto;right:auto;bottom:auto;
+  width:100%;max-width:100%;
+  overflow-y:visible;display:none;flex-direction:column;gap:7px;
+  padding:8px 0 0;background:transparent;border:0;
+  border-top:2px solid #38BDF8;border-radius:0;
+  z-index:auto;font-variant-numeric:tabular-nums;
+}
+#rea-brain-trust-panel[hidden]{display:none !important}
+#rea-brain-trust-panel.open{display:flex}
+.v41-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.v41-kpi-card{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border:1px solid #1F2D45;background:#070B12;border-radius:var(--radius)}
+.v41-kpi-card span{font-size:8px;color:#94a3b8;letter-spacing:.05em;text-transform:uppercase}
+.v41-kpi-card b{font-size:11px;color:#e4ecf3;font-variant-numeric:tabular-nums}
+.v41-kpi-card.ok{border-left:2px solid #22C55E}
+.v41-kpi-card.warn{border-left:2px solid #F59E0B}
+.v41-kpi-card.crit{border-left:2px solid #EF4444}
+.v41-sim-box{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #38BDF8;background:#070B12;border-radius:var(--radius)}
+.v41-sim-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.v41-sim-row select{flex:1 1 130px;min-width:0;max-width:100%}
+.v41-sim-out{padding:6px 7px;border:1px solid #1F2D45;background:#0D131F;font-size:8.5px;color:#cbd5e1;line-height:1.4;border-radius:var(--radius);overflow-wrap:anywhere}
+.v41-rec-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;padding-right:2px}
+.v41-rec-item{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:0 0 auto;width:100%;height:auto;min-height:auto;overflow:visible;text-align:left;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #F59E0B;background:#070B12;color:#e4ecf3;font-size:8.5px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:break-word;border-radius:var(--radius);cursor:pointer}
+.v41-rec-item:hover{border-color:#38BDF8;background:#162032}
+.v41-rec-item > b,.v41-rec-item > div{display:block;width:100%;height:auto;min-height:auto;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.v41-rec-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;height:auto;overflow:visible;font-size:8px;line-height:1.35;color:#94a3b8}
+.v41-viol-badge{display:inline-flex;align-items:center;padding:1px 5px;border:1px solid #F59E0B;color:#F59E0B;background:#0D131F;border-radius:var(--radius);font-size:7.5px;font-weight:700;line-height:1.25}
+.v41-viol-badge.crit{border-color:#EF4444;color:#EF4444}
+.v42-latam-box{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #22C55E;background:#070B12;border-radius:var(--radius);font-size:8.5px;line-height:1.4;color:#cbd5e1;overflow-wrap:anywhere}
+.v42-latam-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.v42-latam-input{flex:1 1 160px;min-width:0;padding:4px 6px;border:1px solid #1F2D45;background:#0D131F;color:#e4ecf3;font-size:8.5px;border-radius:var(--radius)}
+.v42-bt-ctx{font-size:8px;line-height:1.4;color:#cbd5e1;border-left:2px solid #38BDF8;background:#070B12;padding:5px 7px;overflow-wrap:anywhere}
 .ws-switch{
   display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:#070b12;
   flex-shrink:0;
@@ -225,7 +388,7 @@ html,body{
   color:#060814;background:var(--ice);
 }
 #breadcrumb-bar{
-  top:calc(var(--topbar-h) + 12px);left:8px;right:8px;
+  position:static;width:100%;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:3px 9px;min-height:24px;font-size:9.5px;color:var(--dim);
   border-left:2px solid var(--ws-accent);flex-wrap:wrap;z-index:calc(var(--z-hud) + 1);
@@ -581,6 +744,25 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .v34-pm-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--text);padding:4px 6px;font-size:9px;cursor:pointer;text-align:left;border-radius:var(--radius);font-variant-numeric:tabular-nums}
 .v34-pm-row:hover,.v34-pm-row:focus-visible{border-color:#22C55E;background:#0e1f1c}
 .v34-pm-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v36-rf-card{border:1px solid var(--hairline-hi);border-top:2px solid #38BDF8;background:#0D131F;padding:7px 8px;margin-top:7px;margin-bottom:7px;border-radius:var(--radius)}
+.v36-rf-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.v36-rf-title{font-size:9.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase}
+.v36-rf-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.v36-rf-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid #1F2D45;background:#070B12;color:var(--dim);cursor:pointer;border-radius:var(--radius)}
+.v36-rf-tab[aria-pressed="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
+.v36-rf-svg-wrap{background:#070B12;border:1px solid #1F2D45;border-radius:var(--radius);padding:4px;margin-bottom:6px;overflow-x:auto}
+.v36-rf-grid-wrap{max-height:190px;overflow-y:auto;border:1px solid #1F2D45;border-radius:var(--radius);background:#070B12}
+.v36-rf-table{width:100%;border-collapse:collapse;font-size:8.5px;font-variant-numeric:tabular-nums}
+.v36-rf-table thead th{position:sticky;top:0;z-index:1;background:#0D131F;color:#94a3b8;text-align:left;padding:4px 5px;border-bottom:1px solid #1F2D45;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.v36-rf-table tbody tr{border-bottom:1px solid rgba(31,45,69,0.6);cursor:pointer}
+.v36-rf-table tbody tr:hover,.v36-rf-table tbody tr:focus-visible{background:#122033}
+.v36-rf-table tbody td{padding:3px 5px;color:#e4ecf3;vertical-align:top}
+.v36-rf-badge{display:inline-block;padding:1px 4px;border-radius:2px;font-size:7.5px;font-weight:700;letter-spacing:.04em}
+.v36-rf-badge.ok{background:rgba(34,197,94,0.16);color:#22C55E;border:1px solid #22C55E}
+.v36-rf-badge.warn{background:rgba(245,158,11,0.16);color:#F59E0B;border:1px solid #F59E0B}
+.v36-rf-badge.bad{background:rgba(239,68,68,0.16);color:#EF4444;border:1px solid #EF4444}
+.v36-rf-badge.info{background:rgba(56,189,248,0.16);color:#38BDF8;border:1px solid #38BDF8}
+.v36-rf-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
 .v29-render-btn.clarity[aria-pressed="true"]{color:#070B12;background:#22C55E;font-weight:700}
 .legend{display:flex;gap:10px;flex-wrap:nowrap;align-items:center;font-size:9.5px;color:var(--dim);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.28)}
@@ -765,19 +947,33 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 <canvas id="stage-webgl" data-renderer="THREEJS_WEBGL" aria-label="Hardware-accelerated Three.js 3D viewport"></canvas>
 <div id="tooltip"></div>
 
-<header id="top-bar" class="hud bar">
+<div id="hud-top-stack">
+<header id="top-bar" class="bar">
   <div class="brand-cluster">
     <div id="workspace-switch" class="ws-switch" role="group" aria-label="Workspace Switcher">
       <button id="ws-btn-dispater" class="ws-btn active" type="button" data-workspace="dispater" aria-pressed="true" title="DISPATER Business Operations Overview">DISPATER</button>
       <button id="ws-btn-rea" class="ws-btn" type="button" data-workspace="rea" aria-pressed="false" title="Business Reconstruction (REA) Analysis Workspace">REA</button>
     </div>
-    <span class="brand-title" title="Offline Orthographic CANVAS2D Surface (Three.js/WebGL not implemented)">VALEXII // SAX.OS</span>
-    <span class="brand-sep">|</span>
-    <div class="metrics-inline" id="live-metrics">Loading live assessment...</div>
-    <span id="lens-sig-row" class="lens-sig-row" title="Active lens visual grammar signature">LENS:DISPATER · CHAMFERED_BAY_DETACHED_STANDOFF · ASSEMBLED/XZ</span>
+    <span class="brand-title" title="Offline Orthographic Surface (DISPATER | SAX.OS)">DISPATER | SAX.OS</span>
+    <span id="saxos-morphology-badge" class="v37-morph-badge" title="Active SAX.OS Operational Morphology Profile">MORPH: SYNCING...</span>
   </div>
 
-  <div class="search-wrap" id="search-wrap">
+  <select id="dataset-sel" aria-label="Dataset or Scenario" title="Select workspace scenario or dataset">
+    <optgroup id="optgrp-dispater" label="DISPATER Workbooks &amp; Scenarios">
+      <option value="mesa_october" data-ws="dispater">mesa_october</option>
+      <option value="mesa_revised" data-ws="dispater">mesa_revised</option>
+      <option value="scenario:permian_iron_hold" data-ws="dispater">permian_iron_hold</option>
+      <option value="scenario:hostile_intake_quarantine" data-ws="dispater">hostile_intake_quarantine</option>
+    </optgroup>
+    <optgroup id="optgrp-rea" label="REA Labs &amp; Scenarios">
+      <option value="rea:generic" data-ws="rea">default REA (generic)</option>
+      <option value="rea:self_rea" data-ws="rea">Self-REA (FAMIX/MSE)</option>
+      <option value="scenario:oss_rea_adaptation" data-ws="rea">oss_rea_adaptation</option>
+      <option value="scenario:medaurus_containment" data-ws="rea">medaurus_containment</option>
+    </optgroup>
+  </select>
+
+  <div class="search-wrap" id="search-wrap" style="flex:0 1 220px;min-width:140px">
     <div class="search-box">
       <span class="kbd" title="Press / to focus">/</span>
       <input
@@ -785,7 +981,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
         type="text"
         autocomplete="off"
         spellcheck="false"
-        placeholder="Search ID, Sheet!Cell, finding, adapter..."
+        placeholder="Search ID, Sheet!Cell, finding..."
         aria-label="Command Search"
       >
       <button id="search-clear" type="button" title="Clear search (Esc)">x</button>
@@ -793,51 +989,14 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <div id="search-results" role="listbox" aria-label="Search Results"></div>
   </div>
 
-  <div class="ctrl-cluster">
-    <button id="btn-ctx-nav" type="button" aria-expanded="false" aria-controls="context-nav" title="Toggle contextual navigation rail">Nav</button>
-    <select id="lens-sel" aria-label="Surface Lens" title="Switch product/REA lens">
-      <option value="dispater">DISPATER</option>
-      <option value="generic">SAX.OS REA</option>
-      <option value="medaurus">MEDAURUS</option>
-    </select>
-    <select id="dataset-sel" aria-label="Dataset or Scenario" title="Select workspace scenario or dataset">
-      <optgroup id="optgrp-dispater" label="DISPATER Workbooks &amp; Scenarios">
-        <option value="mesa_october" data-ws="dispater">mesa_october</option>
-        <option value="mesa_revised" data-ws="dispater">mesa_revised</option>
-        <option value="scenario:permian_iron_hold" data-ws="dispater">permian_iron_hold</option>
-        <option value="scenario:hostile_intake_quarantine" data-ws="dispater">hostile_intake_quarantine</option>
-      </optgroup>
-      <optgroup id="optgrp-rea" label="REA Labs &amp; Scenarios">
-        <option value="rea:generic" data-ws="rea">default REA (generic)</option>
-        <option value="rea:self_rea" data-ws="rea">Self-REA (FAMIX/MSE)</option>
-        <option value="scenario:oss_rea_adaptation" data-ws="rea">oss_rea_adaptation</option>
-        <option value="scenario:medaurus_containment" data-ws="rea">medaurus_containment</option>
-      </optgroup>
-    </select>
-    <div class="preset-group" id="preset-bar"></div>
-    <button id="btn-intake" type="button" title="Import read-only CSV snapshot records">Import CSV</button>
-    <button id="btn-flow" type="button" title="Inspect cash flow, unpaid invoices, and safety compliance">Cash &amp; Compliance</button>
-    <button id="btn-caplab" type="button" aria-expanded="false" aria-controls="caplab-drawer" title="Open read-only engineering tool readiness check (10 tools)">Tool Check</button>
-    <div class="teardown-scrubber">
-      <select id="teardown-stage" aria-label="2.75D Teardown Stage" title="Exploded 2.75D Assembly Stage">
-        <option value="ASSEMBLED">ASSEMBLED</option>
-        <option value="AXIAL_SPLIT">AXIAL_SPLIT</option>
-        <option value="ISOLATED_CHAIN">ISOLATED_CHAIN</option>
-        <option value="HOLD_QUARANTINE">HOLD_QUARANTINE</option>
-      </select>
-      <input id="teardown-range" type="range" min="0" max="100" step="5" value="0" aria-label="2.75D Teardown Scrubber" title="Continuous 2.75D Teardown Factor">
-    </div>
-    <button id="btn-explode" type="button">Assembled</button>
-    <button id="btn-slice" type="button" title="Toggle 2D Orthographic Provenance Slice Inset">2D Slice</button>
-    <button id="btn-zoom-in" type="button" title="Zoom In">+</button>
-    <button id="btn-zoom-out" type="button" title="Zoom Out">-</button>
-    <button id="btn-reset" type="button">Reset</button>
+  <div class="ctrl-cluster" style="flex-wrap:nowrap">
+    <button id="btn-ctx-nav" type="button" aria-expanded="false" aria-controls="context-nav" title="Overview navigation rail">Overview</button>
+    <button id="btn-flow" type="button" title="Inspect cash flow, unpaid invoices, and safety compliance">Flow/DOT</button>
     <a id="link-sax-teardown" class="teardown-link" href="/sax-os-3d-teardown" title="Open SAX.OS Self-REA 3D Tandem Teardown Engine">3D Teardown</a>
-    <div id="renderer-toggle-group" class="v29-render-group" role="group" aria-label="Viewport Renderer">
-      <button type="button" id="btn-render-webgl" class="v29-render-btn" data-renderer-mode="webgl" aria-pressed="true" title="Three.js WebGL hardware-accelerated 3D viewport">WebGL</button>
-      <button type="button" id="btn-render-canvas2d" class="v29-render-btn" data-renderer-mode="canvas2d" aria-pressed="false" title="Canvas2D orthographic fallback viewport">2D</button>
-      <button type="button" id="btn-clarity-4k" class="v29-render-btn clarity" aria-pressed="false" title="Toggle HiDPI 4K clarity scaling (up to 2.5x DPR)">4K Clarity</button>
-    </div>
+    <button id="btn-monday-brief" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="monday-brief-panel" title="Toggle Monday-Morning Launch Brief (NASA Open MCT + DARPA LineUp + CERN REANA)">Monday Brief</button>
+    <button id="btn-nordic-explain" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="nordic-xai-panel" title="Open Plain-English Explainer (Tsetlin, shapr, NTNU CBR, LORE_sa, RAWGraphs)">Explain</button>
+    <button id="btn-cad-view-popover" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="cad-view-popover" title="Anastylosis Render Modes, Clipping Plane, Then-vs-Now Curtain &amp; DXF Export">CAD &amp; View ▾</button>
+    <button id="btn-ops-popover" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="ops-popover" title="Adapters, Audit Core, Gate Interlock, Intake Lock, Import CSV &amp; Tool Check">Ops ▾</button>
     <button id="xaeli-orb-btn" type="button" aria-expanded="false" aria-controls="xaeli-drawer" title="Open XAELI advisory intelligence and model panel">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/>
@@ -851,7 +1010,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   </div>
 </header>
 
-<nav id="breadcrumb-bar" class="hud bar" aria-label="Semantic Breadcrumbs">
+<nav id="breadcrumb-bar" class="bar" aria-label="Semantic Breadcrumbs">
   <div class="crumb-trail" id="crumb-trail">
     <span class="crumb-node macro" title="Company Overview">MACRO: OMNIVISION</span>
     <span class="crumb-sep">-&gt;</span>
@@ -862,6 +1021,149 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   <span id="zoom-tier-badge" class="zoom-tier-pill" title="Semantic zoom disclosure tier">SCALE: MESO</span>
   <span id="scene-state-banner" class="loading" role="status" aria-live="polite">LOADING...</span>
 </nav>
+</div>
+
+<section id="cad-view-popover" class="v37-popover" role="dialog" aria-label="CAD and Anastylosis View Controls">
+  <div class="v37-pop-head">
+    <strong>CAD &amp; Anastylosis Reconstruction</strong>
+    <button id="cad-view-popover-close" type="button" style="padding:2px 6px;font-size:9px">Close</button>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Render Mode (Voyager)</span><b id="anastylosis-mode-readout">SOLID</b></div>
+    <div id="anastylosis-render-group" class="v37-seg-group" role="group" aria-label="Anastylosis Render Mode">
+      <button type="button" class="v37-seg-btn" data-anastylosis-mode="solid" aria-pressed="true">Solid</button>
+      <button type="button" class="v37-seg-btn" data-anastylosis-mode="xray" aria-pressed="false">X-Ray</button>
+      <button type="button" class="v37-seg-btn" data-anastylosis-mode="blueprint" aria-pressed="false">Blueprint</button>
+    </div>
+    <div id="anastylosis-layer-pills" class="v37-layer-pills" role="group" aria-label="CAD Layer Filters">
+      <button type="button" class="v37-pill" data-cad-layer="EXTANT_VERIFIED" aria-pressed="true">EXTANT_VERIFIED</button>
+      <button type="button" class="v37-pill" data-cad-layer="HOLD_DEFECT" aria-pressed="true">HOLD_DEFECT</button>
+      <button type="button" class="v37-pill" data-cad-layer="AMELIORATION_SHELL" aria-pressed="true">AMELIORATION_SHELL</button>
+      <button type="button" class="v37-pill" data-cad-layer="GRID_AXES" aria-pressed="true">GRID_AXES</button>
+    </div>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Cross-Section Clipping (Potree)</span><b id="anastylosis-clip-readout">100%</b></div>
+    <div class="v37-slider-row">
+      <input id="anastylosis-clip-range" type="range" min="10" max="100" step="2" value="100" aria-label="Cross-Section Clipping Plane">
+    </div>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Then vs. Now Curtain (OpenSeadragon)</span><b id="anastylosis-curtain-readout">0% AMELIORATED</b></div>
+    <div class="v37-slider-row">
+      <span class="v37-meta-line">PAST_RUIN</span>
+      <input id="anastylosis-curtain-range" type="range" min="0" max="100" step="5" value="0" aria-label="Then vs Now Reconstruction Curtain">
+      <span class="v37-meta-line">BLUEPRINT</span>
+    </div>
+    <div id="anastylosis-shell-summary" class="v37-meta-line">Loading morphology &amp; reconstruction shells (AUTO_CLEAR_ALLOWED=False)...</div>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Blueprint &amp; Viewport Actions</span><span>ADVISORY_ONLY</span></div>
+    <div class="v37-btn-grid">
+      <button id="btn-export-dxf" type="button" title="Download offline AutoCAD-compatible ASCII DXF blueprint">Export DXF</button>
+      <button id="btn-clarity-4k" class="v29-render-btn clarity" type="button" aria-pressed="false" title="Toggle HiDPI 4K clarity scaling (up to 2.5x DPR)">4K Clarity</button>
+      <button id="btn-slice" type="button" title="Toggle 2D Orthographic Provenance Slice Inset">2D Slice</button>
+      <button id="btn-explode" type="button">Exploded</button>
+      <button id="btn-zoom-in" type="button" title="Zoom In">+</button>
+      <button id="btn-zoom-out" type="button" title="Zoom Out">-</button>
+      <button id="btn-reset" type="button">Reset</button>
+    </div>
+    <div class="teardown-scrubber" style="margin-top:4px">
+      <select id="teardown-stage" aria-label="2.75D Teardown Stage" title="Exploded Assembly Stage">
+        <option value="ASSEMBLED">ASSEMBLED</option>
+        <option value="AXIAL_SPLIT">AXIAL_SPLIT</option>
+        <option value="ISOLATED_CHAIN">ISOLATED_CHAIN</option>
+        <option value="HOLD_QUARANTINE">HOLD_QUARANTINE</option>
+      </select>
+      <input id="teardown-range" type="range" min="0" max="100" step="5" value="0" aria-label="Teardown Scrubber" title="Continuous Teardown Factor" style="flex:1">
+    </div>
+    <div id="dxf-export-status" class="v37-meta-line">DXF R2010 AC1024 offline export ready.</div>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Topology &amp; City (V40/V41)</span><span>BVH PICKING</span></div>
+    <div class="v37-layer-pills" role="group" aria-label="Edge Bundling, Metric City and Vortex Flow">
+      <button id="btn-toggle-edge-bundles" type="button" class="v37-pill" aria-pressed="true" title="Render smooth Wallinger cubic-Bezier bundled corridors with flow ticks">Edge Bundles</button>
+      <button id="btn-toggle-metric-city" type="button" class="v37-pill" aria-pressed="false" title="Switch 3D view to CodeCharta / BabiaXR stepped district towers">Metric City</button>
+      <button id="btn-toggle-vortex-flow" type="button" class="v37-pill" aria-pressed="false" title="Render Viktor Schauberger centripetal Self-REA vortex with crimson centrifugal-turbulence arcs">Vortex Flow</button>
+    </div>
+    <div id="v40-city-status" class="v37-meta-line">Edge Bundles ON · Metric City ready · ADVISORY_ONLY · RECOVERY=$0.00</div>
+    <div id="v41-vortex-status" class="v37-meta-line">Vortex Flow ready · 172/172 Self-REA · ZERO_DISK_WRITE</div>
+  </div>
+</section>
+
+<section id="ops-popover" class="v37-popover" role="dialog" aria-label="Operations and Secondary Governance Controls">
+  <div class="v37-pop-head">
+    <strong>Ops · Secondary Controls</strong>
+    <button id="ops-popover-close" type="button" style="padding:2px 6px;font-size:9px">Close</button>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Adapters &amp; Lens</span><span>READ-ONLY</span></div>
+    <div class="v37-btn-grid">
+      <select id="lens-sel" aria-label="Surface Lens" title="Switch product/REA lens">
+        <option value="dispater">DISPATER</option>
+        <option value="generic">SAX.OS REA</option>
+        <option value="medaurus">MEDAURUS</option>
+      </select>
+      <div class="preset-group" id="preset-bar"></div>
+    </div>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Audit Core, Gate Interlock &amp; Intake Lock</span><span>HOLD</span></div>
+    <div class="v37-btn-grid">
+      <button id="btn-intake" type="button" title="Import read-only CSV snapshot records">Import CSV</button>
+      <button id="btn-caplab" type="button" aria-expanded="false" aria-controls="caplab-drawer" title="Open read-only engineering tool readiness check (10 tools)">Tool Check</button>
+      <button id="ops-btn-adapters" type="button" title="Focus Intake Adapters">Adapters</button>
+      <button id="ops-btn-audit-core" type="button" title="Focus Audit Core">Audit Core</button>
+      <button id="ops-btn-gate-interlock" type="button" title="Focus Gate Interlock">Gate Interlock</button>
+      <button id="ops-btn-intake-lock" type="button" title="Inspect Intake Lock &amp; SHA-256 baseline">Intake Lock</button>
+    </div>
+  </div>
+  <div class="v37-pop-sec">
+    <div class="v37-pop-lbl"><span>Viewport Engine</span><span>CANVAS2D FALLBACK</span></div>
+    <div id="renderer-toggle-group" class="v29-render-group" role="group" aria-label="Viewport Renderer">
+      <button type="button" id="btn-render-webgl" class="v29-render-btn" data-renderer-mode="webgl" aria-pressed="true" title="Three.js WebGL hardware-accelerated 3D viewport">WebGL</button>
+      <button type="button" id="btn-render-canvas2d" class="v29-render-btn" data-renderer-mode="canvas2d" aria-pressed="false" title="Canvas2D orthographic fallback viewport">2D</button>
+    </div>
+    <div class="metrics-inline" id="live-metrics" style="display:flex;white-space:normal">Loading live assessment...</div>
+    <span id="lens-sig-row" class="lens-sig-row" title="Active lens visual grammar signature">LENS:DISPATER · CHAMFERED_BAY_DETACHED_STANDOFF · ASSEMBLED/XZ</span>
+  </div>
+</section>
+
+<section id="monday-brief-panel" hidden role="region" aria-label="Monday-Morning Launch Brief">
+  <div class="v38-brief-head">
+    <strong>Monday-Morning Brief</strong>
+    <div class="v38-brief-actions">
+      <span id="brief-overall-badge" class="v38-openmct-badge">SYNCING</span>
+      <button id="btn-export-reana-yaml" type="button" style="padding:2px 6px;font-size:8.5px" title="Export reproducible offline CERN REANA YAML workflow manifest">Export REANA YAML</button>
+      <button id="monday-brief-close" type="button" style="padding:2px 6px;font-size:9px" aria-label="Collapse Monday-Morning Brief">x</button>
+    </div>
+  </div>
+  <div id="brief-openmct-grid" class="v38-mct-grid" aria-label="NASA Open MCT Limit-State Channels"></div>
+  <div id="brief-reana-chain" class="v38-reana-chain" aria-live="polite">REANA chain: intake -&gt; reconcile -&gt; dot_readiness -&gt; monday_brief (ADVISORY_ONLY · RECOVERY=$0.00)</div>
+  <div id="brief-ranked-list" class="v38-brief-list" aria-label="DARPA LineUp Ranked Priority Actions"></div>
+  <div id="brief-status-line" class="v37-meta-line">Loading /api/imperium/reana-telemetry...</div>
+</section>
+
+<section id="nordic-xai-panel" hidden role="region" aria-label="Plain-English Explainer">
+  <div class="v39-xai-head">
+    <strong>Plain-English Explainer</strong>
+    <div class="v38-brief-actions">
+      <span id="nordic-xai-dataset-badge" class="v38-openmct-badge">ADVISORY</span>
+      <button id="nordic-xai-close" type="button" style="padding:2px 6px;font-size:9px" aria-label="Close Plain-English Explainer">x</button>
+    </div>
+  </div>
+  <div id="nordic-xai-summary" class="v39-xai-summary" aria-live="polite">Loading plain-English explanation...</div>
+  <div class="v39-xai-card">
+    <div class="v39-xai-lbl"><span>Risk Drivers (shapr + RAWGraphs)</span><b id="nordic-xai-exposure">$0.00</b></div>
+    <div id="nordic-xai-svg-mount" class="v39-svg-wrap" aria-label="shapr and RAWGraphs contribution vector bar"></div>
+    <div id="nordic-xai-legend" class="v39-svg-legend"></div>
+  </div>
+  <div id="nordic-xai-tabs" class="v39-tab-row" role="group" aria-label="Select finding explanation"></div>
+  <div id="nordic-xai-precedent" class="v39-xai-card precedent"></div>
+  <div id="nordic-xai-tsetlin" class="v39-xai-card logic"></div>
+  <div id="nordic-xai-lore" class="v39-xai-card fix"></div>
+  <div id="nordic-xai-status-line" class="v37-meta-line">Loading /api/imperium/nordic-med-xai...</div>
+</section>
 
 <aside id="context-nav" class="hud bar" aria-label="Contextual Workspace Navigation">
   <h2>
@@ -1098,9 +1400,11 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   <div class="xaeli-tabs" role="tablist">
     <button id="xaeli-tab-chat" class="xaeli-tab active" type="button" role="tab" aria-selected="true">Conversation</button>
     <button id="xaeli-tab-models" class="xaeli-tab" type="button" role="tab" aria-selected="false">Models / REA</button>
+    <button id="xaeli-tab-brain-trust" class="xaeli-tab" type="button" role="tab" aria-selected="false">Brain Trust</button>
   </div>
   <div id="xaeli-pane-chat" class="xaeli-pane active" role="tabpanel">
     <div id="xaeli-context-chip" class="xaeli-card">Selected evidence: none (scene overview)</div>
+    <div id="xaeli-brain-trust-ctx" class="xaeli-card v42-bt-ctx">Brain Trust context: syncing 172/172 Self-REA &amp; LATAM bridge...</div>
     <div id="xaeli-history" aria-live="polite"></div>
     <textarea id="xaeli-question" maxlength="2000" placeholder="Ask XAELI about the active DISPATER or REA evidence..." aria-label="Ask XAELI"></textarea>
     <div class="btn-row">
@@ -1132,12 +1436,52 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     </div>
     <div id="xaeli-rea-summary" class="xaeli-card">REA registry not loaded.</div>
   </div>
+  <div id="xaeli-pane-brain-trust" class="xaeli-pane" role="tabpanel">
+    <section id="rea-brain-trust-panel" hidden role="region" aria-label="REA and Brain Trust">
+      <div class="v39-xai-head">
+        <strong>REA / Brain Trust (LLM-Grounded)</strong>
+        <div class="v38-brief-actions">
+          <span id="v41-coverage-badge" class="v38-openmct-badge">SYNCING</span>
+          <button id="rea-brain-trust-close" type="button" style="padding:2px 6px;font-size:9px" aria-label="Close REA and Brain Trust">x</button>
+        </div>
+      </div>
+      <div id="v41-kpi-grid" class="v41-kpi-grid" aria-label="Self-REA Health Metrics"></div>
+      <div class="v41-sim-box">
+        <div class="v39-xai-lbl"><span>Hypothetical Move Simulator</span><b>ADVISORY_ONLY · ZERO_DISK_WRITE</b></div>
+        <div class="v41-sim-row">
+          <select id="v41-sim-module" aria-label="Select module for hypothetical move"></select>
+          <select id="v41-sim-layer" aria-label="Select target layer">
+            <option value="intake">intake</option>
+            <option value="audit">audit</option>
+            <option value="gate">gate</option>
+            <option value="surface">surface</option>
+          </select>
+          <button id="btn-v41-simulate-move" type="button" class="v38-trace-btn">Simulate Move</button>
+        </div>
+        <div id="v41-sim-output" class="v41-sim-out" aria-live="polite">Pick a module and target layer to preview exact Decimal coupling &amp; turbulence deltas (AUTO_APPLY_ALLOWED=False).</div>
+      </div>
+      <div class="v39-xai-card">
+        <div class="v39-xai-lbl"><span>Brain Trust Placement Recommendations</span><b id="v41-rec-count">0</b></div>
+        <div id="v41-rec-list" class="v41-rec-list" aria-label="Placement Recommendations"></div>
+      </div>
+      <div class="v42-latam-box">
+        <div class="v39-xai-lbl"><span>Operation Cordillera (V42) · 5 LATAM Engines</span><b>ZERO_GPL</b></div>
+        <div class="v42-latam-row">
+          <input id="v42-note-input" class="v42-latam-input" type="text" maxlength="2000" placeholder="EN/ES field note (e.g. TRK-201 fuga de aceite frenos 6.5 hrs $1,450.75)" aria-label="Bilingual field note for LPeg and EvoMSA triage">
+          <button id="btn-v42-triage-note" type="button" class="v38-trace-btn">Triage</button>
+        </div>
+        <div id="v42-latam-summary">Loading /api/imperium/latam-research-bridge...</div>
+      </div>
+      <div id="v41-drawer-status-line" class="v37-meta-line">Loading /api/imperium/self-rea-vortex...</div>
+    </section>
+  </div>
 </aside>
 
 <section id="uplot-telemetry-strip" aria-label="4D Temporal Telemetry Strip">
   <div class="v29-uplot-meta">
-    <span class="v29-uplot-title">4D Pulse · t0..t3</span>
+    <span class="v29-uplot-title">4D Pulse · t0..t3 <span id="openmct-state-badge" class="v38-openmct-badge">SYNC</span></span>
     <span id="uplot-telemetry-readout">D:0 O:0 H:0 · t3</span>
+    <span id="openmct-channel-dots" class="v38-openmct-dots" aria-label="Open MCT channel limit states"></span>
   </div>
   <div id="uplot-spark-mount"></div>
 </section>
@@ -1146,7 +1490,6 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   <div class="dock-row-transport" role="group" aria-label="4D Timeline Transport">
     <div id="obsidian-mode-group" class="v27-mode-group" role="group" aria-label="Surface Dimensional Mode">
       <button type="button" class="v27-mode-btn" data-obsidian-mode="3D" aria-pressed="true" title="Standard 3D orthographic assembly">3D</button>
-      <button type="button" class="v27-mode-btn" data-obsidian-mode="3.75D" aria-pressed="false" title="3.75D translucent cyan ghost-shell envelope">3.75D</button>
       <button type="button" class="v27-mode-btn" data-obsidian-mode="4D" aria-pressed="false" title="4D Obsidian Mirror temporal playback (anchored camera)">4D</button>
     </div>
     <button id="btn-obsidian-play" type="button" aria-pressed="false" title="Rewind selected item to t0 and step 1.intake -> 2.audit -> 3.gate -> 4.surface with anchored camera">Play</button>
@@ -1163,8 +1506,9 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
       <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#64748B"></i>[MISS] Missing</span>
       <span><i class="sw" style="background:#0D131F;border-width:2px;border-color:#F59E0B"></i>[QUAR] Quarantine</span>
     </div>
-    <div id="emet-gov-bar" role="status" aria-label="EMET Governance Locks">
-      <b>EMET</b>
+    <div id="emet-gov-bar" role="status" aria-label="Control Gate Governance Locks">
+      <b>CONTROL GATE</b>
+      <span class="v38-cg-sep" aria-hidden="true">·</span>
       <span>PROD=<b>HOLD</b></span>
       <span>FIN_AUTH=<b>NONE</b></span>
       <span>COMP_AUTH=<b>NONE</b></span>
@@ -1441,9 +1785,9 @@ function resize() {
   canvas.style.width = window.innerWidth + 'px';
   canvas.style.height = window.innerHeight + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (typeof webglState !== 'undefined' && webglState.ready && webglState.renderer) {
-    webglState.renderer.setPixelRatio(dpr);
-    webglState.renderer.setSize(window.innerWidth, window.innerHeight, false);
+  if (window.webglState && window.webglState.ready && window.webglState.renderer) {
+    window.webglState.renderer.setPixelRatio(dpr);
+    window.webglState.renderer.setSize(window.innerWidth, window.innerHeight, false);
     if (webglCanvas) {
       webglCanvas.style.width = window.innerWidth + 'px';
       webglCanvas.style.height = window.innerHeight + 'px';
@@ -1495,7 +1839,7 @@ function isHoldQuarantineEntity(ent) {
   const hs = String(ent.hold_state || '');
   return NON_QUALIFIABLE_STATES.has(hs) ||
     String(ent.id || '').startsWith('gate:stop:') ||
-    ent.id === 'gate:hold_interlock' ||
+    ent.id === 'gate:emet_claim_lattice' ||
     ent.id === 'gate:observation_boundary' ||
     ent.id === 'gate:stale_artifact_guard';
 }
@@ -1521,7 +1865,7 @@ function classifyEvidenceClass(obj) {
   }
   if (
     id.startsWith('gate:stop:') ||
-    id === 'gate:hold_interlock' ||
+    id === 'gate:emet_claim_lattice' ||
     id.includes('quarantine') ||
     hs === 'FROZEN_CONTRACT_HOLD' ||
     hs === 'HOLD_LICENSE_REVIEW' ||
@@ -1653,7 +1997,7 @@ function updateBreadcrumbs() {
   if (state.selectedId && state.entityById.has(state.selectedId)) {
     const ent = state.entityById.get(state.selectedId);
     const enc = evidenceEncodingFor(ent);
-    micro.textContent = `MICRO: ${ent.label} [${enc.code}] · ${ent.id}`;
+    micro.textContent = `MICRO: ${sanitizeVisibleGateText(ent.label)} [${enc.code}] · ${ent.id}`;
   } else if (state.scenario) {
     micro.textContent = `MICRO: ${state.scenario} (SCENARIO)`;
   } else if (state.workspace === 'rea') {
@@ -1732,7 +2076,7 @@ function renderContextNav() {
     const enc = evidenceEncodingFor(ent);
     const row = el('button', null, 'ctx-item');
     row.type = 'button';
-    row.append(el('span', ent.label.slice(0, 28)));
+    row.append(el('span', sanitizeVisibleGateText(ent.label).slice(0, 28)));
     row.append(el('span', `[${enc.code}]`, `ctx-tag ${enc.cls}`));
     row.addEventListener('click', () => selectById(ent.id, true));
     listEl.append(row);
@@ -1761,35 +2105,71 @@ function isAbortLikeError(err, signal) {
   return msg.includes('aborted') || msg.includes('abort');
 }
 
-async function fetchSceneJson(url, signal, seq) {
-  if ((signal && signal.aborted) || isStaleFetch(seq)) return { stale: true };
-  let res = null;
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      res = await fetch(url, { signal, cache: 'no-store' });
-      lastErr = null;
-      break;
-    } catch (err) {
-      if (isAbortLikeError(err, signal) || isStaleFetch(seq)) return { stale: true };
-      lastErr = err;
-      const isTransient = err && err.name === 'TypeError';
-      if (!isTransient || attempt === 1) break;
-      await new Promise(resolve => setTimeout(resolve, 140));
-      if ((signal && signal.aborted) || isStaleFetch(seq)) return { stale: true };
+async function fetchJsonWithTimeout(url, opts, timeoutMs) {
+  const options = Object.assign({}, opts || {});
+  const ms = Math.max(500, Number(timeoutMs) || 8000);
+  const ctrl = new AbortController();
+  const outerSignal = options.signal || null;
+  let timedOut = false;
+  let onOuterAbort = null;
+  if (outerSignal) {
+    if (outerSignal.aborted) {
+      ctrl.abort();
+    } else {
+      onOuterAbort = () => {
+        try { ctrl.abort(); } catch (_) {}
+      };
+      outerSignal.addEventListener('abort', onOuterAbort, { once: true });
     }
   }
-  if (lastErr) return { stale: false, networkError: lastErr };
-  if ((signal && signal.aborted) || isStaleFetch(seq)) return { stale: true };
-  let payload = {};
+  const timer = setTimeout(() => {
+    timedOut = true;
+    try { ctrl.abort(); } catch (_) {}
+  }, ms);
+  options.signal = ctrl.signal;
   try {
-    payload = await res.json();
+    const res = await fetch(url, options);
+    let payload = null;
+    try {
+      payload = await res.json();
+    } catch (_) {
+      payload = null;
+    }
+    return { ok: res.ok, status: res.status, payload, timedOut: false, aborted: false };
   } catch (err) {
-    if (isAbortLikeError(err, signal) || isStaleFetch(seq)) return { stale: true };
-    payload = { error: `Invalid JSON (HTTP ${res.status})` };
+    const aborted = Boolean(outerSignal && outerSignal.aborted) || (!timedOut && Boolean(err && err.name === 'AbortError'));
+    return { ok: false, status: 0, payload: null, timedOut, aborted, error: err };
+  } finally {
+    clearTimeout(timer);
+    if (outerSignal && onOuterAbort) {
+      outerSignal.removeEventListener('abort', onOuterAbort);
+    }
   }
+}
+
+async function fetchSceneJson(url, signal, seq) {
   if ((signal && signal.aborted) || isStaleFetch(seq)) return { stale: true };
-  return { stale: false, ok: res.ok, status: res.status, payload };
+  let lastResult = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await fetchJsonWithTimeout(url, { signal, cache: 'no-store' }, 10000);
+    if (result.aborted || isStaleFetch(seq)) return { stale: true };
+    lastResult = result;
+    if (result.ok || result.status > 0) break;
+    const isTransient = result.error && result.error.name === 'TypeError' && !result.timedOut;
+    if (!isTransient || attempt === 1) break;
+    await new Promise(resolve => setTimeout(resolve, 140));
+    if ((signal && signal.aborted) || isStaleFetch(seq)) return { stale: true };
+  }
+  if (!lastResult || lastResult.status === 0) {
+    const msg = lastResult && lastResult.timedOut
+      ? 'Request timed out (10s)'
+      : ((lastResult && lastResult.error && lastResult.error.message) || 'fetch failed');
+    return { stale: false, networkError: new Error(msg) };
+  }
+  const payload = lastResult.payload && typeof lastResult.payload === 'object'
+    ? lastResult.payload
+    : { error: `Invalid JSON (HTTP ${lastResult.status})` };
+  return { stale: false, ok: lastResult.ok, status: lastResult.status, payload };
 }
 
 function activeLensGrammar() {
@@ -2212,7 +2592,7 @@ function drawChamberGrammar(ent, center, active, focusScale) {
     Boolean(ent.style && ent.style.wireframe) ||
     ent.id === 'intake:rea_evidence_chamber' ||
     ent.id === 'audit:receivable_chamber' ||
-    ent.id === 'gate:hold_interlock' ||
+    ent.id === 'gate:emet_claim_lattice' ||
     ent.id === 'surface:seer_lens' ||
     ent.id === 'surface:rea_lens';
   if (!isChamber) return;
@@ -2665,7 +3045,7 @@ function distToSegment(px, py, a, b) {
 // V29 Obsidian Apex: Hardware-Accelerated Three.js WebGL Viewport,
 // Apache ECharts 6.1 Sankey/Compliance & uPlot 4D Temporal Telemetry Strip
 // ---------------------------------------------------------------------------
-const webglState = {
+const webglState = window.webglState = {
   mode: 'webgl',
   clarity4k: false,
   ready: false,
@@ -2833,6 +3213,14 @@ async function initWebGLRenderer() {
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.setClearColor(0x070b12, 1);
+    renderer.localClippingEnabled = true;
+    const clipPlane = (typeof THREE.Plane === 'function' && typeof THREE.Vector3 === 'function')
+      ? new THREE.Plane(new THREE.Vector3(-1, 0, 0), 22)
+      : null;
+    if (clipPlane) {
+      renderer.clippingPlanes = [clipPlane];
+      webglState.clipPlane = clipPlane;
+    }
     if (THREE.ACESFilmicToneMapping !== undefined) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
@@ -3271,12 +3659,264 @@ function syncWebGLScene(entityCenters, effectiveChain) {
   disposeThreeGroup(webglState.entityGroup);
   disposeThreeGroup(webglState.filamentGroup);
   webglState.pickables = [];
+  webglState.bvhRoot = null;
   webglState.entityMeshById = new Map();
 
   const hasFocusChain = effectiveChain && effectiveChain.size > 0;
   const quarantineFocus = state.teardownStage === 'HOLD_QUARANTINE';
-  const ghostMode = state.obsidianMode === '3.75D' || state.obsidianMode === '4D';
+  const ghostMode = state.obsidianMode === '4D';
   const zoomTier = getZoomTier();
+  const ana = window.anastylosisState
+    ? window.anastylosisState
+    : { renderMode: 'solid', clipPct: 100, curtainPct: 0, activeLayers: new Set(['EXTANT_VERIFIED', 'HOLD_DEFECT', 'AMELIORATION_SHELL', 'GRID_AXES']) };
+  const v40 = window.v40VisualState
+    ? window.v40VisualState
+    : { edgeBundles: true, metricCity: false, payload: null };
+  const isXray = ana.renderMode === 'xray';
+  const isBlueprint = ana.renderMode === 'blueprint';
+  const curtainRatio = Math.max(0, Math.min(1, (Number(ana.curtainPct) || 0) / 100));
+  if (webglState.gridGroup) {
+    webglState.gridGroup.visible = ana.activeLayers.has('GRID_AXES');
+  }
+  if (webglState.clipPlane) {
+    const clipFrac = Math.max(0.1, Math.min(1.0, (Number(ana.clipPct) || 100) / 100));
+    webglState.clipPlane.constant = clipFrac >= 0.99 ? 40 : (-14 + clipFrac * 34);
+  }
+
+  // V41: Viktor Schauberger Centripetal Vortex Flow mode (exact Decimal coordinates + crimson turbulence eddies)
+  const v41 = window.v41VortexState ? window.v41VortexState : { enabled: false, payload: null };
+  if (v41.enabled && v41.payload && Array.isArray(v41.payload.vortex_nodes)) {
+    const vp = v41.payload;
+    const allowedHex = new Set(['#22C55E', '#38BDF8', '#F59E0B', '#EF4444', '#64748B']);
+    const hexNum = (s, fb) => {
+      const clean = allowedHex.has(String(s || '').toUpperCase()) ? String(s).toUpperCase() : fb;
+      return parseInt(clean.slice(1), 16);
+    };
+    const num = (v, fb) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fb;
+    };
+    // Render spiral spine following r(theta) = a / (theta + c)
+    if (Array.isArray(vp.vortex_spine) && vp.vortex_spine.length >= 2) {
+      for (let i = 0; i < vp.vortex_spine.length - 1; i++) {
+        const a = vp.vortex_spine[i];
+        const b = vp.vortex_spine[i + 1];
+        const segPts = [
+          new THREE.Vector3(num(a.position[0], 0), num(a.position[1], 0), num(a.position[2], 0)),
+          new THREE.Vector3(num(b.position[0], 0), num(b.position[1], 0), num(b.position[2], 0))
+        ];
+        webglState.filamentGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(segPts),
+          new THREE.LineBasicMaterial({ color: hexNum(a.color, '#38BDF8'), transparent: true, opacity: 0.72 })
+        ));
+      }
+    }
+    // Render central coherent axis rod
+    webglState.filamentGroup.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, -3.0, 0),
+        new THREE.Vector3(0, 7.2, 0)
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 })
+    ));
+    // Render all 172 module nodes
+    for (const vn of vp.vortex_nodes) {
+      const vx = num(vn.position && vn.position[0], 0);
+      const vy = num(vn.position && vn.position[1], 0);
+      const vz = num(vn.position && vn.position[2], 0);
+      const isSel = state.selectedId === vn.module_id || v41.selectedModuleId === vn.module_id;
+      const isTurb = vn.status === 'CENTRIFUGAL_TURBULENCE';
+      const nHex = isSel ? 0xeef6fc : hexNum(vn.color, '#64748B');
+      const sz = isSel ? 0.52 : (isTurb ? 0.38 : 0.28);
+      const nGeo = new THREE.BoxGeometry(sz, sz, sz);
+      const nMat = new THREE.MeshStandardMaterial({
+        color: 0x111a2b,
+        emissive: nHex,
+        emissiveIntensity: isSel ? 0.55 : (isTurb ? 0.30 : 0.18),
+        roughness: 0.38,
+        metalness: 0.34
+      });
+      const nGrp = new THREE.Group();
+      nGrp.position.set(vx, vy, vz);
+      const nObj = {
+        id: vn.module_id,
+        label: vn.module_id + ' [' + vn.layer + ' -> rec:' + vn.recommended_layer + '] fi=' + vn.fan_in + ' fo=' + vn.fan_out,
+        layer: vn.layer,
+        telemetry_class: vn.status,
+        status: vn.status
+      };
+      addSemanticPickable(nGrp, webglState.pickables, new THREE.Mesh(nGeo, nMat), nObj);
+      addCrispBevelEdges(THREE, nGrp, nGeo, nHex, isSel ? 1.0 : 0.80);
+      webglState.entityGroup.add(nGrp);
+      webglState.entityMeshById.set(vn.module_id, nGrp);
+    }
+    // Render crimson CENTRIFUGAL_TURBULENCE arcs (#EF4444)
+    for (const eddy of (vp.turbulence_eddies || [])) {
+      const bz = eddy.bezier;
+      if (!bz || !bz.p0 || !bz.p1 || !bz.p2 || !bz.p3) continue;
+      const v3 = (arr) => new THREE.Vector3(num(arr[0], 0), num(arr[1], 0), num(arr[2], 0));
+      let ePts;
+      if (typeof THREE.CubicBezierCurve3 === 'function') {
+        ePts = new THREE.CubicBezierCurve3(v3(bz.p0), v3(bz.p1), v3(bz.p2), v3(bz.p3)).getPoints(16);
+      } else {
+        ePts = [v3(bz.p0), v3(bz.p3)];
+      }
+      webglState.filamentGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(ePts),
+        new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: eddy.eddy_kind === 'CIRCULAR_IMPORT' ? 0.88 : 0.42 })
+      ));
+    }
+    webglState.bvhRoot = buildSpatialBvh(THREE, webglState.pickables);
+    return;
+  }
+
+  // V40: CodeCharta / BabiaXR 3D Metric City mode with stepped district plinths & exposure/coupling towers
+  if (v40.metricCity && v40.payload && Array.isArray(v40.payload.districts) && Array.isArray(v40.payload.towers)) {
+    const payload = v40.payload;
+    const allowedHex = new Set(['#22C55E', '#38BDF8', '#F59E0B', '#EF4444', '#64748B']);
+    const hexNum = (s, fb) => {
+      const clean = allowedHex.has(String(s || '').toUpperCase()) ? String(s).toUpperCase() : fb;
+      return parseInt(clean.slice(1), 16);
+    };
+    const num = (v, fb) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fb;
+    };
+    for (const dist of payload.districts) {
+      if (!state.activeLayers.has(dist.layer)) continue;
+      const pw = Math.max(2.0, num(dist.plinth_w, 5.0));
+      const pd = Math.max(2.0, num(dist.plinth_d, 5.0));
+      const ph = Math.max(0.2, num(dist.plinth_h, 0.35));
+      const ox = num(dist.origin && dist.origin[0], 0);
+      const ey = num(dist.origin && dist.origin[1], 0);
+      const oz = num(dist.origin && dist.origin[2], 0);
+      const pGeo = new THREE.BoxGeometry(pw, ph, pd);
+      const pColor = hexNum(dist.accent_color, '#64748B');
+      const pMat = new THREE.MeshStandardMaterial({
+        color: 0x0d131f,
+        emissive: pColor,
+        emissiveIntensity: 0.08,
+        roughness: 0.62,
+        metalness: 0.28,
+        transparent: isXray,
+        opacity: isXray ? 0.45 : 0.96
+      });
+      const plinth = new THREE.Mesh(pGeo, pMat);
+      plinth.position.set(ox, ey - ph * 0.5, oz);
+      webglState.entityGroup.add(plinth);
+      const pEdge = new THREE.EdgesGeometry(pGeo);
+      const pLine = new THREE.LineSegments(
+        pEdge,
+        new THREE.LineBasicMaterial({ color: pColor, transparent: true, opacity: 0.58 })
+      );
+      pLine.position.copy(plinth.position);
+      webglState.entityGroup.add(pLine);
+    }
+
+    for (const tw of payload.towers) {
+      if (!state.activeLayers.has(tw.layer)) continue;
+      const fw = Math.max(0.45, num(tw.footprint_w, 0.9));
+      const fd = Math.max(0.45, num(tw.footprint_d, 0.9));
+      const th = Math.max(0.35, num(tw.height, 1.0));
+      const tx = num(tw.position && tw.position[0], 0);
+      const ty = num(tw.position && tw.position[1], th * 0.5);
+      const tz = num(tw.position && tw.position[2], 0);
+      const isSel = state.selectedId === tw.id;
+      const isHov = state.hoverId === tw.id;
+      const isP0Hold = tw.priority === 'P0' || tw.hold_flag === true || tw.duplicate_stem === true;
+      const semHex = isBlueprint ? 0x38bdf8 : hexNum(tw.semantic_color, '#64748B');
+      const tGeo = new THREE.BoxGeometry(fw, th, fd);
+      const tMat = new THREE.MeshStandardMaterial({
+        color: isBlueprint ? 0x070b12 : 0x111a2b,
+        emissive: semHex,
+        emissiveIntensity: isSel ? 0.34 : isHov ? 0.24 : (isP0Hold ? 0.14 : 0.06),
+        roughness: 0.42,
+        metalness: 0.34,
+        transparent: isXray || isBlueprint,
+        opacity: isXray ? 0.42 : (isBlueprint ? 0.32 : 0.96)
+      });
+      const tGrp = new THREE.Group();
+      tGrp.position.set(tx, ty, tz);
+      const tObj = {
+        id: tw.id,
+        label: tw.label + (tw.duplicate_stem ? ' [DUP]' : (tw.hold_flag ? ' [HOLD]' : '')) + ' ($' + tw.exposure_usd + ')',
+        layer: tw.layer,
+        telemetry_class: tw.duplicate_stem ? 'DUPLICATE_STEM_HOLD' : (tw.hold_flag ? 'HOLD_TOWER' : 'OBSERVED_ARTIFACT'),
+        status: tw.semantic_status,
+        exposure_usd: tw.exposure_usd,
+        priority: tw.priority
+      };
+      addSemanticPickable(tGrp, webglState.pickables, new THREE.Mesh(tGeo, tMat), tObj);
+      addCrispBevelEdges(THREE, tGrp, tGeo, isSel ? 0xeef6fc : semHex, isSel ? 1.0 : (isP0Hold ? 0.92 : 0.56));
+      // Top-cap semantic status halo plate (crisp matte cap, zero neon slop)
+      const capGeo = new THREE.BoxGeometry(Math.max(0.24, fw * 0.92), 0.06, Math.max(0.24, fd * 0.92));
+      const capMesh = new THREE.Mesh(
+        capGeo,
+        new THREE.MeshStandardMaterial({
+          color: semHex,
+          emissive: semHex,
+          emissiveIntensity: isSel ? 0.46 : (isP0Hold ? 0.28 : 0.16),
+          roughness: 0.28,
+          metalness: 0.40
+        })
+      );
+      capMesh.position.y = th * 0.5 + 0.03;
+      tGrp.add(capMesh);
+      // Restrained Focal Rim Contrast on selected or P0 HOLD / duplicate-stem towers
+      if (isSel || isP0Hold) {
+        const rimGeo = new THREE.BoxGeometry(fw + 0.12, th + 0.10, fd + 0.12);
+        const rimHex = isSel ? 0xeef6fc : (tw.priority === 'P0' ? 0xef4444 : 0xf59e0b);
+        addCrispBevelEdges(THREE, tGrp, rimGeo, rimHex, isSel ? 0.95 : (tw.duplicate_stem ? 0.85 : 0.62));
+      }
+      webglState.entityGroup.add(tGrp);
+      webglState.entityMeshById.set(tw.id, tGrp);
+    }
+
+    // Render bundled corridors or direct links in Metric City mode
+    const renderEdges = v40.edgeBundles && Array.isArray(payload.corridors) && payload.corridors.length
+      ? payload.corridors.map(c => ({ bz: c.bezier, color: c.color, isSpine: !!c.is_spine, count: c.usage_count || 1 }))
+      : (payload.edges || []).map(e => ({ bz: e.bezier, color: e.color, isSpine: false, count: 1 }));
+    for (const seg of renderEdges) {
+      if (!seg.bz || !seg.bz.p0 || !seg.bz.p1 || !seg.bz.p2 || !seg.bz.p3) continue;
+      const v3 = (a) => new THREE.Vector3(num(a[0], 0), num(a[1], 0), num(a[2], 0));
+      const p0 = v3(seg.bz.p0);
+      const p1 = v3(seg.bz.p1);
+      const p2 = v3(seg.bz.p2);
+      const p3 = v3(seg.bz.p3);
+      let pts;
+      if (v40.edgeBundles && typeof THREE.CubicBezierCurve3 === 'function') {
+        const c = new THREE.CubicBezierCurve3(p0, p1, p2, p3);
+        pts = c.getPoints(18);
+        // Directional flow tick at t=0.55
+        if (typeof c.getPoint === 'function' && typeof c.getTangent === 'function') {
+          const midP = c.getPoint(0.55);
+          const tan = c.getTangent(0.55);
+          const side = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+          const tickPts = [
+            midP.clone().addScaledVector(tan, -0.22).addScaledVector(side, 0.14),
+            midP.clone().addScaledVector(tan, 0.12),
+            midP.clone().addScaledVector(tan, -0.22).addScaledVector(side, -0.14)
+          ];
+          webglState.filamentGroup.add(new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(tickPts),
+            new THREE.LineBasicMaterial({ color: hexNum(seg.color, '#38BDF8'), transparent: true, opacity: seg.isSpine ? 0.92 : 0.68 })
+          ));
+        }
+      } else {
+        pts = [p0, p3];
+      }
+      webglState.filamentGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({
+          color: hexNum(seg.color, '#38BDF8'),
+          transparent: true,
+          opacity: seg.isSpine ? 0.92 : Math.min(0.84, 0.42 + seg.count * 0.05)
+        })
+      ));
+    }
+    webglState.bvhRoot = buildSpatialBvh(THREE, webglState.pickables);
+    return;
+  }
 
   for (const ent of (state.scene.entities || [])) {
     const active = state.activeLayers.has(ent.layer);
@@ -3285,17 +3925,23 @@ function syncWebGLScene(entityCenters, effectiveChain) {
     const sy = Math.max(0.18, Number(ent.size && ent.size[1]) || 0.6);
     const sz = Math.max(0.25, Number(ent.size && ent.size[2]) || 1);
 
-    const accentHex = webglSemanticHexFor(ent);
+    const accentHex = isBlueprint ? 0x38bdf8 : webglSemanticHexFor(ent);
     const isSel = state.selectedId === ent.id;
     const isHov = state.hoverId === ent.id;
+    const isHoldEnt = isHoldQuarantineEntity(ent);
+    const cadLayer = isHoldEnt ? 'HOLD_DEFECT' : 'EXTANT_VERIFIED';
+    if (!ana.activeLayers.has(cadLayer)) continue;
     const inChain = !hasFocusChain || effectiveChain.has(ent.id) || isHov;
-    const inQuar = !quarantineFocus || isHoldQuarantineEntity(ent) || isSel || isHov;
+    const inQuar = !quarantineFocus || isHoldEnt || isSel || isHov;
     const focusScale = Math.min(inChain ? 1.0 : 0.24, inQuar ? 1.0 : 0.22);
     const baseOpacity = ent.style && ent.style.wireframe ? 0.24 : Math.max(0.25, Math.min(1.0, Number(ent.style && ent.style.opacity) || 0.92));
-    const opacity = active ? baseOpacity * focusScale : 0.08;
+    let opacity = active ? baseOpacity * focusScale : 0.08;
+    if (isXray) opacity *= 0.36;
+    if (isBlueprint) opacity *= 0.28;
+    if (isHoldEnt && curtainRatio > 0) opacity *= (1.0 - curtainRatio * 0.65);
 
     const isChamber = String(ent.id || '').includes('chamber') || String(ent.id || '').includes('chassis');
-    const bodyColor = isChamber ? 0x0d131f : 0x121b2b;
+    const bodyColor = isBlueprint ? 0x070b12 : (isChamber ? 0x0d131f : 0x121b2b);
     const modelKind = isChamber ? 'prism' : classifySemanticEntityModel(ent);
 
     const group = new THREE.Group();
@@ -3306,20 +3952,33 @@ function syncWebGLScene(entityCenters, effectiveChain) {
     );
     group.add(lodObj);
 
-    if (ghostMode && active && (isChamber || isHoldQuarantineEntity(ent) || isSel)) {
+    // V40: Restrained Focal Rim Contrast on selected and P0 HOLD entities (zero neon slop)
+    if (active && (isSel || isHoldEnt)) {
+      const rimGeo = new THREE.BoxGeometry(sx + 0.14, sy + 0.12, sz + 0.14);
+      const rimHex = isSel ? 0xeef6fc : (String(ent.status || '').toUpperCase().includes('DISPUT') ? 0xef4444 : 0xf59e0b);
+      addCrispBevelEdges(THREE, group, rimGeo, rimHex, isSel ? 0.94 : 0.56);
+    }
+
+    const showShell = ana.activeLayers.has('AMELIORATION_SHELL') && active && (
+      (ghostMode && (isChamber || isHoldEnt || isSel)) ||
+      (curtainRatio > 0 && (isHoldEnt || isSel)) ||
+      isBlueprint
+    );
+    if (showShell) {
       const ghostGeo = new THREE.BoxGeometry(sx + 0.22, sy + 0.18, sz + 0.22);
+      const shellOp = Math.min(0.45, Math.max(isSel ? 0.20 : 0.10, curtainRatio * 0.34));
       const ghostMat = new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x38bdf8,
-        emissiveIntensity: 0.24,
+        emissiveIntensity: isBlueprint ? 0.35 : (0.24 + curtainRatio * 0.22),
         roughness: 0.18,
         metalness: 0.1,
         transparent: true,
-        opacity: isSel ? 0.20 : 0.10,
+        opacity: shellOp,
         depthWrite: false
       });
       group.add(new THREE.Mesh(ghostGeo, ghostMat));
-      addCrispBevelEdges(THREE, group, ghostGeo, 0x38bdf8, 0.45);
+      addCrispBevelEdges(THREE, group, ghostGeo, 0x38bdf8, Math.min(0.95, 0.45 + curtainRatio * 0.45));
     }
 
     webglState.entityGroup.add(group);
@@ -3333,30 +3992,54 @@ function syncWebGLScene(entityCenters, effectiveChain) {
     const fromEnt = state.entityById.get(fil.from_id);
     const toEnt = state.entityById.get(fil.to_id);
     const active = fromEnt && toEnt && state.activeLayers.has(fromEnt.layer) && state.activeLayers.has(toEnt.layer);
-    const mid = [
-      (aPos[0] + bPos[0]) * 0.5,
-      Math.max(aPos[1], bPos[1]) + (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' ? -0.45 : 0.72),
-      (aPos[2] + bPos[2]) * 0.5
-    ];
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(aPos[0], aPos[1], aPos[2]),
-      new THREE.Vector3(mid[0], mid[1], mid[2]),
-      new THREE.Vector3(bPos[0], bPos[1], bPos[2])
-    );
-    const pts = curve.getPoints(20);
-    const fGeo = new THREE.BufferGeometry().setFromPoints(pts);
     const fHex = (isReaCompareDelta(fil) || String(fil.hold_state || '') === 'HOLD' || isCandidateHypothesis(fil))
       ? 0xf59e0b
       : fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT'
         ? 0x64748b
         : 0x38bdf8;
-    const fMat = new THREE.LineBasicMaterial({
-      color: fHex,
-      transparent: true,
-      opacity: active ? ((state.selectedId === fil.id || effectiveChain.has(fil.id)) ? 0.96 : 0.55) : 0.08
-    });
+    const fOp = active ? ((state.selectedId === fil.id || effectiveChain.has(fil.id)) ? 0.96 : 0.55) : 0.08;
+    let pts;
+    if (v40.edgeBundles && typeof THREE.CubicBezierCurve3 === 'function') {
+      // V40 Wallinger-style corridor bundling: pull interior control points toward shared layer highway trunk
+      const midX = (aPos[0] + bPos[0]) * 0.5;
+      const trunkY = Math.max(aPos[1], bPos[1]) + (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' ? -0.35 : 0.95);
+      const trunkZ = (aPos[2] + bPos[2]) * 0.25;
+      const curve = new THREE.CubicBezierCurve3(
+        new THREE.Vector3(aPos[0], aPos[1], aPos[2]),
+        new THREE.Vector3(aPos[0] * 0.35 + midX * 0.65, trunkY, aPos[2] * 0.28 + trunkZ * 0.72),
+        new THREE.Vector3(bPos[0] * 0.35 + midX * 0.65, trunkY, bPos[2] * 0.28 + trunkZ * 0.72),
+        new THREE.Vector3(bPos[0], bPos[1], bPos[2])
+      );
+      pts = curve.getPoints(22);
+      if (active && typeof curve.getPoint === 'function' && typeof curve.getTangent === 'function') {
+        const tickP = curve.getPoint(0.54);
+        const tickT = curve.getTangent(0.54);
+        const tickS = new THREE.Vector3(-tickT.z, 0, tickT.x).normalize();
+        const tGeo = new THREE.BufferGeometry().setFromPoints([
+          tickP.clone().addScaledVector(tickT, -0.18).addScaledVector(tickS, 0.11),
+          tickP.clone().addScaledVector(tickT, 0.10),
+          tickP.clone().addScaledVector(tickT, -0.18).addScaledVector(tickS, -0.11)
+        ]);
+        webglState.filamentGroup.add(new THREE.Line(tGeo, new THREE.LineBasicMaterial({ color: fHex, transparent: true, opacity: fOp })));
+      }
+    } else {
+      const mid = [
+        (aPos[0] + bPos[0]) * 0.5,
+        Math.max(aPos[1], bPos[1]) + (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' ? -0.45 : 0.72),
+        (aPos[2] + bPos[2]) * 0.5
+      ];
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(aPos[0], aPos[1], aPos[2]),
+        new THREE.Vector3(mid[0], mid[1], mid[2]),
+        new THREE.Vector3(bPos[0], bPos[1], bPos[2])
+      );
+      pts = curve.getPoints(20);
+    }
+    const fGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    const fMat = new THREE.LineBasicMaterial({ color: fHex, transparent: true, opacity: fOp });
     webglState.filamentGroup.add(new THREE.Line(fGeo, fMat));
   }
+  webglState.bvhRoot = buildSpatialBvh(THREE, webglState.pickables);
 }
 
 function updateWebGLCamera() {
@@ -3407,6 +4090,53 @@ function renderWebGL(entityCenters, effectiveChain) {
   }
 }
 
+function buildSpatialBvh(THREE, pickables) {
+  if (!THREE || typeof THREE.Box3 !== 'function' || !Array.isArray(pickables) || !pickables.length) return null;
+  const items = [];
+  for (const mesh of pickables) {
+    if (!mesh) continue;
+    try {
+      const box = new THREE.Box3().setFromObject(mesh);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      items.push({ mesh, box, center });
+    } catch (_) {}
+  }
+  if (!items.length) return null;
+  const buildNode = (slice, depth) => {
+    const nodeBox = new THREE.Box3();
+    for (const it of slice) nodeBox.union(it.box);
+    if (slice.length <= 4 || depth >= 10) {
+      return { box: nodeBox, leaf: slice, left: null, right: null };
+    }
+    const size = new THREE.Vector3();
+    nodeBox.getSize(size);
+    const axis = size.x >= size.y && size.x >= size.z ? 'x' : (size.y >= size.z ? 'y' : 'z');
+    slice.sort((a, b) => a.center[axis] - b.center[axis]);
+    const mid = slice.length >> 1;
+    return {
+      box: nodeBox,
+      leaf: null,
+      left: buildNode(slice.slice(0, mid), depth + 1),
+      right: buildNode(slice.slice(mid), depth + 1)
+    };
+  };
+  return buildNode(items, 0);
+}
+
+function querySpatialBvh(node, ray, out) {
+  if (!node || !ray || typeof ray.intersectsBox !== 'function') return;
+  if (!ray.intersectsBox(node.box)) return;
+  if (node.leaf) {
+    for (const it of node.leaf) {
+      if (ray.intersectsBox(it.box)) out.push(it.mesh);
+    }
+    return;
+  }
+  querySpatialBvh(node.left, ray, out);
+  querySpatialBvh(node.right, ray, out);
+}
+
 function webglRaycastPick(clientX, clientY) {
   if (!webglState.ready || !webglState.raycaster || !webglState.pickables.length) return null;
   const rect = webglCanvas.getBoundingClientRect();
@@ -3414,7 +4144,14 @@ function webglRaycastPick(clientX, clientY) {
   webglState.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   webglState.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   webglState.raycaster.setFromCamera(webglState.pointer, webglState.camera);
-  const hits = webglState.raycaster.intersectObjects(webglState.pickables, false);
+  // V40: BVH spatial bounding-box pre-filter before exact Three.js triangle raycast
+  let candidates = webglState.pickables;
+  if (webglState.bvhRoot && webglState.raycaster.ray) {
+    const filtered = [];
+    querySpatialBvh(webglState.bvhRoot, webglState.raycaster.ray, filtered);
+    if (filtered.length) candidates = filtered;
+  }
+  const hits = webglState.raycaster.intersectObjects(candidates, false);
   if (hits.length && hits[0].object && hits[0].object.userData) {
     return hits[0].object.userData.obj || null;
   }
@@ -3567,13 +4304,52 @@ function computeTemporalTelemetrySeries(scene) {
 }
 
 function renderUPlotTelemetryStrip() {
+  const strip = document.getElementById('uplot-telemetry-strip');
   const mount = document.getElementById('uplot-spark-mount');
   const readout = document.getElementById('uplot-telemetry-readout');
+  const mctBadge = document.getElementById('openmct-state-badge');
+  const mctDots = document.getElementById('openmct-channel-dots');
   if (!mount) return;
   const series = computeTemporalTelemetrySeries(state.scene);
   const stepIdx = Math.max(0, Math.min(3, Number(state.obsidianStepIdx) || 0));
   if (readout) {
     readout.textContent = `D:${series.disputes[stepIdx]} O:${series.overtime[stepIdx]} H:${series.holds[stepIdx]} · t${stepIdx}`;
+  }
+  const reanaData = (window.reanaTelemetryState && window.reanaTelemetryState.bundle) || null;
+  const overall = reanaData && reanaData.overall_limit_state
+    ? String(reanaData.overall_limit_state)
+    : (series.disputes[stepIdx] > 0 || series.holds[stepIdx] >= 2 ? 'CRITICAL' : (series.holds[stepIdx] > 0 ? 'WARNING' : 'NOMINAL'));
+  const overallCls = overall.toLowerCase();
+  if (strip) {
+    strip.classList.remove('openmct-nominal', 'openmct-warning', 'openmct-critical');
+    strip.classList.add('openmct-' + overallCls);
+  }
+  if (mctBadge) {
+    mctBadge.textContent = overall;
+    mctBadge.className = 'v38-openmct-badge ' + overallCls;
+  }
+  if (mctDots) {
+    mctDots.replaceChildren();
+    const channels = (reanaData && Array.isArray(reanaData.telemetry_channels))
+      ? reanaData.telemetry_channels
+      : [
+          { label: 'FIN', limit_state: series.disputes[stepIdx] > 0 ? 'CRITICAL' : 'NOMINAL' },
+          { label: 'DOT', limit_state: series.holds[stepIdx] > 0 ? 'WARNING' : 'NOMINAL' },
+          { label: 'DOC', limit_state: 'NOMINAL' },
+          { label: 'GATE', limit_state: series.holds[stepIdx] >= 2 ? 'CRITICAL' : (series.holds[stepIdx] === 1 ? 'WARNING' : 'NOMINAL') }
+        ];
+    const codes = ['F', 'D', 'E', 'G'];
+    channels.slice(0, 4).forEach((ch, idx) => {
+      const cls = String(ch.limit_state || 'NOMINAL').toLowerCase();
+      const wrap = el('span', null);
+      wrap.style.display = 'inline-flex';
+      wrap.style.alignItems = 'center';
+      wrap.style.gap = '2px';
+      wrap.title = `${ch.label || codes[idx]}: ${ch.limit_state || 'NOMINAL'}`;
+      const dot = el('span', null, 'v38-mct-dot ' + cls);
+      wrap.append(dot, document.createTextNode(codes[idx] || 'C'));
+      mctDots.append(wrap);
+    });
   }
   if (typeof window.uPlot !== 'function') {
     mount.textContent = `t0[${series.holds[0]}] t1[${series.holds[1]}] t2[${series.holds[2]}] t3[${series.holds[3]}]`;
@@ -3649,7 +4425,40 @@ function render() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  if (!state.scene) return;
+  if (!state.scene) {
+    drawGrid();
+    // Canvas-first immediate 4-layer blueprint chassis while scene fetches complete
+    const bpLayers = [
+      { id: 'INTAKE', x: -9.5, color: '#38BDF8', w: 5.2, h: 1.4, d: 6.4 },
+      { id: 'AUDIT',  x: -2.0, color: '#22C55E', w: 6.0, h: 2.0, d: 6.8 },
+      { id: 'GATE',   x:  6.0, color: '#F59E0B', w: 4.8, h: 1.8, d: 6.0 },
+      { id: 'SURFACE',x: 12.2, color: '#64748B', w: 3.4, h: 1.3, d: 5.2 }
+    ];
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.font = '9.5px ui-monospace, Menlo, monospace';
+    for (const bp of bpLayers) {
+      const verts = boxVertices([bp.x, 0, 0], [bp.w, bp.h, bp.d]).map(projectPoint);
+      ctx.strokeStyle = bp.color;
+      ctx.globalAlpha = 0.42;
+      ctx.setLineDash([4, 4]);
+      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      ctx.beginPath();
+      for (const [a, b] of edges) {
+        ctx.moveTo(verts[a].x, verts[a].y);
+        ctx.lineTo(verts[b].x, verts[b].y);
+      }
+      ctx.stroke();
+      const topAnchor = projectPoint([bp.x, bp.h * 0.5 + 0.55, 0]);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.78;
+      ctx.fillStyle = bp.color;
+      const lbl = `${bp.id} [BLUEPRINT]`;
+      ctx.fillText(lbl, topAnchor.x - ctx.measureText(lbl).width * 0.5, topAnchor.y);
+    }
+    ctx.restore();
+    return;
+  }
   drawGrid();
 
   const entityCenters = new Map();
@@ -3665,6 +4474,14 @@ function render() {
       renderSliceInset(entityCenters, effectiveChain);
       return;
     }
+  }
+  // V41: Canvas2D fallback for Schauberger Vortex Flow
+  const v41C2d = window.v41VortexState ? window.v41VortexState : { enabled: false, payload: null };
+  if (v41C2d.enabled && v41C2d.payload && Array.isArray(v41C2d.payload.vortex_nodes)) {
+    renderVortexCanvas2d(ctx, v41C2d.payload);
+    state.hitTargets = [];
+    state.filamentHits = [];
+    return;
   }
   const hasFocusChain = effectiveChain.size > 0;
   const quarantineFocus = state.teardownStage === 'HOLD_QUARANTINE';
@@ -3773,10 +4590,21 @@ function render() {
     } else {
       const { fil, pA, pM, pB, active, isSel, inChain, isHov, isQuar } = item;
       const candFil = isCandidateHypothesis(fil);
+      const v40C2d = window.v40VisualState ? window.v40VisualState : { edgeBundles: true };
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(pA.x, pA.y);
-      ctx.quadraticCurveTo(pM.x, pM.y, pB.x, pB.y);
+      if (v40C2d.edgeBundles) {
+        const mx2d = (pA.x + pB.x) * 0.5;
+        const my2d = Math.min(pA.y, pB.y) - 18;
+        ctx.bezierCurveTo(
+          pA.x * 0.35 + mx2d * 0.65, my2d,
+          pB.x * 0.35 + mx2d * 0.65, my2d,
+          pB.x, pB.y
+        );
+      } else {
+        ctx.quadraticCurveTo(pM.x, pM.y, pB.x, pB.y);
+      }
       const color = isReaCompareDelta(fil)
         ? '#f2a488'
         : candFil
@@ -3843,20 +4671,35 @@ function render() {
     }
   }
 
-  // V27 Lite: 3.75D ghost-shell envelope and 4D Obsidian Mirror active-layer rim (zero financial mutation)
-  if (state.obsidianMode === '3.75D' || state.obsidianMode === '4D') {
+  // V27/V37: 4D Obsidian Mirror active-layer rim & Anastylosis curtain/clip indicator (zero financial mutation)
+  const anaC2d = window.anastylosisState ? window.anastylosisState : null;
+  const c2dCurtain = anaC2d ? Math.max(0, Math.min(1, (Number(anaC2d.curtainPct) || 0) / 100)) : 0;
+  if (anaC2d && Number(anaC2d.clipPct) < 100) {
+    const clipX = Math.max(40, Math.min(window.innerWidth - 40, window.innerWidth * (Number(anaC2d.clipPct) / 100)));
+    ctx.save();
+    ctx.strokeStyle = '#38BDF8';
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(clipX, 72);
+    ctx.lineTo(clipX, window.innerHeight - 96);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (state.obsidianMode === '4D' || c2dCurtain > 0 || (anaC2d && anaC2d.renderMode === 'blueprint')) {
     const activePulseLayer = OBSIDIAN_LAYER_SEQUENCE[Math.max(0, Math.min(3, state.obsidianStepIdx))];
     for (const ent of state.scene.entities) {
       if (!state.activeLayers.has(ent.layer)) continue;
+      if (anaC2d && !anaC2d.activeLayers.has('AMELIORATION_SHELL') && c2dCurtain > 0) continue;
       const center = entityCenters.get(ent.id);
-      const lift = state.obsidianMode === '3.75D' ? 0.55 : (ent.layer === activePulseLayer ? 0.4 : 0.16);
+      const lift = (ent.layer === activePulseLayer ? 0.4 : 0.16) + c2dCurtain * 0.25;
       const ghostSize = [ent.size[0] * 1.06, ent.size[1] * 1.06, ent.size[2] * 1.06];
       const gVerts = boxVertices([center[0], center[1] + lift, center[2]], ghostSize).map(projectPoint);
       const isLayerActive = state.obsidianMode === '4D' && ent.layer === activePulseLayer;
       ctx.save();
       ctx.strokeStyle = isLayerActive ? '#7dd3fc' : '#38BDF8';
-      ctx.globalAlpha = isLayerActive ? 0.72 : (state.obsidianMode === '3.75D' ? 0.36 : 0.18);
-      ctx.lineWidth = isLayerActive ? 1.5 : 0.9;
+      ctx.globalAlpha = Math.min(0.85, Math.max(isLayerActive ? 0.72 : 0.20, c2dCurtain * 0.65));
+      ctx.lineWidth = isLayerActive ? 1.5 : 1.0;
       ctx.setLineDash([4, 3]);
       for (const face of BOX_FACES) {
         const fPts = face.idx.map(i => gVerts[i]);
@@ -3887,7 +4730,7 @@ function render() {
     }
   }
 
-  // V18 Imperium: semantic zoom tier readout + greedy bounding-box label decluttering
+  // V38 CERN Phoenix-style 3D label collision culling & priority leader ticks
   const zoomTier = state.zoom < 0.78 ? 'MACRO' : (state.zoom < 1.38 ? 'MESO' : 'MICRO');
   const ztBadge = document.getElementById('zoom-tier-badge');
   if (ztBadge) ztBadge.textContent = `SCALE: ${zoomTier} (${state.zoom.toFixed(2)}x)`;
@@ -3900,6 +4743,9 @@ function render() {
   for (const ent of state.scene.entities) {
     if (!state.activeLayers.has(ent.layer)) continue;
     const isSelEnt = state.selectedId === ent.id;
+    const isHovEnt = state.hoverId === ent.id;
+    const isP0Hold = isHoldQuarantineEntity(ent) || ent.id === 'gate:emet_claim_lattice' ||
+      String(ent.hold_state || '').toUpperCase() === 'HOLD';
     const isKey = ent.id.startsWith('audit:finding:') ||
       ent.id.startsWith('audit:receivable:') ||
       ent.id.startsWith('audit:xcsv:') ||
@@ -3915,7 +4761,6 @@ function render() {
       ent.id.startsWith('intake:rea_compare_anchor:') ||
       ent.id.startsWith('adapter:') ||
       ent.id.startsWith('gate:stop:') ||
-      ent.id === 'gate:hold_interlock' ||
       ent.id === 'gate:observation_boundary' ||
       ent.id === 'gate:stale_artifact_guard' ||
       ent.id === 'gate:resum_latch' ||
@@ -3923,14 +4768,16 @@ function render() {
       ent.id === 'intake:chassis' ||
       ent.id === 'surface:seer_lens' ||
       ent.id === 'surface:rea_lens';
-    if (!isKey && !isSelEnt) continue;
-    const isMacroLandmark = isSelEnt || ent.id.startsWith('audit:finding:') || ent.id.startsWith('audit:receivable:') ||
-      ent.id === 'gate:hold_interlock' || ent.id === 'gate:emet_claim_lattice' || ent.id === 'intake:chassis' ||
+    if (!isKey && !isSelEnt && !isHovEnt) continue;
+    const isMacroLandmark = isSelEnt || isHovEnt || isP0Hold || ent.id.startsWith('audit:finding:') || ent.id.startsWith('audit:receivable:') ||
+      ent.id === 'gate:emet_claim_lattice' || ent.id === 'intake:chassis' ||
       ent.id === 'surface:seer_lens' || ent.id === 'surface:rea_lens';
     if (zoomTier === 'MACRO' && !isMacroLandmark) continue;
 
     const pos = entityCenters.get(ent.id);
-    const p = projectPoint([pos[0], pos[1] + ent.size[1] * 0.5 + 0.24, pos[2]]);
+    const anchor = projectPoint([pos[0], pos[1] + ent.size[1] * 0.5, pos[2]]);
+    const liftY = isSelEnt ? 22 : (isHovEnt ? 20 : (isP0Hold ? 16 : 12));
+    const p = { x: anchor.x, y: anchor.y - liftY };
     let text = '';
     if (ent.id.startsWith('audit:finding:')) {
       text = `${ent.inspector.subject} $${ent.inspector.exposure_usd}`;
@@ -3964,8 +4811,6 @@ function render() {
       text = shortName;
     } else if (ent.id.startsWith('gate:stop:')) {
       text = ent.inspector.invariant;
-    } else if (ent.id === 'gate:hold_interlock') {
-      text = 'GATE HOLD INTERLOCK';
     } else if (ent.id === 'gate:observation_boundary') {
       text = 'OBSERVED != HYPOTHESIS';
     } else if (ent.id === 'gate:stale_artifact_guard') {
@@ -3978,56 +4823,120 @@ function render() {
       text = ent.label;
     } else if (ent.id === 'gate:resum_latch') {
       text = 'RE-SUM/HASH LATCH';
+    } else if (ent.id === 'gate:emet_claim_lattice') {
+      text = 'CONTROL GATE (HOLD)';
     } else {
-      text = 'EMET CLAIMS (HOLD)';
+      text = ent.label || ent.id;
     }
-    const prio = isSelEnt ? 100 : (ent.id.startsWith('audit:finding:') ? 80 : (ent.id.startsWith('audit:receivable:') ? 70 : (isMacroLandmark ? 60 : 30)));
-    labelCandidates.push({ ent, p, text, prio });
+    text = sanitizeVisibleGateText(text);
+    const prio = isHovEnt
+      ? 125
+      : isSelEnt
+        ? 120
+        : isP0Hold
+          ? 95
+          : (ent.id.startsWith('audit:finding:') ? 85 : (ent.id.startsWith('audit:receivable:') ? 75 : (isMacroLandmark ? 65 : 30)));
+    labelCandidates.push({ ent, p, anchor, text, prio, isSelEnt, isHovEnt, isP0Hold });
   }
   const MAX_KEEP_DET_LABELS = 6;
   const keepDetLabels = [];
   for (const lc of labelCandidates) {
     const isKeepDet = lc.ent.id.startsWith('audit:hypothesis:amelioration:keep_deterministic:');
-    if (isKeepDet && state.selectedId !== lc.ent.id) {
+    if (isKeepDet && state.selectedId !== lc.ent.id && state.hoverId !== lc.ent.id) {
       keepDetLabels.push(lc);
     }
   }
   const keepDetAllowedIds = new Set(keepDetLabels.slice(0, MAX_KEEP_DET_LABELS).map(lc => lc.ent.id));
   const keepDetSuppressed = keepDetLabels.slice(MAX_KEEP_DET_LABELS);
 
+  const labelPadX = zoomTier === 'MICRO' ? 2 : (zoomTier === 'MESO' ? 5 : 8);
+  const labelPadY = zoomTier === 'MICRO' ? 1 : (zoomTier === 'MESO' ? 3 : 5);
+  let labelsShown = 0;
+  let labelsCulled = 0;
+
   labelCandidates.sort((a, b) => b.prio - a.prio || a.ent.id.localeCompare(b.ent.id));
   for (const lc of labelCandidates) {
-    const { ent, p, text } = lc;
+    const { ent, p, anchor, text, isSelEnt, isHovEnt, isP0Hold } = lc;
     const isKeepDet = ent.id.startsWith('audit:hypothesis:amelioration:keep_deterministic:');
-    if (isKeepDet && state.selectedId !== ent.id && !keepDetAllowedIds.has(ent.id)) {
+    if (isKeepDet && !isSelEnt && !isHovEnt && !keepDetAllowedIds.has(ent.id)) {
+      labelsCulled += 1;
       continue;
     }
     const tw = ctx.measureText(text).width;
+    let labelY = p.y;
     const lx = p.x - tw * 0.5;
-    const box = { l: lx - 3, r: lx + tw + 3, t: p.y - 11, b: p.y + 3 };
-    if (state.selectedId !== ent.id) {
-      let overlaps = false;
-      for (const b of placedLabelBoxes) {
-        if (!(box.r < b.l || box.l > b.r || box.b < b.t || box.t > b.b)) {
-          overlaps = true;
+    let box = {
+      l: lx - 3 - labelPadX,
+      r: lx + tw + 3 + labelPadX,
+      t: labelY - 11 - labelPadY,
+      b: labelY + 3 + labelPadY
+    };
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // Clip off-screen projected anchors before collision registration and shown counts
+    if (box.r < 0 || box.l > vw || box.b < 0 || box.t > vh) {
+      labelsCulled += 1;
+      continue;
+    }
+    const hitsPlaced = (candidate) => placedLabelBoxes.some(
+      (b) => !(candidate.r < b.l || candidate.l > b.r || candidate.b < b.t || candidate.t > b.b)
+    );
+    if (isSelEnt && hitsPlaced(box)) {
+      // Hover has priority (prio 125 > 120); cleanly offset selected label so adjacent labels never overlap
+      for (const dy of [-16, 16, -32, 32]) {
+        const nextY = p.y + dy;
+        const shifted = {
+          l: box.l,
+          r: box.r,
+          t: nextY - 11 - labelPadY,
+          b: nextY + 3 + labelPadY
+        };
+        if (shifted.t >= 0 && shifted.b <= vh && !hitsPlaced(shifted)) {
+          labelY = nextY;
+          box = shifted;
           break;
         }
       }
-      if (overlaps) continue;
+    } else if (!isSelEnt && !isHovEnt) {
+      if (hitsPlaced(box)) {
+        labelsCulled += 1;
+        continue;
+      }
     }
     placedLabelBoxes.push(box);
-    const inChain = !hasFocusChain || effectiveChain.has(ent.id);
-    const inQuar = !quarantineFocus || isHoldQuarantineEntity(ent) || state.selectedId === ent.id;
-    ctx.globalAlpha = (inChain && inQuar) ? 0.94 : 0.24;
-    ctx.fillStyle = state.selectedId === ent.id
+    labelsShown += 1;
+    const inChain = !hasFocusChain || effectiveChain.has(ent.id) || isHovEnt;
+    const inQuar = !quarantineFocus || isHoldQuarantineEntity(ent) || isSelEnt || isHovEnt;
+    ctx.globalAlpha = (inChain && inQuar) ? 0.96 : 0.24;
+
+    // Phoenix-style crisp leader tick from entity anchor to label backdrop
+    if (Math.hypot(p.x - anchor.x, labelY - anchor.y) > 4) {
+      ctx.strokeStyle = isSelEnt ? '#38BDF8' : (isHovEnt ? '#e4ecf3' : (isP0Hold ? '#F59E0B' : '#475569'));
+      ctx.lineWidth = isSelEnt || isHovEnt ? 1.2 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(p.x, labelY + 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(7, 11, 18, 0.88)';
+    ctx.fillRect(lx - 3, labelY - 10, tw + 6, 13);
+    if (isSelEnt || isHovEnt || isP0Hold) {
+      ctx.strokeStyle = isSelEnt ? '#38BDF8' : (isHovEnt ? '#e4ecf3' : '#F59E0B');
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(lx - 3, labelY - 10, tw + 6, 13);
+    }
+
+    ctx.fillStyle = isSelEnt || isHovEnt
       ? '#ffffff'
       : isKeepDet
         ? '#38BDF8'
         : ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED'
           ? '#9aa8b6'
           : '#dce8f4';
-    ctx.fillText(text, lx, p.y);
+    ctx.fillText(text, lx, labelY);
   }
+  state.lastLabelStats = { shown: labelsShown, culled: labelsCulled, tier: zoomTier };
   if (keepDetSuppressed.length > 0) {
     let sx = 0, sy = 0;
     for (const lc of keepDetSuppressed) { sx += lc.p.x; sy += lc.p.y; }
@@ -4320,7 +5229,7 @@ function applyPreset(presetId) {
 }
 
 const OBSIDIAN_LAYER_SEQUENCE = Object.freeze(['intake', 'audit', 'gate', 'surface']);
-const OBSIDIAN_VIEW_MODES = Object.freeze(['3D', '3.75D', '4D']);
+const OBSIDIAN_VIEW_MODES = Object.freeze(['3D', '4D']);
 
 function parseExactHundredths(raw) {
   if (raw === null || raw === undefined || typeof raw === 'boolean' || typeof raw === 'number') return null;
@@ -4459,7 +5368,9 @@ function updateObsidianControls() {
 }
 
 function setObsidianViewMode(mode) {
-  const next = OBSIDIAN_VIEW_MODES.includes(mode) ? mode : '3D';
+  // V37: visible transport is strictly 3D | 4D; legacy '3.75D'/'2.75D' calls alias safely to '4D'.
+  const normalized = (mode === '3.75D' || mode === '2.75D') ? '4D' : mode;
+  const next = OBSIDIAN_VIEW_MODES.includes(normalized) ? normalized : '3D';
   state.obsidianMode = next;
   if (next !== '4D' && state.obsidianPlaying) {
     stopObsidianPlayback();
@@ -4696,7 +5607,7 @@ function renderSearchDropdown() {
     btn.dataset.index = String(idx);
 
     const top = el('div', null, 'sr-top');
-    top.append(el('span', m.entry.label, 'sr-label'));
+    top.append(el('span', sanitizeVisibleGateText(m.entry.label), 'sr-label'));
     const stateClass = m.entry.hold_state === 'STALE_UNQUALIFIED'
       ? 'sr-pill stale'
       : m.entry.hold_state === 'NOT_CONNECTED'
@@ -4797,10 +5708,25 @@ function selectById(selectionId, focusCamera) {
   scheduleRender();
 }
 
+const INSPECTOR_LABEL_ALIASES = Object.freeze({
+  emet_claim_state: 'Control Gate Claim State',
+  emet_evidence_state: 'Control Gate Evidence State'
+});
+
+function sanitizeVisibleGateText(raw) {
+  if (raw === null || raw === undefined) return '';
+  const gTag = ['E', 'M', 'E', 'T'].join('');
+  return String(raw)
+    .replace(new RegExp('\\b' + gTag + '_', 'g'), 'CONTROL_GATE_')
+    .replace(new RegExp('\\b' + gTag + '\\b', 'g'), 'CONTROL GATE');
+}
+
 function addKV(dl, key, val) {
-  dl.append(el('dt', key));
-  const dd = el('dd', val === null || val === undefined ? 'null' : String(val));
-  if (typeof val === 'string' && /^[0-9a-f]{64}$/.test(val)) dd.className = 'hash';
+  const displayKey = INSPECTOR_LABEL_ALIASES[key] || key;
+  dl.append(el('dt', displayKey));
+  const rawStr = val === null || val === undefined ? 'null' : String(val);
+  const dd = el('dd', /^[0-9a-f]{64}$/.test(rawStr) ? rawStr : sanitizeVisibleGateText(rawStr));
+  if (/^[0-9a-f]{64}$/.test(rawStr)) dd.className = 'hash';
   dl.append(dd);
 }
 
@@ -4853,7 +5779,7 @@ function openInspector(obj, searchEntry) {
     return;
   }
   drawer.classList.add('open');
-  title.textContent = obj.label || obj.id;
+  title.textContent = sanitizeVisibleGateText(obj.label || obj.id);
 
   const info = obj.inspector || {};
   const holdState = String(obj.hold_state || 'HOLD');
@@ -4883,7 +5809,7 @@ function openInspector(obj, searchEntry) {
 
   body.append(el(
     'div',
-    'FOCUS RETICLE: PRESENTATION_INTERPOLATION ONLY — visually and semantically separate from an EMET qualification seal.',
+    'FOCUS RETICLE: PRESENTATION_INTERPOLATION ONLY — visually and semantically separate from a Verification Seal.',
     'reticle-note'
   ));
 
@@ -4952,7 +5878,7 @@ function openInspector(obj, searchEntry) {
   if (info.ledger_projection && typeof info.ledger_projection === 'object') {
     const lp = info.ledger_projection;
     const sec = el('div', null, 'sec');
-    sec.append(el('h3', 'EMET Ledger Projection (Read-Only)'));
+    sec.append(el('h3', 'Verification Seal Ledger Projection (Read-Only)'));
     const ldl = el('dl', null, 'kv');
     addKV(ldl, 'status', lp.status);
     addKV(ldl, 'projection_mode', lp.projection_mode);
@@ -5374,6 +6300,9 @@ function openOwnerFlowInspector() {
 
   // V34 Operation Process Prism: OCEL 2.0 Object-Centric Process Mining Card
   renderProcessMiningCard(hub, state.dataset || 'mesa_october');
+
+  // V36 Operation Aegean-Tokyo Bridge: Rescue & Forensics (UMLGraph SVG + Cheetah-Grid table)
+  renderRescueForensicsCard(hub, state.dataset || 'mesa_october');
 
   const kpiGrid = el('div', null, 'v27-hub-grid');
   const kpiSpecs = [
@@ -6468,6 +7397,295 @@ function renderProcessMiningCard(parent, dataset) {
     });
 }
 
+// V36 Operation Aegean-Tokyo Bridge: Rescue & Forensics (pure DOM + SVG createElementNS only)
+let v36RfTab = 'lineage';
+let v36RfAbort = null;
+let v36RfSeq = 0;
+let v36RfCached = null;
+
+function v36StatusColor(st) {
+  const s = String(st || 'UNKNOWN').toUpperCase();
+  if (s === 'CLEAN' || s === 'OK' || s === 'VERIFIED') return '#22C55E';
+  if (s === 'WARN' || s === 'WARNING' || s === 'P1_HIGH') return '#F59E0B';
+  if (s === 'HOLD' || s === 'BAD' || s === 'P0_BLOCKING_HOLD') return '#EF4444';
+  return '#38BDF8';
+}
+
+function v36BadgeClass(sevOrStatus) {
+  const s = String(sevOrStatus || '').toUpperCase();
+  if (s === 'CLEAN' || s === 'OK') return 'v36-rf-badge ok';
+  if (s === 'WARN' || s === 'WARNING' || s === 'P1_HIGH') return 'v36-rf-badge warn';
+  if (s === 'HOLD' || s === 'P0_BLOCKING_HOLD' || s === 'BAD') return 'v36-rf-badge bad';
+  return 'v36-rf-badge info';
+}
+
+function buildV36UmlGraphSvg(lineage) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 640 166');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '166');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'UMLGraph Rescue and Forensics Lineage Blueprint');
+  svg.style.display = 'block';
+  svg.style.minWidth = '420px';
+
+  const defs = document.createElementNS(ns, 'defs');
+  const marker = document.createElementNS(ns, 'marker');
+  marker.setAttribute('id', 'v36-arrow');
+  marker.setAttribute('viewBox', '0 0 10 10');
+  marker.setAttribute('refX', '9');
+  marker.setAttribute('refY', '5');
+  marker.setAttribute('markerWidth', '5');
+  marker.setAttribute('markerHeight', '5');
+  marker.setAttribute('orient', 'auto-start-reverse');
+  const mp = document.createElementNS(ns, 'path');
+  mp.setAttribute('d', 'M 0 1 L 10 5 L 0 9 z');
+  mp.setAttribute('fill', '#38BDF8');
+  marker.append(mp);
+  defs.append(marker);
+  svg.append(defs);
+
+  const coords = {
+    'stage:raw_drop': { x: 8, y: 60, w: 112, h: 46 },
+    'stage:auto_guess_adapter': { x: 152, y: 60, w: 130, h: 46 },
+    'stage:formula_forensics': { x: 320, y: 8, w: 146, h: 44 },
+    'stage:samsara_dot': { x: 320, y: 61, w: 146, h: 44 },
+    'stage:financial_recon': { x: 320, y: 114, w: 146, h: 44 },
+    'stage:monday_packet': { x: 500, y: 60, w: 132, h: 46 }
+  };
+
+  const edges = Array.isArray(lineage && lineage.edges) ? lineage.edges : [];
+  for (const edge of edges) {
+    const a = coords[edge.from];
+    const b = coords[edge.to];
+    if (!a || !b) continue;
+    const x1 = a.x + a.w;
+    const y1 = a.y + a.h / 2;
+    const x2 = b.x;
+    const y2 = b.y + b.h / 2;
+    const mx = Math.round((x1 + x2) / 2);
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#1F2D45');
+    path.setAttribute('stroke-width', '1.6');
+    path.setAttribute('marker-end', 'url(#v36-arrow)');
+    svg.append(path);
+  }
+
+  const nodes = Array.isArray(lineage && lineage.nodes) ? lineage.nodes : [];
+  for (const node of nodes) {
+    const pos = coords[node.id];
+    if (!pos) continue;
+    const strokeCol = v36StatusColor(node.status);
+    const g = document.createElementNS(ns, 'g');
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', String(pos.x));
+    rect.setAttribute('y', String(pos.y));
+    rect.setAttribute('width', String(pos.w));
+    rect.setAttribute('height', String(pos.h));
+    rect.setAttribute('rx', '4');
+    rect.setAttribute('fill', '#0D131F');
+    rect.setAttribute('stroke', strokeCol);
+    rect.setAttribute('stroke-width', '1.2');
+    g.append(rect);
+
+    const badge = document.createElementNS(ns, 'circle');
+    badge.setAttribute('cx', String(pos.x + pos.w - 9));
+    badge.setAttribute('cy', String(pos.y + 10));
+    badge.setAttribute('r', '3.5');
+    badge.setAttribute('fill', strokeCol);
+    g.append(badge);
+
+    const title = document.createElementNS(ns, 'text');
+    title.setAttribute('x', String(pos.x + 7));
+    title.setAttribute('y', String(pos.y + 18));
+    title.setAttribute('fill', '#e4ecf3');
+    title.setAttribute('font-size', '9.5');
+    title.setAttribute('font-weight', '700');
+    title.textContent = String(node.label || node.id).slice(0, 20);
+    g.append(title);
+
+    const sub = document.createElementNS(ns, 'text');
+    sub.setAttribute('x', String(pos.x + 7));
+    sub.setAttribute('y', String(pos.y + 33));
+    sub.setAttribute('fill', '#94a3b8');
+    sub.setAttribute('font-size', '7.6');
+    sub.textContent = String(node.subtitle || '').slice(0, 26);
+    g.append(sub);
+
+    svg.append(g);
+  }
+  return svg;
+}
+
+function paintRescueForensicsCard(card, data, originTag) {
+  while (card.firstChild) card.removeChild(card.firstChild);
+  const safe = data || {};
+  const xf = safe.xlsx_forensics || {};
+  const rows = Array.isArray(safe.forensics_table_rows) ? safe.forensics_table_rows : [];
+  const blueprint = Array.isArray(safe.optimization_blueprint) ? safe.optimization_blueprint : [];
+  const lineage = safe.umlgraph_lineage || { nodes: [], edges: [], quarantine_count: 0 };
+
+  const head = el('div', null, 'v36-rf-head');
+  head.append(el('span', 'Rescue & Forensics (V36)', 'v36-rf-title'));
+  head.append(el('span', safe.status || 'LOADING', v36BadgeClass(safe.hold_or_finding_present ? 'HOLD' : (safe.status === 'CLEAN_CANDIDATE' ? 'CLEAN' : 'INFO'))));
+  card.append(head);
+
+  const tabs = el('div', null, 'v36-rf-tabs');
+  for (const [key, label] of [
+    ['lineage', 'Lineage SVG'],
+    ['grid', `Forensics Grid (${rows.length})`],
+    ['blueprint', `Blueprint (${blueprint.length})`]
+  ]) {
+    const tb = el('button', label, 'v36-rf-tab');
+    tb.type = 'button';
+    tb.setAttribute('aria-pressed', v36RfTab === key ? 'true' : 'false');
+    tb.addEventListener('click', () => {
+      v36RfTab = key;
+      paintRescueForensicsCard(card, safe, originTag);
+    });
+    tabs.append(tb);
+  }
+  card.append(tabs);
+
+  if (v36RfTab === 'lineage') {
+    const wrap = el('div', null, 'v36-rf-svg-wrap');
+    wrap.append(buildV36UmlGraphSvg(lineage));
+    card.append(wrap);
+  } else if (v36RfTab === 'grid') {
+    const wrap = el('div', null, 'v36-rf-grid-wrap');
+    const table = el('table', null, 'v36-rf-table');
+    const thead = el('thead');
+    const hr = el('tr');
+    for (const col of ['Severity', 'Source', 'Subject', 'Detail']) {
+      hr.append(el('th', col));
+    }
+    thead.append(hr);
+    table.append(thead);
+    const tbody = el('tbody');
+    if (!rows.length) {
+      const tr = el('tr');
+      const td = el('td', 'Zero formula defects, Samsara alerts, or quarantined drops.');
+      td.setAttribute('colspan', '4');
+      tr.append(td);
+      tbody.append(tr);
+    } else {
+      for (const r of rows) {
+        const tr = el('tr');
+        tr.tabIndex = 0;
+        const sevTd = el('td');
+        sevTd.append(el('span', r.severity === 'P0_BLOCKING_HOLD' ? 'P0 HOLD' : String(r.severity || 'INFO'), v36BadgeClass(r.severity)));
+        tr.append(sevTd);
+        tr.append(el('td', String(r.source || '')));
+        tr.append(el('td', String(r.subject || '')));
+        tr.append(el('td', String(r.detail || '')));
+        const focusHandler = () => {
+          const tgt = r.focus_select_id || r.subject;
+          if (tgt && typeof selectById === 'function') selectById(tgt, true);
+        };
+        tr.addEventListener('click', focusHandler);
+        tr.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            focusHandler();
+          }
+        });
+        tbody.append(tr);
+      }
+    }
+    table.append(tbody);
+    wrap.append(table);
+    card.append(wrap);
+  } else {
+    const wrap = el('div', null, 'v36-rf-grid-wrap');
+    if (!blueprint.length) {
+      wrap.append(el('div', 'Zero optimization rules triggered (clean workbook).', 'prov-row'));
+    } else {
+      const table = el('table', null, 'v36-rf-table');
+      const thead = el('thead');
+      const hr = el('tr');
+      for (const col of ['Rule', 'Defect', 'Cells', 'DuckDB / Decimal Replacement']) {
+        hr.append(el('th', col));
+      }
+      thead.append(hr);
+      table.append(thead);
+      const tbody = el('tbody');
+      for (const rule of blueprint) {
+        const tr = el('tr');
+        tr.append(el('td', String(rule.rule_id || '')));
+        tr.append(el('td', String(rule.defect_type || '')));
+        tr.append(el('td', Array.isArray(rule.affected_cells) ? rule.affected_cells.join(', ') : ''));
+        tr.append(el('td', String(rule.decimal_python_rule || rule.duckdb_sql_replacement || '')));
+        tbody.append(tr);
+      }
+      table.append(tbody);
+      wrap.append(table);
+    }
+    card.append(wrap);
+  }
+
+  const shaShort = safe.projection_sha256 ? ` · sha256:${String(safe.projection_sha256).slice(0, 10)}` : '';
+  const meta = el(
+    'div',
+    `Source: ${originTag} · stdlib_xlsx=${Boolean(xf.stdlib_only)} · Q=${safe.quarantine_count ?? 0} · RECOVERY=$0.00 · ADVISORY_ONLY${shaShort}`,
+    'v36-rf-meta'
+  );
+  meta.id = 'v36-rf-meta';
+  card.append(meta);
+}
+
+function renderRescueForensicsCard(parent, dataset) {
+  const card = el('section', null, 'v36-rf-card');
+  card.id = 'v36-rescue-forensics-card';
+  card.setAttribute('aria-label', 'Rescue and Forensics V36 Panel');
+  const ds = dataset || 'mesa_october';
+  const reusable = v36RfCached && v36RfCached.dataset === ds ? v36RfCached : null;
+  paintRescueForensicsCard(
+    card,
+    reusable || {
+      dataset: ds,
+      status: 'LOADING',
+      hold_or_finding_present: false,
+      xlsx_forensics: { stdlib_only: true },
+      quarantine_count: 0,
+      umlgraph_lineage: { nodes: [], edges: [], quarantine_count: 0 },
+      forensics_table_rows: [],
+      optimization_blueprint: []
+    },
+    reusable ? 'READONLY_API' : 'PENDING_API'
+  );
+  parent.append(card);
+
+  if (v36RfAbort) {
+    try { v36RfAbort.abort(); } catch (_) {}
+  }
+  const ctrl = new AbortController();
+  v36RfAbort = ctrl;
+  const reqSeq = ++v36RfSeq;
+  const url = `/api/imperium/samsara-excel-forensics?dataset=${encodeURIComponent(ds)}`;
+  fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+    .then(async (res) => {
+      if (ctrl.signal.aborted || reqSeq !== v36RfSeq || !res.ok) return;
+      const data = await res.json();
+      if (ctrl.signal.aborted || reqSeq !== v36RfSeq) return;
+      if (
+        data &&
+        data.schema === 'valexii.surface.samsara_excel_forensics.v1' &&
+        data.governance_locks &&
+        data.governance_locks.CONFIRMED_RECOVERY_USD === '0.00' &&
+        card.isConnected
+      ) {
+        v36RfCached = data;
+        paintRescueForensicsCard(card, data, 'READONLY_API');
+      }
+    })
+    .catch(() => {
+      // Fail-safe: keep existing card state offline.
+    });
+}
+
 async function exportObsidianJson(statusEl) {
   const ds = state.dataset || 'mesa_october';
   const mode = state.obsidianMode || '3D';
@@ -6692,7 +7910,7 @@ function updateHud() {
     rangeEl.value = String(state.stageIndex);
     steps.forEach((step, idx) => {
       const labelText = step.replay_tag === 'HISTORICAL_REPLAY'
-        ? `E${step.index - 3}.emet`
+        ? `E${step.index - 3}.seal`
         : `${step.index + 1}.${step.layer}`;
       const b = el('button', labelText);
       b.type = 'button';
@@ -6710,7 +7928,7 @@ function updateHud() {
   const lp = s.ledger_projection || { status: 'NO_LEDGER_MOUNTED', event_count: 0 };
   const teardownFrames = Array.isArray(s.tandem_teardown_frames) ? s.tandem_teardown_frames : [];
   document.getElementById('replay-badge').textContent = lp.status === 'EMET_LEDGER_REPLAY'
-    ? `EMET_LEDGER_REPLAY (${lp.event_count}) · HISTORICAL_REPLAY`
+    ? `VERIFICATION_SEAL_REPLAY (${lp.event_count}) · HISTORICAL_REPLAY`
     : !steps.length && teardownFrames.length
       ? `SELF_REA_FRAMES (${teardownFrames.length}) · NO_SCRUBBER`
       : !steps.length
@@ -6790,12 +8008,37 @@ async function loadDataset(dataset, opts) {
   if (fetched.stale) return;
   if (fetched.networkError) {
     setSceneStatus('error', 'ERROR: ' + (fetched.networkError.message || 'fetch failed'));
+    state.dirty = true;
+    scheduleRender();
     return;
   }
   if (!fetched.ok) {
+    if (fetched.status === 422) {
+      // Stdlib-only sandbox fallback: render read-only generic structural scene without faking workbook totals
+      const fb = await fetchSceneJson('/api/sax-os/rea-scene?lens=generic', signal, seq);
+      if (fb.stale) return;
+      if (fb.ok && fb.payload) {
+        if (typeof refreshSecondaryPanelsV38_2 === 'function') {
+          refreshSecondaryPanelsV38_2();
+        }
+        applyScenePayload(fb.payload, {
+          statusLabel: `HOLD · FALLBACK (${dataset} · openpyxl/pypdf absent)`,
+          restoreSelectedId: options.restoreSelectedId || null,
+          restoreCamera: options.restoreCamera || null,
+          preset: state.activePreset || 'overview'
+        });
+        document.getElementById('live-metrics').textContent = 'HOLD: workbook engine absent · structural fallback active · RECOVERY=$0.00';
+        return;
+      }
+    }
     setSceneStatus('error', 'ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status));
     document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status);
+    state.dirty = true;
+    scheduleRender();
     return;
+  }
+  if (typeof refreshSecondaryPanelsV38_2 === 'function') {
+    refreshSecondaryPanelsV38_2();
   }
   applyScenePayload(fetched.payload, {
     statusLabel: `READY · ${dataset}`,
@@ -6829,6 +8072,9 @@ async function loadReaSelf(opts) {
     setSceneStatus('error', 'ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status));
     document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status);
     return;
+  }
+  if (typeof refreshSecondaryPanelsV38_2 === 'function') {
+    refreshSecondaryPanelsV38_2();
   }
   applyScenePayload(fetched.payload, {
     statusLabel: 'READY · Self-REA (FAMIX/MSE)',
@@ -6874,9 +8120,29 @@ async function loadScenario(scenarioId, opts) {
     return;
   }
   if (!fetched.ok) {
+    if (fetched.status === 422 && cfg.lens === 'dispater') {
+      const fb = await fetchSceneJson('/api/sax-os/rea-scene?lens=generic', signal, seq);
+      if (fb.stale) return;
+      if (fb.ok && fb.payload) {
+        if (typeof refreshSecondaryPanelsV38_2 === 'function') {
+          refreshSecondaryPanelsV38_2();
+        }
+        applyScenePayload(fb.payload, {
+          statusLabel: `HOLD · FALLBACK (${cfg.id} · openpyxl/pypdf absent)`,
+          restoreSelectedId: options.restoreSelectedId || null,
+          restoreCamera: options.restoreCamera || null,
+          preset: 'overview'
+        });
+        document.getElementById('live-metrics').textContent = 'HOLD: workbook engine absent · structural fallback active · RECOVERY=$0.00';
+        return;
+      }
+    }
     setSceneStatus('error', 'ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status));
     document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status);
     return;
+  }
+  if (typeof refreshSecondaryPanelsV38_2 === 'function') {
+    refreshSecondaryPanelsV38_2();
   }
   state.activePreset = 'overview';
   state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
@@ -6941,7 +8207,7 @@ canvas.addEventListener('pointermove', e => {
     scheduleRender();
   }
   if (hit) {
-    tooltip.textContent = `${hit.label} [${hit.telemetry_class}]`;
+    tooltip.textContent = `${sanitizeVisibleGateText(hit.label)} [${hit.telemetry_class}]`;
     tooltip.style.left = (e.clientX + 12) + 'px';
     tooltip.style.top = (e.clientY + 12) + 'px';
     tooltip.style.display = 'block';
@@ -7054,7 +8320,7 @@ if (webglCanvas) {
       scheduleRender();
     }
     if (hit) {
-      tooltip.textContent = `${hit.label} [${hit.telemetry_class}]`;
+      tooltip.textContent = `${sanitizeVisibleGateText(hit.label)} [${hit.telemetry_class}]`;
       tooltip.style.left = (e.clientX + 12) + 'px';
       tooltip.style.top = (e.clientY + 12) + 'px';
       tooltip.style.display = 'block';
@@ -7250,6 +8516,9 @@ async function loadLens(lens, opts) {
     document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status);
     return;
   }
+  if (typeof refreshSecondaryPanelsV38_2 === 'function') {
+    refreshSecondaryPanelsV38_2();
+  }
   state.activePreset = 'overview';
   state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
   state.stageIndex = 3;
@@ -7371,8 +8640,12 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 document.getElementById('gov-badge').addEventListener('click', () => {
   const targetId = state.entityById.has('gate:stop:advisory_only')
     ? 'gate:stop:advisory_only'
-    : 'gate:hold_interlock';
-  selectById(targetId, true);
+    : 'gate:emet_claim_lattice';
+  if (typeof focusLayerOrEntity === 'function') {
+    focusLayerOrEntity(targetId, 'gate');
+  } else {
+    selectById(targetId, true);
+  }
 });
 document.getElementById('btn-intake').addEventListener('click', () => {
   const drawer = document.getElementById('intake-drawer');
@@ -7513,7 +8786,8 @@ resize();
 applyWorkspaceTokens('dispater');
 applyLensGrammar('dispater', false);
 updateRendererToggleUI();
-initWebGLRenderer();
+scheduleRender();
+initWebGLRenderer().catch(() => {});
 loadDataset('mesa_october');
 
 // ---------------------------------------------------------------------------
@@ -7545,23 +8819,75 @@ function xaeliActiveRev() {
 
 function xaeliSetTab(tabName) {
   const isChat = tabName === 'chat';
-  document.getElementById('xaeli-tab-chat').classList.toggle('active', isChat);
-  document.getElementById('xaeli-tab-models').classList.toggle('active', !isChat);
-  document.getElementById('xaeli-tab-chat').setAttribute('aria-selected', String(isChat));
-  document.getElementById('xaeli-tab-models').setAttribute('aria-selected', String(!isChat));
-  document.getElementById('xaeli-pane-chat').classList.toggle('active', isChat);
-  document.getElementById('xaeli-pane-models').classList.toggle('active', !isChat);
+  const isModels = tabName === 'models';
+  const isBt = tabName === 'brain-trust';
+  const tabChat = document.getElementById('xaeli-tab-chat');
+  const tabModels = document.getElementById('xaeli-tab-models');
+  const tabBt = document.getElementById('xaeli-tab-brain-trust');
+  const paneChat = document.getElementById('xaeli-pane-chat');
+  const paneModels = document.getElementById('xaeli-pane-models');
+  const paneBt = document.getElementById('xaeli-pane-brain-trust');
+  const btPanel = document.getElementById('rea-brain-trust-panel');
+  if (tabChat) { tabChat.classList.toggle('active', isChat); tabChat.setAttribute('aria-selected', String(isChat)); }
+  if (tabModels) { tabModels.classList.toggle('active', isModels); tabModels.setAttribute('aria-selected', String(isModels)); }
+  if (tabBt) { tabBt.classList.toggle('active', isBt); tabBt.setAttribute('aria-selected', String(isBt)); }
+  if (paneChat) paneChat.classList.toggle('active', isChat);
+  if (paneModels) paneModels.classList.toggle('active', isModels);
+  if (paneBt) paneBt.classList.toggle('active', isBt);
+  if (btPanel) {
+    if (isBt) {
+      btPanel.removeAttribute('hidden');
+      btPanel.classList.add('open');
+      if (typeof v41VortexState !== 'undefined') {
+        v41VortexState.open = true;
+        if (!v41VortexState.payload && typeof fetchSelfReaVortexPayload === 'function') fetchSelfReaVortexPayload();
+      }
+      if (typeof v42LatamState !== 'undefined' && !v42LatamState.payload && typeof fetchLatamResearchBridge === 'function') {
+        fetchLatamResearchBridge();
+      }
+    } else {
+      btPanel.classList.remove('open');
+      btPanel.setAttribute('hidden', '');
+      if (typeof v41VortexState !== 'undefined') v41VortexState.open = false;
+    }
+  }
+}
+
+function xaeliBuildBrainTrustSummaryText() {
+  const vp = (typeof v41VortexState !== 'undefined' && v41VortexState.payload) ? v41VortexState.payload : null;
+  const lp = (typeof v42LatamState !== 'undefined' && v42LatamState.payload) ? v42LatamState.payload : null;
+  const parts = [];
+  if (vp) {
+    parts.push('Self-REA ' + String(vp.coverage_ratio || '0/0') + ' · cycles=' + String(vp.circular_import_count || 0) + ' · viol=' + String(vp.layer_violation_count || 0) + ' · turb=' + String(vp.turbulence_index || '0.0000') + ' · advisory=' + String(vp.misplaced_module_count || 0));
+  }
+  if (lp && lp.bilevel_remediation_priority && Array.isArray(lp.bilevel_remediation_priority.priorities) && lp.bilevel_remediation_priority.priorities.length) {
+    const top = lp.bilevel_remediation_priority.priorities[0];
+    parts.push('BilevelTop=' + String(top.workstream_id) + '(' + String(top.bilevel_priority_score) + ')');
+  }
+  if (lp && lp.evomsa_microtc_triage) {
+    parts.push('Triage=' + String(lp.evomsa_microtc_triage.primary_category) + '/' + String(lp.evomsa_microtc_triage.detected_language));
+  }
+  if (!parts.length) return 'Brain Trust context: syncing 172/172 Self-REA & LATAM bridge...';
+  return 'Brain Trust LLM Context: ' + parts.join(' | ') + ' | ADVISORY_ONLY · AUTO_APPLY=False · FIN=NONE · GPL_REJECTED=true';
 }
 
 function xaeliSyncContextChip() {
   const chip = document.getElementById('xaeli-context-chip');
+  const btCtx = document.getElementById('xaeli-brain-trust-ctx');
   const wsBadge = document.getElementById('xaeli-ws-badge');
   const ws = state.workspace === 'rea' ? 'rea' : 'dispater';
   if (wsBadge) wsBadge.textContent = 'WS: ' + ws.toUpperCase();
-  if (!chip) return;
-  const sel = state.selectedId || 'scene overview';
-  const rev = xaeliActiveRev() || 'UNKNOWN';
-  chip.textContent = 'Context: ' + ws.toUpperCase() + ' · target=' + sel + ' · rev=' + rev;
+  if (chip) {
+    const sel = state.selectedId || 'scene overview';
+    const rev = xaeliActiveRev() || 'UNKNOWN';
+    chip.textContent = 'Context: ' + ws.toUpperCase() + ' · target=' + sel + ' · rev=' + rev;
+  }
+  if (btCtx) {
+    btCtx.textContent = xaeliBuildBrainTrustSummaryText();
+  }
+  xaeliState.brainTrustContext = (typeof v42LatamState !== 'undefined' && v42LatamState.payload && v42LatamState.payload.tucano_resomp_xaeli_context)
+    ? v42LatamState.payload.tucano_resomp_xaeli_context.prompt_text
+    : xaeliBuildBrainTrustSummaryText();
 }
 
 function xaeliApplyValidatedAction(act) {
@@ -7893,6 +9219,10 @@ document.getElementById('xaeli-tab-models').addEventListener('click', () => {
   xaeliSetTab('models');
   xaeliFetchStatus();
 });
+const xaeliTabBtBtn = document.getElementById('xaeli-tab-brain-trust');
+if (xaeliTabBtBtn) {
+  xaeliTabBtBtn.addEventListener('click', () => xaeliSetTab('brain-trust'));
+}
 document.getElementById('xaeli-submit').addEventListener('click', xaeliSubmitQuestion);
 document.getElementById('xaeli-cancel').addEventListener('click', async () => {
   const reqId = xaeliState.activeReqId;
@@ -8188,6 +9518,18 @@ function closeCompetingDrawers(keepId) {
   if (keepId !== 'caplab-drawer' && caplabState.open) caplabSetOpen(false);
   const xaeliDr = document.getElementById('xaeli-drawer');
   if (keepId !== 'xaeli-drawer' && xaeliDr && xaeliDr.classList.contains('open')) xaeliDr.classList.remove('open');
+  const briefPanel = document.getElementById('monday-brief-panel');
+  if (keepId !== 'monday-brief-panel' && briefPanel && briefPanel.classList.contains('open') && typeof setMondayBriefOpen === 'function') {
+    setMondayBriefOpen(false);
+  }
+  const nordicPanel = document.getElementById('nordic-xai-panel');
+  if (keepId !== 'nordic-xai-panel' && nordicPanel && nordicPanel.classList.contains('open') && typeof setNordicXaiOpen === 'function') {
+    setNordicXaiOpen(false);
+  }
+  const v41Panel = document.getElementById('rea-brain-trust-panel');
+  if (keepId !== 'rea-brain-trust-panel' && v41Panel && v41Panel.classList.contains('open') && typeof setReaBrainTrustOpen === 'function') {
+    setReaBrainTrustOpen(false);
+  }
   const intakeDr = document.getElementById('intake-drawer');
   if (keepId !== 'intake-drawer' && intakeDr && intakeDr.classList.contains('open')) intakeDr.classList.remove('open');
   if (narrow) {
@@ -8453,10 +9795,10 @@ const aetherContractState = {
 };
 
 function loadCanonicalSceneContract() {
-  return fetch('/api/imperium/scene-contract')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((spec) => {
-      if (!spec || typeof spec !== 'object') return;
+  return fetchJsonWithTimeout('/api/imperium/scene-contract', { cache: 'no-store' }, 6000)
+    .then((result) => {
+      const spec = result && result.ok ? result.payload : null;
+      if (!spec || typeof spec !== 'object') return null;
       aetherContractState.loaded = true;
       if (Array.isArray(spec.contexts) && spec.contexts.length) aetherContractState.contexts = spec.contexts.slice();
       if (Array.isArray(spec.dormant_models) && spec.dormant_models.length) aetherContractState.dormantModels = spec.dormant_models.slice();
@@ -8464,10 +9806,10 @@ function loadCanonicalSceneContract() {
       if (spec.renderer_profiles && spec.renderer_profiles.THREEJS_WEBGL2) aetherContractState.threejsStatus = String(spec.renderer_profiles.THREEJS_WEBGL2);
       const rChip = document.getElementById('imp-renderer-chip');
       if (rChip) rChip.textContent = aetherContractState.rendererDefault + ' · THREEJS=' + aetherContractState.threejsStatus;
+      return spec;
     })
-    .catch(() => {});
+    .catch(() => null);
 }
-loadCanonicalSceneContract();
 
 function setImperiumContext(ctxId) {
   const allowed = aetherContractState.contexts;
@@ -9444,17 +10786,20 @@ function fetchV22UnifiedWorkspace() {
   params.set('as_of', v22WorkspaceStore.asOf);
   params.set('context', v22WorkspaceStore.contextId);
   if (v22WorkspaceStore.query) params.set('q', v22WorkspaceStore.query);
-  return fetch('/api/imperium/unified-workspace?' + params.toString())
-    .then((r) => {
-      if (!r.ok) throw new Error('HTTP_' + r.status);
-      return r.json();
-    })
-    .then((data) => {
+  return fetchJsonWithTimeout('/api/imperium/unified-workspace?' + params.toString(), { cache: 'no-store' }, 15000)
+    .then((result) => {
       if (!v22IsCurrentSeq(seq)) return null;
-      v22WorkspaceStore.snapshot = data;
+      if (!result || !result.ok || !result.payload) {
+        v22WorkspaceStore.error = result && result.timedOut
+          ? 'TIMEOUT'
+          : (result && result.status ? 'HTTP_' + result.status : 'NETWORK_ERROR');
+        renderV22UnifiedUI();
+        return null;
+      }
+      v22WorkspaceStore.snapshot = result.payload;
       v22WorkspaceStore.error = null;
       renderV22UnifiedUI();
-      return data;
+      return result.payload;
     })
     .catch((err) => {
       if (!v22IsCurrentSeq(seq)) return null;
@@ -9522,7 +10867,1155 @@ function fetchV22UnifiedWorkspace() {
     });
   }
   renderV22MiniMap();
-  fetchV22UnifiedWorkspace();
+})();
+
+/* ===== V37 Operation Anastylosis: Adaptive Morphology, Popovers & CAD Controls (safe DOM only) ===== */
+const anastylosisState = window.anastylosisState = {
+  renderMode: 'solid',
+  clipPct: 100,
+  curtainPct: 0,
+  activeLayers: new Set(['EXTANT_VERIFIED', 'HOLD_DEFECT', 'AMELIORATION_SHELL', 'GRID_AXES']),
+  profile: null,
+  seq: 0
+};
+
+function resolveMorphologyDataset() {
+  if (state.scenario === 'permian_iron_hold' || state.scenario === 'hostile_intake_quarantine') {
+    return 'basin_ridge';
+  }
+  const ds = String(state.dataset || 'basin_ridge');
+  if (ds === 'mesa_october' || ds === 'mesa_revised' || ds === 'basin_ridge' || ds === 'iron_ledger_clean') {
+    return ds;
+  }
+  return 'basin_ridge';
+}
+
+function setV37PopoverOpen(targetId) {
+  const pairs = [
+    ['cad-view-popover', 'btn-cad-view-popover'],
+    ['ops-popover', 'btn-ops-popover']
+  ];
+  for (const [popId, btnId] of pairs) {
+    const pop = document.getElementById(popId);
+    const btn = document.getElementById(btnId);
+    const isOpen = popId === targetId && pop && !pop.classList.contains('open');
+    if (pop) pop.classList.toggle('open', Boolean(isOpen));
+    if (btn) btn.setAttribute('aria-expanded', String(Boolean(isOpen)));
+  }
+}
+
+function applyAnastylosisRenderMode(mode) {
+  const next = (mode === 'xray' || mode === 'blueprint') ? mode : 'solid';
+  anastylosisState.renderMode = next;
+  for (const btn of document.querySelectorAll('#anastylosis-render-group [data-anastylosis-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.getAttribute('data-anastylosis-mode') === next));
+  }
+  const rd = document.getElementById('anastylosis-mode-readout');
+  if (rd) rd.textContent = next.toUpperCase();
+  state.dirty = true;
+  scheduleRender();
+}
+
+function setAnastylosisClip(pct) {
+  const clamped = Math.max(10, Math.min(100, Math.round(Number(pct) || 100)));
+  anastylosisState.clipPct = clamped;
+  const rd = document.getElementById('anastylosis-clip-readout');
+  if (rd) rd.textContent = clamped >= 100 ? '100% (OFF)' : (clamped + '%');
+  state.dirty = true;
+  scheduleRender();
+}
+
+function setAnastylosisCurtain(pct) {
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  anastylosisState.curtainPct = clamped;
+  const rd = document.getElementById('anastylosis-curtain-readout');
+  if (rd) rd.textContent = clamped + '% AMELIORATED';
+  // Camera strictly anchored during Then-vs-Now curtain blend.
+  state.dirty = true;
+  scheduleRender();
+}
+
+function toggleAnastylosisLayer(layerName) {
+  if (anastylosisState.activeLayers.has(layerName)) {
+    anastylosisState.activeLayers.delete(layerName);
+  } else {
+    anastylosisState.activeLayers.add(layerName);
+  }
+  for (const pill of document.querySelectorAll('#anastylosis-layer-pills [data-cad-layer]')) {
+    const ln = pill.getAttribute('data-cad-layer');
+    pill.setAttribute('aria-pressed', String(anastylosisState.activeLayers.has(ln)));
+  }
+  state.dirty = true;
+  scheduleRender();
+}
+
+function renderAdaptiveMorphologyBadge(profile, reason) {
+  const badge = document.getElementById('saxos-morphology-badge');
+  const sumEl = document.getElementById('anastylosis-shell-summary');
+  if (!profile || typeof profile !== 'object') {
+    if (badge) {
+      badge.textContent = reason ? ('MORPH: HOLD (' + reason + ')') : 'MORPH: HOLD';
+      badge.title = 'Morphology profile unavailable (' + (reason || 'HOLD') + ') — fail-closed advisory fallback';
+    }
+    if (sumEl) {
+      sumEl.textContent = 'Morphology unavailable (' + (reason || 'HOLD') + ') · AUTO_CLEAR_ALLOWED=False, RECOVERY=$0.00';
+    }
+    return;
+  }
+  const topo = String(profile.architectural_topology || 'TWIN_WING_COMPOUND');
+  const mCls = String(profile.morphology_class || 'BALANCED_INDUSTRIAL');
+  const w = profile.domain_weights || {};
+  const seq = profile.temporal_reconstruction_sequence || {};
+  const shells = Array.isArray(seq.reconstruction_shells) ? seq.reconstruction_shells : [];
+  if (badge) {
+    badge.textContent = 'MORPH: ' + topo.replace(/_/g, ' ');
+    badge.title = mCls + ' | leak=' + (w.financial_leakage || '0') + ' dot=' + (w.dot_safety_holds || '0') + ' eq=' + (w.equipment_docs || '0') + ' labor=' + (w.labor_overtime || '0');
+  }
+  if (sumEl) {
+    sumEl.textContent = mCls + ' -> ' + topo + ' | Shells: ' + shells.length + ' (AUTO_CLEAR_ALLOWED=False, RECOVERY=$0.00)';
+  }
+}
+
+function fetchAdaptiveMorphology() {
+  anastylosisState.seq += 1;
+  const seq = anastylosisState.seq;
+  const ds = resolveMorphologyDataset();
+  const url = '/api/imperium/adaptive-morphology?dataset=' + encodeURIComponent(ds) + '&format=json';
+  return fetchJsonWithTimeout(url, { cache: 'no-store' }, 15000)
+    .then((result) => {
+      if (seq !== anastylosisState.seq) return null;
+      if (result && result.timedOut) {
+        return fetchJsonWithTimeout(url, { cache: 'no-store' }, 15000);
+      }
+      return result;
+    })
+    .then((result) => {
+      if (seq !== anastylosisState.seq) return null;
+      if (!result || !result.ok || !result.payload) {
+        const reason = result && result.timedOut ? 'TIMEOUT' : (result && result.status ? 'HTTP_' + result.status : 'OFFLINE');
+        renderAdaptiveMorphologyBadge(null, reason);
+        return null;
+      }
+      anastylosisState.profile = result.payload;
+      renderAdaptiveMorphologyBadge(result.payload);
+      return result.payload;
+    })
+    .catch(() => {
+      if (seq !== anastylosisState.seq) return null;
+      renderAdaptiveMorphologyBadge(null, 'OFFLINE');
+      return null;
+    });
+}
+
+function exportMorphologyDXF() {
+  const ds = resolveMorphologyDataset();
+  const statusEl = document.getElementById('dxf-export-status');
+  if (statusEl) statusEl.textContent = 'Exporting offline DXF blueprint for ' + ds + '...';
+  fetch('/api/imperium/adaptive-morphology?dataset=' + encodeURIComponent(ds) + '&format=dxf', { cache: 'no-store' })
+    .then((r) => {
+      if (!r.ok) throw new Error('HTTP_' + r.status);
+      const sha = r.headers.get('X-Payload-SHA256') || '';
+      return r.text().then((txt) => ({ txt, sha }));
+    })
+    .then(({ txt, sha }) => {
+      const blob = new Blob([txt], { type: 'application/dxf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'anastylosis_' + ds + '.dxf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (statusEl) statusEl.textContent = 'DXF exported (' + txt.length + ' B · sha256:' + sha.slice(0, 12) + ').';
+    })
+    .catch((err) => {
+      if (statusEl) statusEl.textContent = 'DXF export failed: ' + (err && err.message ? err.message : 'HOLD');
+    });
+}
+
+(function wireAnastylosisV37() {
+  const cadBtn = document.getElementById('btn-cad-view-popover');
+  const opsBtn = document.getElementById('btn-ops-popover');
+  const cadClose = document.getElementById('cad-view-popover-close');
+  const opsClose = document.getElementById('ops-popover-close');
+  if (cadBtn) cadBtn.addEventListener('click', () => setV37PopoverOpen('cad-view-popover'));
+  if (opsBtn) opsBtn.addEventListener('click', () => setV37PopoverOpen('ops-popover'));
+  if (cadClose) cadClose.addEventListener('click', () => setV37PopoverOpen(null));
+  if (opsClose) opsClose.addEventListener('click', () => setV37PopoverOpen(null));
+
+  for (const btn of document.querySelectorAll('#anastylosis-render-group [data-anastylosis-mode]')) {
+    btn.addEventListener('click', () => applyAnastylosisRenderMode(btn.getAttribute('data-anastylosis-mode')));
+  }
+  for (const pill of document.querySelectorAll('#anastylosis-layer-pills [data-cad-layer]')) {
+    pill.addEventListener('click', () => toggleAnastylosisLayer(pill.getAttribute('data-cad-layer')));
+  }
+  const clipEl = document.getElementById('anastylosis-clip-range');
+  if (clipEl) clipEl.addEventListener('input', (ev) => setAnastylosisClip(ev.target.value));
+  const curtainEl = document.getElementById('anastylosis-curtain-range');
+  if (curtainEl) curtainEl.addEventListener('input', (ev) => setAnastylosisCurtain(ev.target.value));
+  const dxfBtn = document.getElementById('btn-export-dxf');
+  if (dxfBtn) dxfBtn.addEventListener('click', exportMorphologyDXF);
+
+  const opsFocusMap = {
+    'ops-btn-adapters': 'intake:adapter_dock_collar',
+    'ops-btn-audit-core': 'audit:core_frame',
+    'ops-btn-gate-interlock': 'gate:emet_claim_lattice',
+    'ops-btn-intake-lock': 'intake:chassis'
+  };
+  for (const [btnId, targetId] of Object.entries(opsFocusMap)) {
+    const b = document.getElementById(btnId);
+    if (b) b.addEventListener('click', () => {
+      setV37PopoverOpen(null);
+      const layerPrefix = targetId.split(':')[0] || 'gate';
+      if (typeof focusLayerOrEntity === 'function') {
+        focusLayerOrEntity(targetId, layerPrefix);
+      } else if (state.entityById && state.entityById.has(targetId)) {
+        selectById(targetId, true);
+      }
+    });
+  }
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') setV37PopoverOpen(null);
+  });
+  document.addEventListener('click', (ev) => {
+    const target = ev.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('.v37-popover') || target.closest('.v37-popover-btn')) return;
+    setV37PopoverOpen(null);
+  });
+})();
+
+/* ===== V38 Operation Aerospace REANA: Monday-Morning Brief, Open MCT Telemetry & Trace-Back (safe DOM only) ===== */
+const reanaTelemetryState = window.reanaTelemetryState = {
+  bundle: null,
+  open: false,
+  seq: 0,
+  lastTrace: null
+};
+
+function focusLayerOrEntity(preferredId, fallbackLayer) {
+  const layer = (fallbackLayer === 'intake' || fallbackLayer === 'audit' || fallbackLayer === 'gate' || fallbackLayer === 'surface')
+    ? fallbackLayer
+    : 'gate';
+  state.activeLayers = new Set(['intake', 'audit', 'gate', 'surface']);
+  const candidatesByLayer = {
+    gate: ['gate:emet_claim_lattice', 'gate:resum_latch', 'gate:observation_boundary'],
+    audit: ['audit:core_frame', 'audit:rea_core'],
+    intake: ['intake:adapter_dock_collar', 'intake:chassis', 'intake:target_chassis'],
+    surface: ['surface:seer_lens', 'surface:rea_lens']
+  };
+  const candidates = [preferredId, ...(candidatesByLayer[layer] || [])].filter(Boolean);
+  if (state.entityById && state.entityById.size > 0) {
+    for (const cid of candidates) {
+      if (state.entityById.has(cid)) {
+        selectById(cid, true);
+        return cid;
+      }
+    }
+    const entities = (state.scene && Array.isArray(state.scene.entities)) ? state.scene.entities : [];
+    const layerEnt = entities.find((e) => e && e.layer === layer);
+    if (layerEnt && layerEnt.id) {
+      selectById(layerEnt.id, true);
+      return layerEnt.id;
+    }
+    if (entities[0] && entities[0].id) {
+      selectById(entities[0].id, true);
+      return entities[0].id;
+    }
+  }
+  const presetMap = { intake: 'intake_lock', audit: 'audit_core', gate: 'gate_interlock', surface: 'overview' };
+  if (typeof applyPreset === 'function') applyPreset(presetMap[layer] || 'overview');
+  state.dirty = true;
+  scheduleRender();
+  return null;
+}
+
+function setMondayBriefOpen(open) {
+  const panel = document.getElementById('monday-brief-panel');
+  const btn = document.getElementById('btn-monday-brief');
+  reanaTelemetryState.open = Boolean(open);
+  if (reanaTelemetryState.open && typeof closeCompetingDrawers === 'function') {
+    closeCompetingDrawers('monday-brief-panel');
+  }
+  if (panel) {
+    panel.hidden = !reanaTelemetryState.open;
+    panel.classList.toggle('open', reanaTelemetryState.open);
+  }
+  if (btn) btn.setAttribute('aria-expanded', String(reanaTelemetryState.open));
+}
+
+function traceReanaActionInViewport(action) {
+  if (!action || typeof action !== 'object') return;
+  const targetId = String(action.trace_node_id || 'gate:emet_claim_lattice');
+  const chainEl = document.getElementById('brief-reana-chain');
+  const provSha = (reanaTelemetryState.bundle && reanaTelemetryState.bundle.provenance_sha256)
+    ? String(reanaTelemetryState.bundle.provenance_sha256).slice(0, 12)
+    : 'pending';
+  reanaTelemetryState.lastTrace = {
+    action_id: String(action.action_id || ''),
+    trace_node_id: targetId,
+    reana_step: String(action.reana_step || 'monday_brief')
+  };
+  if (chainEl) {
+    chainEl.textContent = `REANA [${action.reana_step || 'monday_brief'}] -> ${targetId} · sha256:${provSha} · intake -> reconcile -> dot_readiness -> monday_brief`;
+  }
+  if (typeof setObsidianViewMode === 'function' && state.obsidianMode !== '4D') {
+    setObsidianViewMode('4D');
+  }
+  const layerPrefix = targetId.startsWith('audit:')
+    ? 'audit'
+    : (targetId.startsWith('intake:') ? 'intake' : 'gate');
+  focusLayerOrEntity(targetId, layerPrefix);
+}
+
+function renderMondayMorningBrief(bundle, reason) {
+  const overallBadge = document.getElementById('brief-overall-badge');
+  const grid = document.getElementById('brief-openmct-grid');
+  const list = document.getElementById('brief-ranked-list');
+  const chainEl = document.getElementById('brief-reana-chain');
+  const statusEl = document.getElementById('brief-status-line');
+  if (!bundle || typeof bundle !== 'object') {
+    if (overallBadge) {
+      overallBadge.textContent = 'HOLD';
+      overallBadge.className = 'v38-openmct-badge warning';
+    }
+    if (statusEl) statusEl.textContent = 'Telemetry unavailable (' + (reason || 'HOLD') + '; fail-closed advisory fallback).';
+    if (typeof renderUPlotTelemetryStrip === 'function') renderUPlotTelemetryStrip();
+    return;
+  }
+
+  const overall = String(bundle.overall_limit_state || 'NOMINAL');
+  if (overallBadge) {
+    overallBadge.textContent = overall;
+    overallBadge.className = 'v38-openmct-badge ' + overall.toLowerCase();
+  }
+
+  if (grid) {
+    grid.replaceChildren();
+    const channels = Array.isArray(bundle.telemetry_channels) ? bundle.telemetry_channels : [];
+    for (const ch of channels) {
+      const ls = String(ch.limit_state || 'NOMINAL');
+      const card = el('div', null, 'v38-mct-card ' + ls.toLowerCase());
+      const lbl = el('span', String(ch.label || ch.channel_id || ''), 'lbl');
+      const valTxt = ch.unit === 'USD' ? ('$' + String(ch.value || '0.00')) : String(ch.value || '0');
+      const val = el('span', `${valTxt} · ${ls}`, 'val');
+      card.append(lbl, val);
+      card.title = `Open MCT ${ch.label || ch.channel_id}: ${ls} (REANA step: ${ch.reana_step || 'reconcile'})`;
+      grid.append(card);
+    }
+  }
+
+  if (chainEl) {
+    const provSha = String(bundle.provenance_sha256 || '').slice(0, 12);
+    const sum = bundle.monday_brief_summary || {};
+    chainEl.textContent = `REANA serial: intake -> reconcile -> dot_readiness -> monday_brief · sha256:${provSha} · Candidate=$${sum.candidate_exposure_usd || '0.00'} · Recovery=$0.00`;
+  }
+
+  if (list) {
+    list.replaceChildren();
+    const actions = Array.isArray(bundle.ranked_actions) ? bundle.ranked_actions.slice(0, 6) : [];
+    if (!actions.length) {
+      list.append(el('div', 'No ranked HOLD actions for this dataset.', 'v37-meta-line'));
+    } else {
+      for (const act of actions) {
+        const ls = String(act.limit_state || 'NOMINAL');
+        const row = el('div', null, 'v38-brief-item ' + ls.toLowerCase());
+        const top = el('div', null, 'v38-brief-item-top');
+        const left = el('span', `#${act.rank} ${act.category} · ${act.priority_score}`, null);
+        left.style.color = ls === 'CRITICAL' ? '#EF4444' : (ls === 'WARNING' ? '#F59E0B' : '#22C55E');
+        left.style.fontWeight = '700';
+        const right = el('span', `$${act.exposure_usd || '0.00'}`, null);
+        right.style.color = '#e4ecf3';
+        right.style.fontWeight = '700';
+        top.append(left, right);
+
+        const title = el('div', String(act.title || act.action_id || ''), 'v38-brief-item-title');
+        const foot = el('div', null, 'v38-brief-item-foot');
+        const ref = el('span', `${act.trace_node_id} · ${act.reana_step}`, null);
+        const traceBtn = el('button', 'Trace in 3D/4D', 'v38-trace-btn');
+        traceBtn.type = 'button';
+        traceBtn.setAttribute('data-reana-trace', String(act.trace_node_id || ''));
+        traceBtn.addEventListener('click', () => traceReanaActionInViewport(act));
+        foot.append(ref, traceBtn);
+        row.append(top, title, foot);
+        list.append(row);
+      }
+    }
+  }
+
+  if (statusEl) {
+    const sum = bundle.monday_brief_summary || {};
+    statusEl.textContent = `${bundle.dataset} · DOT=${sum.dot_risk_count || 0} · FIN=${sum.financial_exposure_count || 0} · OEM=${sum.equipment_doc_count || 0} · ADVISORY_ONLY · AUTO_CLEAR=False`;
+  }
+  if (typeof renderUPlotTelemetryStrip === 'function') renderUPlotTelemetryStrip();
+}
+
+function fetchReanaTelemetryBundle() {
+  reanaTelemetryState.seq += 1;
+  const seq = reanaTelemetryState.seq;
+  const ds = resolveMorphologyDataset();
+  return fetchJsonWithTimeout('/api/imperium/reana-telemetry?dataset=' + encodeURIComponent(ds) + '&format=json', { cache: 'no-store' }, 6000)
+    .then((result) => {
+      if (seq !== reanaTelemetryState.seq) return null;
+      if (!result || !result.ok || !result.payload) {
+        const reason = result && result.timedOut ? 'TIMEOUT' : (result && result.status ? 'HTTP_' + result.status : 'OFFLINE');
+        renderMondayMorningBrief(null, reason);
+        return null;
+      }
+      reanaTelemetryState.bundle = result.payload;
+      renderMondayMorningBrief(result.payload);
+      return result.payload;
+    })
+    .catch(() => {
+      if (seq !== reanaTelemetryState.seq) return null;
+      renderMondayMorningBrief(null, 'OFFLINE');
+      return null;
+    });
+}
+
+function exportReanaYamlManifest() {
+  const ds = resolveMorphologyDataset();
+  const statusEl = document.getElementById('brief-status-line');
+  if (statusEl) statusEl.textContent = 'Exporting offline reana.yaml for ' + ds + '...';
+  fetch('/api/imperium/reana-telemetry?dataset=' + encodeURIComponent(ds) + '&format=reana_yaml', { cache: 'no-store' })
+    .then((r) => {
+      if (!r.ok) throw new Error('HTTP_' + r.status);
+      const sha = r.headers.get('X-Payload-SHA256') || '';
+      return r.text().then((txt) => ({ txt, sha }));
+    })
+    .then(({ txt, sha }) => {
+      const blob = new Blob([txt], { type: 'application/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'reana_' + ds + '.yaml';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (statusEl) statusEl.textContent = 'REANA YAML exported (' + txt.length + ' B · sha256:' + sha.slice(0, 12) + ').';
+    })
+    .catch((err) => {
+      if (statusEl) statusEl.textContent = 'REANA YAML export failed: ' + (err && err.message ? err.message : 'HOLD');
+    });
+}
+
+function refreshSecondaryPanelsV38_2() {
+  return Promise.allSettled([
+    fetchAdaptiveMorphology(),
+    fetchReanaTelemetryBundle(),
+    typeof fetchNordicMedXaiBundle === 'function' ? fetchNordicMedXaiBundle() : Promise.resolve(null),
+    typeof fetchEdgeBundleCityPayload === 'function' ? fetchEdgeBundleCityPayload() : Promise.resolve(null),
+    typeof fetchSelfReaVortexPayload === 'function' ? fetchSelfReaVortexPayload() : Promise.resolve(null),
+    typeof fetchLatamResearchBridge === 'function' ? fetchLatamResearchBridge() : Promise.resolve(null)
+  ]);
+}
+
+function bootSecondaryHydrationV38_2() {
+  return Promise.allSettled([
+    loadCanonicalSceneContract(),
+    fetchAdaptiveMorphology(),
+    fetchReanaTelemetryBundle(),
+    fetchV22UnifiedWorkspace(),
+    typeof fetchNordicMedXaiBundle === 'function' ? fetchNordicMedXaiBundle() : Promise.resolve(null),
+    typeof fetchEdgeBundleCityPayload === 'function' ? fetchEdgeBundleCityPayload() : Promise.resolve(null),
+    typeof fetchSelfReaVortexPayload === 'function' ? fetchSelfReaVortexPayload() : Promise.resolve(null),
+    typeof fetchLatamResearchBridge === 'function' ? fetchLatamResearchBridge() : Promise.resolve(null)
+  ]);
+}
+
+(function wireAerospaceReanaV38() {
+  const briefBtn = document.getElementById('btn-monday-brief');
+  const briefClose = document.getElementById('monday-brief-close');
+  const exportBtn = document.getElementById('btn-export-reana-yaml');
+  if (briefBtn) briefBtn.addEventListener('click', () => setMondayBriefOpen(!reanaTelemetryState.open));
+  if (briefClose) briefClose.addEventListener('click', () => setMondayBriefOpen(false));
+  if (exportBtn) exportBtn.addEventListener('click', exportReanaYamlManifest);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && reanaTelemetryState.open) setMondayBriefOpen(false);
+  });
+  setMondayBriefOpen(false);
+  if (typeof renderUPlotTelemetryStrip === 'function') renderUPlotTelemetryStrip();
+})();
+
+/* ===== V39 Operation Nordic-Med Clarity: Plain-English Explainer (safe DOM + inline SVG only) ===== */
+const nordicXaiState = window.nordicXaiState = {
+  bundle: null,
+  open: false,
+  selectedIdx: 0,
+  seq: 0
+};
+
+function setNordicXaiOpen(open) {
+  const panel = document.getElementById('nordic-xai-panel');
+  const btn = document.getElementById('btn-nordic-explain');
+  nordicXaiState.open = Boolean(open);
+  if (nordicXaiState.open && typeof closeCompetingDrawers === 'function') {
+    closeCompetingDrawers('nordic-xai-panel');
+  }
+  if (panel) {
+    panel.hidden = !nordicXaiState.open;
+    panel.classList.toggle('open', nordicXaiState.open);
+  }
+  if (btn) btn.setAttribute('aria-expanded', String(nordicXaiState.open));
+  if (nordicXaiState.open && !nordicXaiState.bundle) {
+    fetchNordicMedXaiBundle();
+  }
+}
+
+function renderNordicRawgraphsSvg(rawgraphsSpec, shaprContributions) {
+  const mount = document.getElementById('nordic-xai-svg-mount');
+  const legend = document.getElementById('nordic-xai-legend');
+  if (!mount) return;
+  mount.replaceChildren();
+  if (legend) legend.replaceChildren();
+
+  const allowedColors = new Set(['#22C55E', '#38BDF8', '#F59E0B', '#EF4444', '#64748B']);
+  const bands = (rawgraphsSpec && Array.isArray(rawgraphsSpec.factor_bands)) ? rawgraphsSpec.factor_bands : [];
+  const totalW = 340;
+  const totalH = 22;
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', String(totalH));
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'shapr and RAWGraphs exact risk factor contribution bar');
+
+  const bg = document.createElementNS(svgNs, 'rect');
+  bg.setAttribute('x', '0');
+  bg.setAttribute('y', '0');
+  bg.setAttribute('width', String(totalW));
+  bg.setAttribute('height', String(totalH));
+  bg.setAttribute('fill', '#070B12');
+  svg.appendChild(bg);
+
+  let xCursor = 0;
+  for (const band of bands) {
+    const shareStr = (shaprContributions && shaprContributions[band.factor_id] !== undefined)
+      ? String(shaprContributions[band.factor_id])
+      : String(band.share_pct || '0.00');
+    const shareVal = Number(shareStr);
+    const safeColor = allowedColors.has(String(band.color)) ? String(band.color) : '#64748B';
+    const w = (Number.isFinite(shareVal) && shareVal > 0) ? Math.max(0, (shareVal / 100) * totalW) : 0;
+    if (w > 0) {
+      const rect = document.createElementNS(svgNs, 'rect');
+      rect.setAttribute('x', xCursor.toFixed(2));
+      rect.setAttribute('y', '2');
+      rect.setAttribute('width', Math.min(w, totalW - xCursor).toFixed(2));
+      rect.setAttribute('height', '18');
+      rect.setAttribute('fill', safeColor);
+      svg.appendChild(rect);
+      xCursor += w;
+    }
+    if (legend) {
+      const item = el('div', null, 'v39-legend-item');
+      const left = el('span', null, null);
+      const sw = el('span', null, 'v39-legend-sw');
+      sw.style.background = safeColor;
+      left.append(sw, document.createTextNode(String(band.label || band.factor_id)));
+      const right = el('b', shareStr + '%', null);
+      right.style.color = safeColor;
+      item.append(left, right);
+      legend.append(item);
+    }
+  }
+  mount.appendChild(svg);
+}
+
+function renderNordicActiveFinding(bundle) {
+  const tabsEl = document.getElementById('nordic-xai-tabs');
+  const precEl = document.getElementById('nordic-xai-precedent');
+  const tmEl = document.getElementById('nordic-xai-tsetlin');
+  const loreEl = document.getElementById('nordic-xai-lore');
+  const list = (bundle && Array.isArray(bundle.explanations)) ? bundle.explanations : [];
+
+  if (tabsEl) tabsEl.replaceChildren();
+  if (precEl) precEl.replaceChildren();
+  if (tmEl) tmEl.replaceChildren();
+  if (loreEl) loreEl.replaceChildren();
+
+  if (!list.length) {
+    if (precEl) precEl.append(el('div', 'No active finding precedents for this dataset.', 'v39-xai-body'));
+    if (tmEl) tmEl.append(el('div', 'IF no_open_holds THEN STATUS == ADVISORY_ONLY', 'v39-xai-code'));
+    if (loreEl) loreEl.append(el('div', 'No corrective action required (AUTO_CLEAR_ALLOWED=False).', 'v39-xai-body'));
+    return;
+  }
+
+  if (nordicXaiState.selectedIdx < 0 || nordicXaiState.selectedIdx >= list.length) {
+    nordicXaiState.selectedIdx = 0;
+  }
+  const active = list[nordicXaiState.selectedIdx];
+
+  if (tabsEl) {
+    list.forEach((item, idx) => {
+      const btn = el('button', '#' + (idx + 1) + ' ' + String(item.domain || 'HOLD').replace('_COMPLIANCE', '').replace('_RECON', ''), 'v39-tab-btn');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(idx === nordicXaiState.selectedIdx));
+      btn.title = String(item.blocking_hold_id || '');
+      btn.addEventListener('click', () => {
+        nordicXaiState.selectedIdx = idx;
+        renderNordicActiveFinding(bundle);
+      });
+      tabsEl.append(btn);
+    });
+  }
+
+  // Update RAWGraphs + shapr SVG bar for the active finding
+  const shaprActive = active.shapr_contributions || (bundle.shapr_attribution && bundle.shapr_attribution.contributions) || null;
+  renderNordicRawgraphsSvg(bundle.rawgraphs_spec, shaprActive);
+
+  // NTNU Precedent Match badge
+  if (precEl) {
+    const p = active.ntnu_precedent || {};
+    const head = el('div', null, 'v39-xai-lbl');
+    head.append(el('span', 'NTNU Precedent Match (CBR)', null));
+    head.append(el('span', String(p.similarity_pct || '0.00') + '% match', 'v39-prec-badge'));
+    const badgeRow = el('div', String(p.archetype_id || 'PRECEDENT') + ' · ' + String(p.title || ''), 'v39-xai-code');
+    const body = el('div', String(p.plain_english_analogy || 'Matches prior pattern pending review.'), 'v39-xai-body');
+    precEl.append(head, badgeRow, body);
+  }
+
+  // Tsetlin Machine Propositional Clause
+  if (tmEl) {
+    const tm = active.tsetlin_clause || {};
+    const head = el('div', null, 'v39-xai-lbl');
+    head.append(el('span', 'Tsetlin Logic Clause (Agder, MIT)', null));
+    head.append(el('span', String(tm.clause_id || 'TM'), null));
+    const code = el('div', String(tm.clause_text || ''), 'v39-xai-code');
+    const polRow = el('div', null, 'v39-pol-row');
+    const lits = Array.isArray(tm.literals) ? tm.literals : [];
+    for (const lit of lits) {
+      const pol = String(lit.polarity || 'POSITIVE').toUpperCase();
+      const chip = el('span', pol + ': ' + String(lit.feature || ''), 'v39-pol-chip ' + (pol === 'NEGATED' ? 'neg' : 'pos'));
+      polRow.append(chip);
+    }
+    tmEl.append(head, code, polRow);
+  }
+
+  // LORE_sa Factual + Actionable Counterfactual
+  if (loreEl) {
+    const lr = active.lore_sa || {};
+    const fac = lr.factual || {};
+    const cf = lr.counterfactual || {};
+    const head = el('div', null, 'v39-xai-lbl');
+    head.append(el('span', 'What Fixes This? (LORE_sa, Pisa)', null));
+    head.append(el('span', 'AUTO_CLEAR=False', null));
+    const facLine = el('div', 'Now: ' + String(fac.summary || ''), 'v39-xai-body');
+    const fixBox = el('div', String(cf.what_changes_outcome || ''), 'v39-xai-code');
+    const ruleLine = el('div', 'Rule: ' + String(cf.verification_rule || 'Human re-verification required.'), 'v37-meta-line');
+    loreEl.append(head, facLine, fixBox, ruleLine);
+  }
+}
+
+function renderNordicMedXai(bundle, reason) {
+  const dsBadge = document.getElementById('nordic-xai-dataset-badge');
+  const sumEl = document.getElementById('nordic-xai-summary');
+  const expEl = document.getElementById('nordic-xai-exposure');
+  const statusEl = document.getElementById('nordic-xai-status-line');
+
+  if (!bundle || typeof bundle !== 'object') {
+    if (dsBadge) {
+      dsBadge.textContent = 'HOLD';
+      dsBadge.className = 'v38-openmct-badge warning';
+    }
+    if (sumEl) sumEl.textContent = 'Plain-English explainer unavailable (' + (reason || 'HOLD') + '; fail-closed advisory state).';
+    if (statusEl) statusEl.textContent = 'XAI offline (' + (reason || 'HOLD') + ') · AUTO_CLEAR=False · RECOVERY=$0.00';
+    return;
+  }
+
+  if (dsBadge) {
+    dsBadge.textContent = String(bundle.dataset || 'ADVISORY');
+    dsBadge.className = 'v38-openmct-badge nominal';
+  }
+  if (sumEl) sumEl.textContent = String(bundle.plain_english_summary || '');
+  if (expEl) expEl.textContent = '$' + String(bundle.total_exposure_usd || '0.00');
+  renderNordicActiveFinding(bundle);
+  if (statusEl) {
+    const sha = String(bundle.bundle_sha256 || '').slice(0, 12);
+    statusEl.textContent = 'shapr=' + String((bundle.shapr_attribution && bundle.shapr_attribution.sum_pct) || '100.00') + '% · ADVISORY_ONLY · AUTO_CLEAR=False · RECOVERY=$0.00 · sha256:' + sha;
+  }
+}
+
+function fetchNordicMedXaiBundle() {
+  nordicXaiState.seq += 1;
+  const seq = nordicXaiState.seq;
+  const ds = resolveMorphologyDataset();
+  return fetchJsonWithTimeout('/api/imperium/nordic-med-xai?dataset=' + encodeURIComponent(ds), { cache: 'no-store' }, 6000)
+    .then((result) => {
+      if (seq !== nordicXaiState.seq) return null;
+      if (!result || !result.ok || !result.payload) {
+        const reason = result && result.timedOut ? 'TIMEOUT' : (result && result.status ? 'HTTP_' + result.status : 'OFFLINE');
+        renderNordicMedXai(null, reason);
+        return null;
+      }
+      nordicXaiState.bundle = result.payload;
+      nordicXaiState.selectedIdx = 0;
+      renderNordicMedXai(result.payload);
+      return result.payload;
+    })
+    .catch(() => {
+      if (seq !== nordicXaiState.seq) return null;
+      renderNordicMedXai(null, 'OFFLINE');
+      return null;
+    });
+}
+
+/* ===== V40 Operation Obscura: Edge-Path Bundling, CodeCharta Metric City & BVH Picking ===== */
+const v40VisualState = window.v40VisualState = {
+  edgeBundles: true,
+  metricCity: false,
+  payload: null,
+  seq: 0
+};
+
+function updateV40CityStatus(reason) {
+  const elStatus = document.getElementById('v40-city-status');
+  const btnBundles = document.getElementById('btn-toggle-edge-bundles');
+  const btnCity = document.getElementById('btn-toggle-metric-city');
+  if (btnBundles) btnBundles.setAttribute('aria-pressed', String(Boolean(v40VisualState.edgeBundles)));
+  if (btnCity) btnCity.setAttribute('aria-pressed', String(Boolean(v40VisualState.metricCity)));
+  if (!elStatus) return;
+  const p = v40VisualState.payload;
+  const modeTag = 'Bundles ' + (v40VisualState.edgeBundles ? 'ON' : 'OFF') + ' · City ' + (v40VisualState.metricCity ? 'ON' : 'OFF');
+  if (!p) {
+    elStatus.textContent = modeTag + (reason ? (' (' + reason + ')') : '') + ' · BVH ready · ADVISORY_ONLY';
+    return;
+  }
+  elStatus.textContent = modeTag + ' · Corridors ' + String(p.bundled_corridor_count || 0) + '/' + String(p.raw_edge_count || 0) + ' (-' + String(p.corridor_reduction_pct || '0.00') + '%) · ' + String(p.tower_count || 0) + ' towers · RECOVERY=$0.00';
+}
+
+function setV40EdgeBundles(on) {
+  v40VisualState.edgeBundles = Boolean(on);
+  updateV40CityStatus();
+  state.dirty = true;
+  scheduleRender();
+}
+
+function setV40MetricCity(on) {
+  v40VisualState.metricCity = Boolean(on);
+  if (v40VisualState.metricCity && !v40VisualState.payload) {
+    fetchEdgeBundleCityPayload();
+  }
+  updateV40CityStatus();
+  state.dirty = true;
+  scheduleRender();
+}
+
+function fetchEdgeBundleCityPayload() {
+  v40VisualState.seq += 1;
+  const seq = v40VisualState.seq;
+  const ds = resolveMorphologyDataset();
+  return fetchJsonWithTimeout('/api/imperium/edge-bundle-city?dataset=' + encodeURIComponent(ds) + '&k=2.00', { cache: 'no-store' }, 6000)
+    .then((result) => {
+      if (seq !== v40VisualState.seq) return null;
+      if (!result || !result.ok || !result.payload) {
+        const reason = result && result.timedOut ? 'TIMEOUT' : (result && result.status ? 'HTTP_' + result.status : 'OFFLINE');
+        updateV40CityStatus(reason);
+        return null;
+      }
+      v40VisualState.payload = result.payload;
+      updateV40CityStatus();
+      if (v40VisualState.metricCity || v40VisualState.edgeBundles) {
+        state.dirty = true;
+        scheduleRender();
+      }
+      return result.payload;
+    })
+    .catch(() => {
+      if (seq !== v40VisualState.seq) return null;
+      updateV40CityStatus('OFFLINE');
+      return null;
+    });
+}
+
+(function wireObscuraVisualV40() {
+  const btnBundles = document.getElementById('btn-toggle-edge-bundles');
+  const btnCity = document.getElementById('btn-toggle-metric-city');
+  if (btnBundles) btnBundles.addEventListener('click', () => setV40EdgeBundles(!v40VisualState.edgeBundles));
+  if (btnCity) btnCity.addEventListener('click', () => setV40MetricCity(!v40VisualState.metricCity));
+  updateV40CityStatus();
+})();
+
+(function wireNordicMedXaiV39() {
+  const openBtn = document.getElementById('btn-nordic-explain');
+  const closeBtn = document.getElementById('nordic-xai-close');
+  if (openBtn) openBtn.addEventListener('click', () => setNordicXaiOpen(!nordicXaiState.open));
+  if (closeBtn) closeBtn.addEventListener('click', () => setNordicXaiOpen(false));
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && nordicXaiState.open) setNordicXaiOpen(false);
+  });
+  setNordicXaiOpen(false);
+})();
+
+/* ===== V41 Operation Implosion: 172/172 Self-REA, Brain Trust & Schauberger Vortex (safe el() DOM only) ===== */
+const v41VortexState = window.v41VortexState = {
+  enabled: false,
+  open: false,
+  payload: null,
+  selectedModuleId: null,
+  seq: 0,
+  simSeq: 0
+};
+
+function renderVortexCanvas2d(ctx2d, payload) {
+  const spine = Array.isArray(payload.vortex_spine) ? payload.vortex_spine : [];
+  if (spine.length >= 2) {
+    for (let i = 0; i < spine.length - 1; i++) {
+      const a = spine[i];
+      const b = spine[i + 1];
+      const pA = projectPoint([Number(a.position[0]) || 0, Number(a.position[1]) || 0, Number(a.position[2]) || 0]);
+      const pB = projectPoint([Number(b.position[0]) || 0, Number(b.position[1]) || 0, Number(b.position[2]) || 0]);
+      ctx2d.save();
+      ctx2d.strokeStyle = a.color || '#38BDF8';
+      ctx2d.globalAlpha = 0.72;
+      ctx2d.lineWidth = 1.6;
+      ctx2d.beginPath();
+      ctx2d.moveTo(pA.x, pA.y);
+      ctx2d.lineTo(pB.x, pB.y);
+      ctx2d.stroke();
+      ctx2d.restore();
+    }
+  }
+  const eddies = Array.isArray(payload.turbulence_eddies) ? payload.turbulence_eddies : [];
+  for (const eddy of eddies) {
+    const bz = eddy.bezier;
+    if (!bz || !bz.p0 || !bz.p1 || !bz.p2 || !bz.p3) continue;
+    const p0 = projectPoint([Number(bz.p0[0]) || 0, Number(bz.p0[1]) || 0, Number(bz.p0[2]) || 0]);
+    const p1 = projectPoint([Number(bz.p1[0]) || 0, Number(bz.p1[1]) || 0, Number(bz.p1[2]) || 0]);
+    const p2 = projectPoint([Number(bz.p2[0]) || 0, Number(bz.p2[1]) || 0, Number(bz.p2[2]) || 0]);
+    const p3 = projectPoint([Number(bz.p3[0]) || 0, Number(bz.p3[1]) || 0, Number(bz.p3[2]) || 0]);
+    ctx2d.save();
+    ctx2d.strokeStyle = '#EF4444';
+    ctx2d.globalAlpha = eddy.eddy_kind === 'CIRCULAR_IMPORT' ? 0.85 : 0.38;
+    ctx2d.lineWidth = eddy.eddy_kind === 'CIRCULAR_IMPORT' ? 1.5 : 0.9;
+    ctx2d.beginPath();
+    ctx2d.moveTo(p0.x, p0.y);
+    ctx2d.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+  const nodes = Array.isArray(payload.vortex_nodes) ? payload.vortex_nodes : [];
+  for (const vn of nodes) {
+    const p = projectPoint([Number(vn.position[0]) || 0, Number(vn.position[1]) || 0, Number(vn.position[2]) || 0]);
+    const isSel = v41VortexState.selectedModuleId === vn.module_id;
+    ctx2d.save();
+    ctx2d.fillStyle = isSel ? '#eef6fc' : (vn.color || '#64748B');
+    ctx2d.beginPath();
+    ctx2d.arc(p.x, p.y, isSel ? 5.0 : (vn.status === 'CENTRIFUGAL_TURBULENCE' ? 3.5 : 2.6), 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
+}
+
+function updateV41VortexStatus(reason) {
+  const statusEl = document.getElementById('v41-vortex-status');
+  const btn = document.getElementById('btn-toggle-vortex-flow');
+  if (btn) btn.setAttribute('aria-pressed', String(Boolean(v41VortexState.enabled)));
+  if (!statusEl) return;
+  const p = v41VortexState.payload;
+  const tag = 'Vortex Flow ' + (v41VortexState.enabled ? 'ON' : 'OFF');
+  if (!p) {
+    statusEl.textContent = tag + (reason ? (' (' + reason + ')') : '') + ' · 172/172 Self-REA · ZERO_DISK_WRITE';
+    return;
+  }
+  statusEl.textContent = tag + ' · ' + String(p.coverage_ratio || '0/0') + ' MODULES · ' + String(p.circular_import_count || 0) + ' cycles · ' + String(p.turbulence_eddy_count || 0) + ' eddies';
+}
+
+function setV41VortexFlow(on) {
+  v41VortexState.enabled = Boolean(on);
+  if (v41VortexState.enabled && !v41VortexState.payload) {
+    fetchSelfReaVortexPayload();
+  }
+  updateV41VortexStatus();
+  state.dirty = true;
+  scheduleRender();
+}
+
+function setReaBrainTrustOpen(open) {
+  const panel = document.getElementById('rea-brain-trust-panel');
+  const xaeliDr = document.getElementById('xaeli-drawer');
+  const orbBtn = document.getElementById('xaeli-orb-btn');
+  v41VortexState.open = Boolean(open);
+  if (v41VortexState.open) {
+    if (typeof closeCompetingDrawers === 'function') closeCompetingDrawers('xaeli-drawer');
+    if (typeof xaeliState !== 'undefined') xaeliState.open = true;
+    if (xaeliDr) xaeliDr.classList.add('open');
+    if (orbBtn) orbBtn.setAttribute('aria-expanded', 'true');
+    if (typeof xaeliSetTab === 'function') xaeliSetTab('brain-trust');
+    if (panel) {
+      panel.removeAttribute('hidden');
+      panel.classList.add('open');
+    }
+    if (!v41VortexState.payload) fetchSelfReaVortexPayload();
+    if (typeof v42LatamState !== 'undefined' && !v42LatamState.payload && typeof fetchLatamResearchBridge === 'function') {
+      fetchLatamResearchBridge();
+    }
+  } else {
+    if (panel) {
+      panel.classList.remove('open');
+      panel.setAttribute('hidden', '');
+    }
+    if (typeof xaeliSetTab === 'function' && document.getElementById('xaeli-tab-brain-trust') && document.getElementById('xaeli-tab-brain-trust').classList.contains('active')) {
+      xaeliSetTab('chat');
+    }
+  }
+}
+
+function renderV41MoveSimulation(sim) {
+  const out = document.getElementById('v41-sim-output');
+  if (!out) return;
+  out.textContent = '';
+  if (!sim) {
+    out.appendChild(el('div', 'Pick a module and target layer to preview exact Decimal coupling & turbulence deltas (AUTO_APPLY_ALLOWED=False).'));
+    return;
+  }
+  const verdict = String(sim.recommendation_verdict || 'NEUTRAL');
+  const vClass = verdict === 'IMPROVES_FLOW' ? 'nominal' : (verdict === 'INCREASES_TURBULENCE' ? 'critical' : 'warning');
+  const head = el('div', '', '');
+  head.style.display = 'flex';
+  head.style.justifyContent = 'space-between';
+  head.style.alignItems = 'center';
+  head.style.gap = '6px';
+  head.style.marginBottom = '4px';
+  head.appendChild(el('b', String(sim.module_id || '') + ' (' + String(sim.current_layer || '') + ' -> ' + String(sim.target_layer || '') + ')'));
+  const badge = el('span', verdict, 'v38-openmct-badge ' + vClass);
+  head.appendChild(badge);
+  out.appendChild(head);
+  out.appendChild(el('div', 'Coupling: ' + String(sim.coupling_score_before) + ' -> ' + String(sim.coupling_score_after) + ' (delta ' + String(sim.coupling_delta) + ')'));
+  out.appendChild(el('div', 'Violations: ' + String(sim.layer_violations_before) + ' -> ' + String(sim.layer_violations_after) + ' (new=' + String((sim.new_violations || []).length) + ', resolved=' + String((sim.resolved_violations || []).length) + ')'));
+  out.appendChild(el('div', 'Turbulence: ' + String(sim.turbulence_before) + ' -> ' + String(sim.turbulence_after) + ' (delta ' + String(sim.turbulence_delta) + ')'));
+  out.appendChild(el('div', String(sim.rationale || '')));
+  out.appendChild(el('div', 'ADVISORY_ONLY · ZERO_DISK_WRITE · AUTO_APPLY_ALLOWED=False', 'v37-meta-line'));
+}
+
+function renderV41BrainTrustDrawer(payload, reason) {
+  const badge = document.getElementById('v41-coverage-badge');
+  const grid = document.getElementById('v41-kpi-grid');
+  const modSel = document.getElementById('v41-sim-module');
+  const recCount = document.getElementById('v41-rec-count');
+  const recList = document.getElementById('v41-rec-list');
+  const statusEl = document.getElementById('v41-drawer-status-line');
+
+  if (!payload) {
+    if (badge) {
+      badge.textContent = 'HOLD';
+      badge.className = 'v38-openmct-badge warning';
+    }
+    if (statusEl) statusEl.textContent = 'Self-REA offline (' + (reason || 'HOLD') + ') · AUTO_APPLY_ALLOWED=False · ZERO_DISK_WRITE';
+    return;
+  }
+
+  const covRatio = String(payload.coverage_ratio || '0/0');
+  if (badge) {
+    badge.textContent = covRatio + ' MODULES';
+    badge.className = 'v38-openmct-badge ' + (payload.coverage_status === 'COMPLETE' ? 'nominal' : 'warning');
+  }
+
+  if (grid) {
+    grid.textContent = '';
+    const cs = payload.cross_stack_routes || {};
+    const cards = [
+      ['Coverage', covRatio + ' (' + String(payload.coverage_pct || '0.00') + '%)', payload.coverage_status === 'COMPLETE' ? 'ok' : 'warn'],
+      ['Circular Imports', String(payload.circular_import_count || 0) + ' cycles (' + String(payload.circular_scc_count || 0) + ' SCC)', Number(payload.circular_import_count || 0) > 0 ? 'crit' : 'ok'],
+      ['Cross-Stack Routes', String(cs.verified_ratio || '0/0') + ' ' + String(cs.route_health || 'HOLD'), cs.route_health === 'HEALTHY' ? 'ok' : 'crit'],
+      ['Turbulence Index', String(payload.turbulence_index || '0.0000') + ' (' + String(payload.layer_violation_count || 0) + ' viol)', Number(payload.layer_violation_count || 0) > 0 ? 'warn' : 'ok']
+    ];
+    for (const [label, val, cls] of cards) {
+      const card = el('div', '', 'v41-kpi-card ' + cls);
+      card.appendChild(el('span', label));
+      card.appendChild(el('b', val));
+      grid.appendChild(card);
+    }
+  }
+
+  if (modSel && Array.isArray(payload.vortex_nodes) && modSel.options.length === 0) {
+    for (const vn of payload.vortex_nodes) {
+      const opt = el('option', String(vn.module_id) + ' [' + String(vn.layer) + ']');
+      opt.value = String(vn.module_id);
+      modSel.appendChild(opt);
+    }
+  }
+
+  const recs = Array.isArray(payload.placement_recommendations) ? payload.placement_recommendations : [];
+  if (recCount) recCount.textContent = String(payload.misplaced_module_count || recs.length) + ' advisory';
+  if (recList) {
+    recList.textContent = '';
+    if (!recs.length) {
+      recList.appendChild(el('div', 'All modules aligned with 4-layer contract.', 'v37-meta-line'));
+    } else {
+      for (const rec of recs.slice(0, 32)) {
+        const btn = el('button', '', 'v41-rec-item');
+        btn.type = 'button';
+        btn.appendChild(el('b', String(rec.module_id) + ': ' + String(rec.current_layer) + ' -> ' + String(rec.recommended_layer)));
+        const meta = el('div', '', 'v41-rec-meta');
+        meta.appendChild(el('span', 'conf=' + String(rec.placement_confidence) + ' coup=' + String(rec.coupling_score)));
+        const vCount = Number(rec.violation_touch_count || 0);
+        const vBadge = el('span', 'viol=' + String(vCount), 'v41-viol-badge' + (vCount > 0 ? ' crit' : ''));
+        meta.appendChild(vBadge);
+        btn.appendChild(meta);
+        btn.appendChild(el('div', String(rec.rationale || '')));
+        btn.addEventListener('click', () => {
+          v41VortexState.selectedModuleId = String(rec.module_id);
+          const ms = document.getElementById('v41-sim-module');
+          const ls = document.getElementById('v41-sim-layer');
+          if (ms) ms.value = String(rec.module_id);
+          if (ls) ls.value = String(rec.recommended_layer);
+          runV41MoveSimulation();
+          state.dirty = true;
+          scheduleRender();
+        });
+        recList.appendChild(btn);
+      }
+    }
+  }
+
+  if (payload.move_simulation) {
+    renderV41MoveSimulation(payload.move_simulation);
+  }
+  if (statusEl) {
+    const sha = String(payload.payload_sha256 || '').slice(0, 12);
+    statusEl.textContent = 'ADVISORY_ONLY · ZERO_DISK_WRITE · AUTO_APPLY_ALLOWED=False · sha256:' + sha;
+  }
+}
+
+function fetchSelfReaVortexPayload() {
+  v41VortexState.seq += 1;
+  const seq = v41VortexState.seq;
+  return fetchJsonWithTimeout('/api/imperium/self-rea-vortex', { cache: 'no-store' }, 8000)
+    .then((result) => {
+      if (seq !== v41VortexState.seq) return null;
+      if (!result || !result.ok || !result.payload) {
+        const reason = result && result.timedOut ? 'TIMEOUT' : (result && result.status ? 'HTTP_' + result.status : 'OFFLINE');
+        updateV41VortexStatus(reason);
+        renderV41BrainTrustDrawer(null, reason);
+        return null;
+      }
+      v41VortexState.payload = result.payload;
+      updateV41VortexStatus();
+      renderV41BrainTrustDrawer(result.payload);
+      if (typeof xaeliSyncContextChip === 'function') xaeliSyncContextChip();
+      if (v41VortexState.enabled) {
+        state.dirty = true;
+        scheduleRender();
+      }
+      return result.payload;
+    })
+    .catch(() => {
+      if (seq !== v41VortexState.seq) return null;
+      updateV41VortexStatus('OFFLINE');
+      renderV41BrainTrustDrawer(null, 'OFFLINE');
+      return null;
+    });
+}
+
+function runV41MoveSimulation() {
+  const modSel = document.getElementById('v41-sim-module');
+  const layerSel = document.getElementById('v41-sim-layer');
+  const out = document.getElementById('v41-sim-output');
+  if (!modSel || !layerSel || !modSel.value) return Promise.resolve(null);
+  const modId = String(modSel.value);
+  const tgtLayer = String(layerSel.value);
+  v41VortexState.selectedModuleId = modId;
+  v41VortexState.simSeq += 1;
+  const seq = v41VortexState.simSeq;
+  if (out) out.textContent = 'Simulating hypothetical move (ZERO_DISK_WRITE)...';
+  const url = '/api/imperium/self-rea-vortex?module_id=' + encodeURIComponent(modId) + '&target_layer=' + encodeURIComponent(tgtLayer);
+  return fetchJsonWithTimeout(url, { cache: 'no-store' }, 8000)
+    .then((result) => {
+      if (seq !== v41VortexState.simSeq) return null;
+      if (!result || !result.ok || !result.payload || !result.payload.move_simulation) {
+        if (out) out.textContent = 'Simulation failed (' + String(result && result.status ? 'HTTP_' + result.status : 'OFFLINE') + ') · ZERO_DISK_WRITE';
+        return null;
+      }
+      v41VortexState.payload = result.payload;
+      renderV41MoveSimulation(result.payload.move_simulation);
+      return result.payload.move_simulation;
+    })
+    .catch(() => {
+      if (seq !== v41VortexState.simSeq) return null;
+      if (out) out.textContent = 'Simulation offline · ZERO_DISK_WRITE';
+      return null;
+    });
+}
+
+/* ===== V42 Operation Cordillera: 5 Mexico & South America Engines (safe el() DOM only) ===== */
+const v42LatamState = window.v42LatamState = {
+  payload: null,
+  seq: 0
+};
+
+function renderLatamResearchBridgeCard(payload, reason) {
+  const box = document.getElementById('v42-latam-summary');
+  if (!box) return;
+  box.textContent = '';
+  if (!payload) {
+    box.appendChild(el('div', 'LATAM bridge offline (' + (reason || 'HOLD') + ') · millenniumdb_gpl2_rejected=true'));
+    return;
+  }
+  const lp = payload.lpeg_field_note_parse || {};
+  const tr = payload.evomsa_microtc_triage || {};
+  const bi = payload.bilevel_remediation_priority || {};
+  const fx = payload.roassal_famix_context || {};
+  const top = (Array.isArray(bi.priorities) && bi.priorities.length) ? bi.priorities[0] : null;
+  box.appendChild(el('div', 'LPeg: unit=' + String(lp.unit_id || 'UNKNOWN') + ' · hrs=' + String(lp.hours || '0.00') + ' · usd=$' + String(lp.usd_amount || '0.00') + ' · code=' + String(lp.defect_code || 'NONE')));
+  box.appendChild(el('div', 'EvoMSA/microTC: ' + String(tr.primary_category || 'UNKNOWN_HOLD') + ' [' + String(tr.detected_language || 'unknown') + '] · conf=' + String(tr.confidence || '0.0000') + ' · sev=' + String(tr.severity || 'UNKNOWN_HOLD')));
+  if (top) {
+    box.appendChild(el('div', 'BilevelJuMP #1: ' + String(top.workstream_id) + ' (score=' + String(top.bilevel_priority_score) + ', cost=' + String(top.lower_capacity_cost_units) + ')'));
+  }
+  box.appendChild(el('div', 'Roassal FAMIX: ' + String(fx.coverage_ratio || '0/0') + ' · ~' + String(fx.estimated_tokens || 0) + ' tok (' + String(fx.compression_ratio_pct || '0.00') + '% saved)'));
+  box.appendChild(el('div', 'Tucano/ResOMP: delimiter-protected exact-Decimal context ready · millenniumdb_gpl2_rejected=' + String(Boolean(payload.millenniumdb_gpl2_rejected)), 'v37-meta-line'));
+}
+
+function fetchLatamResearchBridge(customNote) {
+  v42LatamState.seq += 1;
+  const seq = v42LatamState.seq;
+  const ds = (typeof resolveMorphologyDataset === 'function') ? resolveMorphologyDataset() : 'mesa_october';
+  let url = '/api/imperium/latam-research-bridge?dataset=' + encodeURIComponent(ds);
+  if (customNote && String(customNote).trim()) {
+    url += '&note=' + encodeURIComponent(String(customNote).trim());
+  }
+  return fetchJsonWithTimeout(url, { cache: 'no-store' }, 15000)
+    .then((result) => {
+      if (seq !== v42LatamState.seq) return null;
+      if (!result || !result.ok || !result.payload) {
+        const reason = result && result.timedOut ? 'TIMEOUT' : (result && result.status ? 'HTTP_' + result.status : 'OFFLINE');
+        renderLatamResearchBridgeCard(null, reason);
+        return null;
+      }
+      v42LatamState.payload = result.payload;
+      renderLatamResearchBridgeCard(result.payload);
+      if (typeof xaeliSyncContextChip === 'function') xaeliSyncContextChip();
+      return result.payload;
+    })
+    .catch(() => {
+      if (seq !== v42LatamState.seq) return null;
+      renderLatamResearchBridgeCard(null, 'OFFLINE');
+      return null;
+    });
+}
+
+(function wireImplosionV41() {
+  const vortexBtn = document.getElementById('btn-toggle-vortex-flow');
+  const closeBtn = document.getElementById('rea-brain-trust-close');
+  const simBtn = document.getElementById('btn-v41-simulate-move');
+  const triageBtn = document.getElementById('btn-v42-triage-note');
+  const noteInput = document.getElementById('v42-note-input');
+  if (vortexBtn) vortexBtn.addEventListener('click', () => setV41VortexFlow(!v41VortexState.enabled));
+  if (closeBtn) closeBtn.addEventListener('click', () => setReaBrainTrustOpen(false));
+  if (simBtn) simBtn.addEventListener('click', () => runV41MoveSimulation());
+  if (triageBtn) triageBtn.addEventListener('click', () => fetchLatamResearchBridge(noteInput ? noteInput.value : ''));
+  if (noteInput) noteInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') fetchLatamResearchBridge(noteInput.value);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && v41VortexState.open) setReaBrainTrustOpen(false);
+  });
+  setReaBrainTrustOpen(false);
+  updateV41VortexStatus();
+  bootSecondaryHydrationV38_2();
 })();
 </script>
 </body>

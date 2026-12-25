@@ -1723,3 +1723,743 @@ def validate_docling_document_envelope(
     }
     core["envelope_sha256"] = _canonical_sha256(core)
     return core
+
+
+# ---------------------------------------------------------------------------
+# Operation Aegean-Tokyo Bridge (V36): Embulk/Fluent-Bit-Inspired Auto-Guess
+# Adapter Router & Samsara Offline Export Ingestion
+# Strictly stdlib-only, exact Decimal math, zero zero-coercion, unknown != pass.
+# ---------------------------------------------------------------------------
+
+AEGEAN_TOKYO_ADAPTER_HOOKS_SCHEMA = "valexii.intake.aegean_tokyo_adapter_hooks.v1"
+AUTO_GUESS_ROUTE_SCHEMA = "valexii.intake.auto_guess_route.v1"
+MAX_AUTO_GUESS_DROP_BYTES = 8 * 1024 * 1024
+_STRICT_DECIMAL_NUM_RE = re.compile(r"^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,4})?$")
+_STRICT_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+_SAMSARA_HEADER_ALIASES: dict[str, str] = {
+    # Driver / HOS / ELD
+    "driver": "driver_id",
+    "driver_id": "driver_id",
+    "driver_name": "driver_id",
+    "employee_id": "driver_id",
+    "cycle_hours_remaining": "cycle_hours_remaining",
+    "cycle_remaining_hours": "cycle_hours_remaining",
+    "hos_cycle_remaining": "cycle_hours_remaining",
+    "cycle_remaining": "cycle_hours_remaining",
+    "drive_hours_remaining": "drive_hours_remaining",
+    "drive_remaining_hours": "drive_hours_remaining",
+    "hos_drive_remaining": "drive_hours_remaining",
+    "drive_remaining": "drive_hours_remaining",
+    "shift_hours_remaining": "shift_hours_remaining",
+    "shift_remaining_hours": "shift_hours_remaining",
+    "hos_shift_remaining": "shift_hours_remaining",
+    "shift_remaining": "shift_hours_remaining",
+    "violations": "violations",
+    "violation": "violations",
+    "hos_violations": "violations",
+    "eld_violation": "violations",
+    # Unit / DVIR / Telemetry
+    "unit_id": "unit_id",
+    "unit": "unit_id",
+    "vehicle_id": "unit_id",
+    "vehicle": "unit_id",
+    "asset_id": "unit_id",
+    "equipment_id": "unit_id",
+    "defect_type": "defect_type",
+    "defect": "defect_type",
+    "defects": "defect_type",
+    "mechanic_signed_off": "mechanic_signed_off",
+    "mechanic_signoff": "mechanic_signed_off",
+    "signed_off": "mechanic_signed_off",
+    "defect_signed_off": "mechanic_signed_off",
+    "inspection_date": "inspection_date",
+    "dvir_date": "inspection_date",
+    "make_model": "make_model",
+    "make": "make",
+    "model": "model",
+    "odometer_miles": "odometer_miles",
+    "odometer_mi": "odometer_miles",
+    "odometer": "odometer_miles",
+    "engine_hours": "engine_hours",
+    "eng_hours": "engine_hours",
+    "engine_hrs": "engine_hours",
+    "hour_meter": "engine_hours",
+    "recorded_date": "recorded_date",
+    "snapshot_date": "recorded_date",
+    "log_date": "date",
+    "date": "date",
+}
+
+
+def build_aegean_tokyo_adapter_hooks() -> dict[str, Any]:
+    """Return commercial-safe OptiPlex-only adapter hook manifest for V36 (zero AGPL/GPL)."""
+    return {
+        "schema": AEGEAN_TOKYO_ADAPTER_HOOKS_SCHEMA,
+        "status": "ABSENT_HOOK_ONLY",
+        "agpl_rejected": True,
+        "hooks": [
+            {
+                "id": "embulk",
+                "label": "Embulk (Bulk Data Auto-Guess Loader)",
+                "license": "Apache-2.0",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+            {
+                "id": "fluent_bit",
+                "label": "Fluent Bit (High-Speed Telemetry & Log Router)",
+                "license": "Apache-2.0",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+            {
+                "id": "dgsh",
+                "label": "dgsh (Directed Graph Shell Parallel Rescue CLI)",
+                "license": "Apache-2.0",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+            {
+                "id": "umlgraph",
+                "label": "UMLGraph (Declarative Lineage Blueprint Spec)",
+                "license": "BSD-3-Clause",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+            {
+                "id": "cheetah_grid",
+                "label": "Cheetah Grid (High-Density Tabular Forensics Grid)",
+                "license": "MIT",
+                "status": "ABSENT_HOOK_ONLY",
+                "execution_host": "OPTIPLEX_ONLY",
+                "live_executed": False,
+                "cdn_allowed": False,
+                "execution_authority": "NONE",
+            },
+        ],
+    }
+
+
+def _parse_exact_decimal_metric(
+    raw_val: Any,
+    *,
+    quant: str = "0.01",
+    allow_negative: bool = False,
+) -> _Decimal:
+    """Parse exact Decimal hours/odometer metric; never coerce invalid/NaN/Inf to 0."""
+    if isinstance(raw_val, (bool, float)) or raw_val is None:
+        raise ValueError(f"INVALID_METRIC_TYPE:{type(raw_val).__name__}")
+    text = str(raw_val).replace("\ufeff", "").strip()
+    if not text:
+        raise ValueError("EMPTY_METRIC")
+    lowered = text.lower()
+    if any(tok in lowered for tok in ("nan", "inf", "infinity", "n/a", "null", "none", "tbd", "#ref!", "#value!", "#div/0!", "#n/a")):
+        raise ValueError(f"NON_FINITE_OR_PLACEHOLDER_METRIC:{text}")
+    if not _STRICT_DECIMAL_NUM_RE.fullmatch(text):
+        raise ValueError(f"UNPARSEABLE_METRIC:{text}")
+    cleaned = text.replace(",", "")
+    try:
+        dec = _Decimal(cleaned)
+    except _InvalidOperation as exc:
+        raise ValueError(f"DECIMAL_CONVERSION_ERROR:{text}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"NON_FINITE_DECIMAL:{text}")
+    if not allow_negative and dec < _Decimal("0"):
+        raise ValueError(f"NEGATIVE_METRIC_FORBIDDEN:{text}")
+    return dec.quantize(_Decimal(quant), rounding=_ROUND_HALF_UP)
+
+
+def _parse_strict_bool_token(raw_val: Any) -> bool:
+    """Strict boolean parser for mechanic sign-off; rejects unknown/blank values."""
+    tok = str(raw_val if raw_val is not None else "").replace("\ufeff", "").strip().lower()
+    if tok in ("true", "1", "yes", "y", "signed", "closed", "resolved", "complete", "completed"):
+        return True
+    if tok in ("false", "0", "no", "n", "unsigned", "open", "pending", "unresolved", "unclosed"):
+        return False
+    raise ValueError(f"AMBIGUOUS_SIGNOFF_TOKEN:{tok or 'EMPTY'}")
+
+
+def _validate_iso_date_str(raw_val: Any) -> str:
+    tok = str(raw_val if raw_val is not None else "").replace("\ufeff", "").strip()
+    if not _STRICT_ISO_DATE_RE.fullmatch(tok):
+        raise ValueError(f"INVALID_ISO_DATE:{tok or 'EMPTY'}")
+    y, m, d = (int(p) for p in tok.split("-"))
+    if not (1970 <= y <= 2100 and 1 <= m <= 12 and 1 <= d <= 31):
+        raise ValueError(f"DATE_OUT_OF_RANGE:{tok}")
+    return tok
+
+
+def _sniff_xlsx_container(raw_bytes: bytes) -> tuple[bool, list[str], str | None]:
+    """Safely check whether bytes are a valid OOXML .xlsx ZIP containing xl/ worksheets."""
+    if len(raw_bytes) < 4 or not raw_bytes.startswith((b"PK\x03\x04", b"PK\x05\x06")):
+        return False, [], "NOT_ZIP_SIGNATURE"
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
+            names: list[str] = []
+            for info in zf.infolist()[:512]:
+                if info.is_dir():
+                    continue
+                if _is_zip_symlink(info):
+                    return False, [], "ZIP_SYMLINK_FORBIDDEN"
+                safe_n = validate_safe_inner_path(info.filename)
+                names.append(safe_n)
+            worksheets = sorted(n for n in names if n.startswith("xl/worksheets/") and n.endswith(".xml"))
+            if "xl/workbook.xml" not in names and not worksheets:
+                return False, names, "ZIP_NOT_OOXML_WORKBOOK"
+            return True, worksheets, None
+    except (zipfile.BadZipFile, CorpusIngestionError, OSError) as exc:
+        return False, [], f"INVALID_XLSX_ZIP:{type(exc).__name__}"
+
+
+def _build_route_envelope(
+    *,
+    filename: str,
+    source_sha256: str,
+    detected_format: str,
+    route_target: str,
+    status: str,
+    delimiter: str | None,
+    raw_headers: list[str],
+    canonical_headers: list[str],
+    normalized_records: list[dict[str, Any]],
+    quarantined_records: list[dict[str, Any]],
+    alerts: list[dict[str, Any]],
+    schema_errors: list[str],
+    metadata: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    core: dict[str, Any] = {
+        "schema": AUTO_GUESS_ROUTE_SCHEMA,
+        "pipeline_stages": ["Input", "Sniffer", "Normalizer", "Quarantine"],
+        "source_filename": filename,
+        "source_sha256": source_sha256,
+        "detected_format": detected_format,
+        "route_target": route_target,
+        "status": status,
+        "delimiter": delimiter,
+        "raw_headers": raw_headers,
+        "canonical_headers": canonical_headers,
+        "normalized_records": normalized_records,
+        "quarantined_records": quarantined_records,
+        "normalized_count": len(normalized_records),
+        "quarantined_count": len(quarantined_records),
+        "alert_count": len(alerts),
+        "alerts": alerts,
+        "schema_errors": schema_errors,
+        "metadata": dict(metadata or {}),
+        "unknown_equals_pass": False,
+        "adapter_hooks": build_aegean_tokyo_adapter_hooks(),
+        "governance_locks": _intake_shield_governance_locks(),
+    }
+    core["route_sha256"] = _canonical_sha256(core)
+    return core
+
+
+def auto_guess_and_route_drop(
+    filename: str,
+    raw_bytes: bytes,
+    *,
+    max_bytes: int = MAX_AUTO_GUESS_DROP_BYTES,
+) -> dict[str, Any]:
+    """Deterministic Embulk/Fluent-Bit-inspired auto-guess adapter router.
+
+    Pipeline: ``Input -> Sniffer -> Normalizer -> Quarantine``.
+    Classifies and normalizes:
+      - ``SAMSARA_HOS_ELD_CSV`` (49 CFR Part 395 & approaching-overtime alerts)
+      - ``SAMSARA_DVIR_CSV`` (49 CFR Part 396.11 unclosed safety defects)
+      - ``SAMSARA_TELEMETRY_CSV`` (odometer miles & engine hours for PM checks)
+      - ``LEGACY_EXCEL_XLSX`` (OOXML zip routed to formula forensics)
+      - ``QUICKBOOKS_OPENINVOICE_CSV`` (delegates to ``normalize_tabular_contract_rows``)
+    Unrecognized formats, malformed numeric fields, or missing keys quarantine
+    cleanly without ever coercing invalid values to 0.
+    """
+    safe_name = str(filename or "drop.bin").replace("\\", "/").rsplit("/", 1)[-1][:128] or "drop.bin"
+    if not isinstance(raw_bytes, (bytes, bytearray)):
+        raise TypeError("raw_bytes must be bytes or bytearray")
+    payload = bytes(raw_bytes)
+    source_sha = hashlib.sha256(payload).hexdigest()
+
+    if len(payload) > max_bytes:
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="UNKNOWN_OVERSIZED",
+            route_target="quarantine",
+            status="QUARANTINED_OVERSIZED_HOLD",
+            delimiter=None,
+            raw_headers=[],
+            canonical_headers=[],
+            normalized_records=[],
+            quarantined_records=[
+                {
+                    "row_index": 0,
+                    "source_filename": safe_name,
+                    "reasons": [f"DROP_EXCEEDS_MAX_BYTES:{len(payload)}>{max_bytes}"],
+                    "status": "QUARANTINED_HOLD",
+                }
+            ],
+            alerts=[],
+            schema_errors=["DROP_EXCEEDS_MAX_BYTES"],
+        )
+
+    if not payload:
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="UNKNOWN_UNRECOGNIZED",
+            route_target="quarantine",
+            status="QUARANTINED_UNKNOWN_FORMAT",
+            delimiter=None,
+            raw_headers=[],
+            canonical_headers=[],
+            normalized_records=[],
+            quarantined_records=[
+                {
+                    "row_index": 0,
+                    "source_filename": safe_name,
+                    "reasons": ["EMPTY_DROP_PAYLOAD"],
+                    "status": "QUARANTINED_HOLD",
+                }
+            ],
+            alerts=[],
+            schema_errors=["EMPTY_DROP_PAYLOAD"],
+        )
+
+    ext = Path(safe_name).suffix.lower()
+    if payload.startswith((b"PK\x03\x04", b"PK\x05\x06")) or ext == ".xlsx":
+        is_xlsx, ws_list, xlsx_err = _sniff_xlsx_container(payload)
+        if is_xlsx:
+            return _build_route_envelope(
+                filename=safe_name,
+                source_sha256=source_sha,
+                detected_format="LEGACY_EXCEL_XLSX",
+                route_target="audit_xlsx_formula_forensics",
+                status="ROUTED_XLSX_FORENSICS",
+                delimiter=None,
+                raw_headers=[],
+                canonical_headers=[],
+                normalized_records=[
+                    {
+                        "source_filename": safe_name,
+                        "source_sha256": source_sha,
+                        "byte_size": len(payload),
+                        "worksheet_xml_entries": ws_list,
+                        "worksheet_count": len(ws_list),
+                    }
+                ],
+                quarantined_records=[],
+                alerts=[],
+                schema_errors=[],
+                metadata={"worksheet_xml_entries": ws_list, "byte_size": len(payload)},
+            )
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="UNKNOWN_UNRECOGNIZED",
+            route_target="quarantine",
+            status="QUARANTINED_UNKNOWN_FORMAT",
+            delimiter=None,
+            raw_headers=[],
+            canonical_headers=[],
+            normalized_records=[],
+            quarantined_records=[
+                {
+                    "row_index": 0,
+                    "source_filename": safe_name,
+                    "reasons": [xlsx_err or "INVALID_XLSX_CONTAINER"],
+                    "status": "QUARANTINED_HOLD",
+                }
+            ],
+            alerts=[],
+            schema_errors=[xlsx_err or "INVALID_XLSX_CONTAINER"],
+        )
+
+    # Reject binary / non-UTF-8 payloads fail-closed
+    if b"\x00" in payload[:4096]:
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="UNKNOWN_UNRECOGNIZED",
+            route_target="quarantine",
+            status="QUARANTINED_UNKNOWN_FORMAT",
+            delimiter=None,
+            raw_headers=[],
+            canonical_headers=[],
+            normalized_records=[],
+            quarantined_records=[
+                {
+                    "row_index": 0,
+                    "source_filename": safe_name,
+                    "reasons": ["BINARY_PAYLOAD_REJECTED"],
+                    "status": "QUARANTINED_HOLD",
+                }
+            ],
+            alerts=[],
+            schema_errors=["BINARY_PAYLOAD_REJECTED"],
+        )
+
+    try:
+        text = payload.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="UNKNOWN_UNRECOGNIZED",
+            route_target="quarantine",
+            status="QUARANTINED_UNKNOWN_FORMAT",
+            delimiter=None,
+            raw_headers=[],
+            canonical_headers=[],
+            normalized_records=[],
+            quarantined_records=[
+                {
+                    "row_index": 0,
+                    "source_filename": safe_name,
+                    "reasons": ["NON_UTF8_TEXT_PAYLOAD"],
+                    "status": "QUARANTINED_HOLD",
+                }
+            ],
+            alerts=[],
+            schema_errors=["NON_UTF8_TEXT_PAYLOAD"],
+        )
+
+    delimiter = _sniff_csv_delimiter(text)
+    parsed_rows = list(_csv.reader(io.StringIO(text), delimiter=delimiter))
+    if not parsed_rows:
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="UNKNOWN_UNRECOGNIZED",
+            route_target="quarantine",
+            status="QUARANTINED_UNKNOWN_FORMAT",
+            delimiter=delimiter,
+            raw_headers=[],
+            canonical_headers=[],
+            normalized_records=[],
+            quarantined_records=[
+                {
+                    "row_index": 0,
+                    "source_filename": safe_name,
+                    "reasons": ["EMPTY_CSV_ROWS"],
+                    "status": "QUARANTINED_HOLD",
+                }
+            ],
+            alerts=[],
+            schema_errors=["EMPTY_CSV_ROWS"],
+        )
+
+    raw_headers = [h.replace("\ufeff", "").strip() for h in parsed_rows[0]]
+    sam_headers = [_SAMSARA_HEADER_ALIASES.get(_normalize_header_token(h), _normalize_header_token(h)) for h in raw_headers]
+    sam_set = set(sam_headers) - {""}
+
+    qb_headers = [
+        DEFAULT_TABULAR_HEADER_ALIASES.get(_normalize_header_token(h), _normalize_header_token(h))
+        for h in raw_headers
+    ]
+    qb_set = set(qb_headers) - {""}
+
+    def _row_dict(raw_row: Sequence[str], canon: Sequence[str]) -> tuple[dict[str, str], list[str]]:
+        errs: list[str] = []
+        if len(raw_row) != len(raw_headers):
+            errs.append(f"COLUMN_COUNT_DRIFT:expected={len(raw_headers)}:actual={len(raw_row)}")
+        rd: dict[str, str] = {}
+        for idx, ch in enumerate(canon):
+            if not ch:
+                continue
+            val = raw_row[idx].replace("\ufeff", "").strip() if idx < len(raw_row) else ""
+            rd[ch] = val
+        return rd, errs
+
+    # 1) Samsara HOS / ELD CSV
+    hos_metrics = {"cycle_hours_remaining", "drive_hours_remaining", "shift_hours_remaining"}
+    if "driver_id" in sam_set and bool(sam_set & hos_metrics):
+        norm_rows: list[dict[str, Any]] = []
+        quar_rows: list[dict[str, Any]] = []
+        alerts: list[dict[str, Any]] = []
+        schema_errs = [f"MISSING_REQUIRED_HEADER:{h}" for h in sorted(({"driver_id"} | hos_metrics) - sam_set)]
+
+        for row_idx, raw_row in enumerate(parsed_rows[1:], start=2):
+            if not any(cell.strip() for cell in raw_row):
+                continue
+            rd, reasons = _row_dict(raw_row, sam_headers)
+            driver_id = rd.get("driver_id", "").strip()
+            if not driver_id:
+                reasons.append("MISSING_REQUIRED_FIELD:driver_id")
+            parsed_hrs: dict[str, _Decimal] = {}
+            for hfield in ("cycle_hours_remaining", "drive_hours_remaining", "shift_hours_remaining"):
+                if hfield not in rd or not rd[hfield].strip():
+                    reasons.append(f"MISSING_REQUIRED_FIELD:{hfield}")
+                    continue
+                try:
+                    parsed_hrs[hfield] = _parse_exact_decimal_metric(rd[hfield], quant="0.01", allow_negative=True)
+                except ValueError as exc:
+                    reasons.append(f"INVALID_HOURS:{hfield}:{exc}")
+            date_val = ""
+            if rd.get("date", "").strip():
+                try:
+                    date_val = _validate_iso_date_str(rd["date"])
+                except ValueError as exc:
+                    reasons.append(str(exc))
+            if reasons:
+                quar_rows.append({"row_index": row_idx, "source_filename": safe_name, "reasons": reasons, "raw_row": rd, "status": "QUARANTINED_HOLD"})
+                continue
+
+            viol_raw = rd.get("violations", "").strip()
+            has_viol = bool(viol_raw and viol_raw.lower() not in ("none", "0", "false", "no", "clean"))
+            cyc = parsed_hrs["cycle_hours_remaining"]
+            drv = parsed_hrs["drive_hours_remaining"]
+            shf = parsed_hrs["shift_hours_remaining"]
+            neg_viol = cyc < _Decimal("0.00") or drv < _Decimal("0.00") or shf < _Decimal("0.00")
+            approaching = (not neg_viol) and (
+                drv <= _Decimal("1.50") or shf <= _Decimal("2.00") or cyc <= _Decimal("8.00")
+            )
+            norm_rec = {
+                "source_row_index": row_idx,
+                "source_filename": safe_name,
+                "driver_id": driver_id,
+                "cycle_hours_remaining": str(cyc),
+                "drive_hours_remaining": str(drv),
+                "shift_hours_remaining": str(shf),
+                "violations": viol_raw or "NONE",
+                "log_date": date_val or "UNKNOWN",
+                "part_395_violation": has_viol or neg_viol,
+                "approaching_limit": approaching,
+            }
+            norm_rows.append(norm_rec)
+            if has_viol or neg_viol:
+                alerts.append(
+                    {
+                        "alert_id": f"HOS-395-{driver_id}-R{row_idx}",
+                        "source": "SAMSARA_HOS_ELD",
+                        "cfr_basis": "49 CFR Part 395",
+                        "severity": "P0_BLOCKING_HOLD",
+                        "subject_id": driver_id,
+                        "status": "HOLD",
+                        "summary": f"HOS violation/exceedance for {driver_id} (cycle={cyc}h, drive={drv}h, shift={shf}h, violations={viol_raw or 'NEGATIVE_HOURS'}).",
+                    }
+                )
+            elif approaching:
+                alerts.append(
+                    {
+                        "alert_id": f"HOS-OT-{driver_id}-R{row_idx}",
+                        "source": "SAMSARA_HOS_ELD",
+                        "cfr_basis": "49 CFR Part 395",
+                        "severity": "P1_HIGH",
+                        "subject_id": driver_id,
+                        "status": "WARNING",
+                        "summary": f"Driver {driver_id} approaching HOS/overtime limit (cycle={cyc}h, drive={drv}h, shift={shf}h).",
+                    }
+                )
+
+        st = "QUARANTINED_ROWS_PRESENT" if (schema_errs or quar_rows) else ("NORMALIZED_WITH_ALERTS" if alerts else "NORMALIZED_CLEAN")
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="SAMSARA_HOS_ELD_CSV",
+            route_target="dot_part_395_hos",
+            status=st,
+            delimiter=delimiter,
+            raw_headers=raw_headers,
+            canonical_headers=sam_headers,
+            normalized_records=norm_rows,
+            quarantined_records=quar_rows,
+            alerts=alerts,
+            schema_errors=schema_errs,
+        )
+
+    # 2) Samsara DVIR Defect CSV
+    if "unit_id" in sam_set and "defect_type" in sam_set and "mechanic_signed_off" in sam_set:
+        norm_rows = []
+        quar_rows = []
+        alerts = []
+        req_dvir = {"unit_id", "defect_type", "mechanic_signed_off", "inspection_date"}
+        schema_errs = [f"MISSING_REQUIRED_HEADER:{h}" for h in sorted(req_dvir - sam_set)]
+
+        for row_idx, raw_row in enumerate(parsed_rows[1:], start=2):
+            if not any(cell.strip() for cell in raw_row):
+                continue
+            rd, reasons = _row_dict(raw_row, sam_headers)
+            uid = rd.get("unit_id", "").strip()
+            defect = rd.get("defect_type", "").strip()
+            if not uid:
+                reasons.append("MISSING_REQUIRED_FIELD:unit_id")
+            if not defect:
+                reasons.append("MISSING_REQUIRED_FIELD:defect_type")
+            signoff_bool: bool | None = None
+            try:
+                signoff_bool = _parse_strict_bool_token(rd.get("mechanic_signed_off", ""))
+            except ValueError as exc:
+                reasons.append(str(exc))
+            insp_date = ""
+            try:
+                insp_date = _validate_iso_date_str(rd.get("inspection_date", ""))
+            except ValueError as exc:
+                reasons.append(str(exc))
+            if reasons:
+                quar_rows.append({"row_index": row_idx, "source_filename": safe_name, "reasons": reasons, "raw_row": rd, "status": "QUARANTINED_HOLD"})
+                continue
+
+            has_defect = defect.lower() not in ("none", "no_defect", "clean", "ok", "nil")
+            unclosed = has_defect and (signoff_bool is False)
+            norm_rows.append(
+                {
+                    "source_row_index": row_idx,
+                    "source_filename": safe_name,
+                    "unit_id": uid,
+                    "defect_type": defect,
+                    "mechanic_signed_off": bool(signoff_bool),
+                    "inspection_date": insp_date,
+                    "unclosed_defect_hold": unclosed,
+                }
+            )
+            if unclosed:
+                alerts.append(
+                    {
+                        "alert_id": f"DVIR-39611-{uid}-R{row_idx}",
+                        "source": "SAMSARA_DVIR",
+                        "cfr_basis": "49 CFR Part 396.11",
+                        "severity": "P0_BLOCKING_HOLD",
+                        "subject_id": uid,
+                        "status": "HOLD",
+                        "summary": f"Unclosed DVIR safety defect '{defect}' on {uid} ({insp_date}) lacks mechanic sign-off.",
+                    }
+                )
+
+        st = "QUARANTINED_ROWS_PRESENT" if (schema_errs or quar_rows) else ("NORMALIZED_WITH_ALERTS" if alerts else "NORMALIZED_CLEAN")
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="SAMSARA_DVIR_CSV",
+            route_target="dot_part_396_11_dvir",
+            status=st,
+            delimiter=delimiter,
+            raw_headers=raw_headers,
+            canonical_headers=sam_headers,
+            normalized_records=norm_rows,
+            quarantined_records=quar_rows,
+            alerts=alerts,
+            schema_errors=schema_errs,
+        )
+
+    # 3) Samsara Vehicle Odometer / Engine-Hours CSV
+    if "unit_id" in sam_set and "odometer_miles" in sam_set and "engine_hours" in sam_set:
+        norm_rows = []
+        quar_rows = []
+        alerts = []
+        for row_idx, raw_row in enumerate(parsed_rows[1:], start=2):
+            if not any(cell.strip() for cell in raw_row):
+                continue
+            rd, reasons = _row_dict(raw_row, sam_headers)
+            uid = rd.get("unit_id", "").strip()
+            if not uid:
+                reasons.append("MISSING_REQUIRED_FIELD:unit_id")
+            odo_val: _Decimal | None = None
+            eng_val: _Decimal | None = None
+            try:
+                odo_val = _parse_exact_decimal_metric(rd.get("odometer_miles", ""), quant="0.1", allow_negative=False)
+            except ValueError as exc:
+                reasons.append(f"INVALID_ODOMETER:{exc}")
+            try:
+                eng_val = _parse_exact_decimal_metric(rd.get("engine_hours", ""), quant="0.01", allow_negative=False)
+            except ValueError as exc:
+                reasons.append(f"INVALID_ENGINE_HOURS:{exc}")
+            rec_date = ""
+            if rd.get("recorded_date", "").strip():
+                try:
+                    rec_date = _validate_iso_date_str(rd["recorded_date"])
+                except ValueError as exc:
+                    reasons.append(str(exc))
+            if reasons:
+                quar_rows.append({"row_index": row_idx, "source_filename": safe_name, "reasons": reasons, "raw_row": rd, "status": "QUARANTINED_HOLD"})
+                continue
+
+            mm_ref = rd.get("make_model", "").strip()
+            if not mm_ref:
+                mm_parts = [rd.get("make", "").strip(), rd.get("model", "").strip()]
+                mm_ref = " ".join(p for p in mm_parts if p) or "UNKNOWN"
+            norm_rows.append(
+                {
+                    "source_row_index": row_idx,
+                    "source_filename": safe_name,
+                    "unit_id": uid,
+                    "make_model_ref": mm_ref,
+                    "odometer_miles": str(odo_val),
+                    "engine_hours": str(eng_val),
+                    "recorded_date": rec_date or "UNKNOWN",
+                }
+            )
+
+        st = "QUARANTINED_ROWS_PRESENT" if quar_rows else "NORMALIZED_CLEAN"
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="SAMSARA_TELEMETRY_CSV",
+            route_target="obsidian_equipment_pm",
+            status=st,
+            delimiter=delimiter,
+            raw_headers=raw_headers,
+            canonical_headers=sam_headers,
+            normalized_records=norm_rows,
+            quarantined_records=quar_rows,
+            alerts=alerts,
+            schema_errors=[],
+        )
+
+    # 4) QuickBooks / OpenInvoice CSV
+    if {"record_id", "amount_usd", "date"}.issubset(qb_set):
+        tab_res = normalize_tabular_contract_rows(payload, source_name=safe_name)
+        return _build_route_envelope(
+            filename=safe_name,
+            source_sha256=source_sha,
+            detected_format="QUICKBOOKS_OPENINVOICE_CSV",
+            route_target="tabular_financial_recon",
+            status=tab_res["status"],
+            delimiter=tab_res["delimiter"],
+            raw_headers=tab_res["raw_headers"],
+            canonical_headers=tab_res["canonical_headers"],
+            normalized_records=tab_res["normalized_rows"],
+            quarantined_records=tab_res["quarantined_rows"],
+            alerts=[],
+            schema_errors=tab_res["schema_errors"],
+            metadata={
+                "total_normalized_amount_usd": tab_res["total_normalized_amount_usd"],
+                "total_normalized_amount_cents": tab_res["total_normalized_amount_cents"],
+                "tabular_report_sha256": tab_res["report_sha256"],
+            },
+        )
+
+    # 5) Unrecognized format -> fail-closed quarantine
+    return _build_route_envelope(
+        filename=safe_name,
+        source_sha256=source_sha,
+        detected_format="UNKNOWN_UNRECOGNIZED",
+        route_target="quarantine",
+        status="QUARANTINED_UNKNOWN_FORMAT",
+        delimiter=delimiter,
+        raw_headers=raw_headers,
+        canonical_headers=sam_headers,
+        normalized_records=[],
+        quarantined_records=[
+            {
+                "row_index": 0,
+                "source_filename": safe_name,
+                "reasons": ["UNRECOGNIZED_HEADERS_OR_FORMAT"],
+                "raw_headers": raw_headers,
+                "status": "QUARANTINED_HOLD",
+            }
+        ],
+        alerts=[],
+        schema_errors=["UNRECOGNIZED_HEADERS_OR_FORMAT"],
+    )

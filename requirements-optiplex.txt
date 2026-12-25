@@ -26,3 +26,22 @@ tuf==5.1.0
 # System binaries (install via OS package manager or verified offline tarball on OptiPlex):
 #   typst  (Apache-2.0) — offline PDF rendering of Monday-Morning .typ action packets
 #   restic (BSD-2-Clause) — encrypted backup snapshot & restore-drill verification
+
+# Operation Symphony (V43) — OptiPlex Linux ONLY (do NOT install on Chromebook).
+# 5 permissive top-university AI integration engines (zero GPL/AGPL dependencies).
+# Baseline pins require wheel/hash verification on OptiPlex Python 3.12+/3.13
+# (or when preparing --offline-wheelhouse), as Chromebook sandbox has no PyPI/network access.
+dspy==2.6.0       # Stanford DSPy (MIT) — declarative typed advisory signatures
+xgrammar==0.1.11  # CMU XGrammar (Apache-2.0) — strict JSON/CFG constrained decoding
+lmql==0.7.3       # ETH Zurich LMQL (Apache-2.0) — declarative WHERE constraint policies
+sglang==0.4.2     # UC Berkeley SGLang (Apache-2.0) — RadixAttention prefix-cache serving
+camel-ai==0.2.23  # Oxford/KAUST CAMEL (Apache-2.0) — read-only tool-bound multi-agent personas
+
+# Operation Iron Vault (V44) — OptiPlex Linux ONLY (do NOT install on Chromebook).
+# 5 permissive global forensic rescue & financial reconstruction engines (zero GPL/AGPL deps).
+# Baseline pins require wheel/hash verification on OptiPlex Python 3.12+/3.13
+# (or when preparing --offline-wheelhouse), as Chromebook sandbox has no PyPI/network access.
+tigerbeetle==0.16.21  # TigerBeetle (Apache-2.0, South Africa) — double-entry integer-cents ledger
+# splink==4.0.5       # (already pinned above) UK Ministry of Justice Splink (MIT) — probabilistic record linkage
+ironcalc==0.2.0       # IronCalc (MIT/Apache-2.0, Europe) — forensic .xlsx formula replay
+dlt==1.5.0            # dlt (Apache-2.0, Germany) — schema-drift auto-intake normalizer
