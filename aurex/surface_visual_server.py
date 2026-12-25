@@ -182,6 +182,7 @@ _GET_ONLY_ROUTES: frozenset[str] = frozenset(
         "/api/imperium/latam-research-bridge",
         "/api/imperium/ai-integration-bridge",
         "/api/imperium/iron-vault-rescue",
+        "/api/imperium/canada-singapore-bridge",
         "/api/imperium/visual-routing",
         "/api/imperium/unified-workspace",
         "/api/knowledge/retrieve",
@@ -2667,6 +2668,57 @@ def make_visual_handler(
                         as_of_date=as_of_str,
                     )
                     encoded = json.dumps(vault_payload, sort_keys=True, allow_nan=False).encode("utf-8")
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)[:220]})
+                    return
+                except (OSError, UnicodeEncodeError) as exc:
+                    self._send_json(422, {"error": str(exc)[:220]})
+                    return
+                payload_sha = sha256_bytes(encoded)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", _API_CSP)
+                self.send_header("X-Payload-SHA256", payload_sha)
+                self.send_header("Content-Length", str(len(encoded)))
+                if not _send_headers_safe(self):
+                    return
+                if not _write_response_bytes(self.wfile, encoded):
+                    self.close_connection = True
+                return
+
+            if route == "/api/imperium/canada-singapore-bridge":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not self._valid_loopback_origin():
+                    self._send_json(403, {"error": "invalid loopback origin"})
+                    return
+                for single_param in ("dataset", "q"):
+                    vals = query.get(single_param)
+                    if vals is not None and len(vals) != 1:
+                        self._send_json(400, {"error": f"Provide a single {single_param} query parameter"})
+                        return
+                from aurex.audit_business_reconstruction import IRON_LEDGER_ALLOWED_DATASETS
+                from aurex.surface_visual_projection import build_canada_singapore_bridge
+
+                dataset = (query.get("dataset") or ["mesa_october"])[0].strip()
+                if dataset not in IRON_LEDGER_ALLOWED_DATASETS:
+                    self._send_json(
+                        400,
+                        {"error": f"Unknown dataset: {dataset}", "allowed": list(IRON_LEDGER_ALLOWED_DATASETS)},
+                    )
+                    return
+                query_text = (query.get("q") or [""])[0].strip()
+                if len(query_text) > 240:
+                    self._send_json(400, {"error": "Query parameter q exceeds 240 character limit"})
+                    return
+                try:
+                    bridge_payload = build_canada_singapore_bridge(
+                        dataset=dataset,
+                        query_text=query_text,
+                    )
+                    encoded = json.dumps(bridge_payload, sort_keys=True, allow_nan=False).encode("utf-8")
                 except ValueError as exc:
                     self._send_json(400, {"error": str(exc)[:220]})
                     return

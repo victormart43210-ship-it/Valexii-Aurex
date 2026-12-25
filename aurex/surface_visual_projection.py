@@ -10751,3 +10751,899 @@ def build_iron_vault_rescue_bundle(
         "governance_locks": _v44_locks(),
     }
     return {**core, "payload_sha256": _canonical_sha256(core)}
+
+
+# ==============================================================================
+# OPERATION NORTHERN MERLION (V45): 5 CANADA & SINGAPORE UNIVERSITY ENGINES
+# U of Toronto Cytoscape.js (MIT) + U of Waterloo Pyserini (Apache-2.0) +
+# UQAM simdjson (Apache-2.0/MIT) + NUS AnoGraph (Apache-2.0) +
+# NUS Privacy Meter (MIT). Pure stdlib, exact Decimal/cents, zero GPL/AGPL.
+# ==============================================================================
+
+CANADA_SINGAPORE_BRIDGE_SCHEMA = "valexii.surface.canada_singapore_bridge.v1"
+CANADA_SINGAPORE_HOOKS_SCHEMA = "valexii.surface.canada_singapore_adapter_hooks.v1"
+CYTOSCAPE_TOUCH_GRAPH_SCHEMA = "valexii.surface.cytoscape_touch_graph.v1"
+PYSERINI_BM25_SCHEMA = "valexii.surface.pyserini_bm25_offline_search.v1"
+SIMDJSON_NDJSON_AUDIT_SCHEMA = "valexii.surface.simdjson_strict_ndjson_audit.v1"
+ANOGRAPH_STREAM_SCORE_SCHEMA = "valexii.surface.anograph_stream_edge_score.v1"
+PRIVACY_METER_AUDIT_SCHEMA = "valexii.surface.privacy_meter_audit_isolation.v1"
+
+_V45_TOKEN_RE = re.compile(r"[a-z0-9_]+")
+_V45_DEC_STR_RE = re.compile(r"^-?\d+(?:\.\d{1,8})?$")
+_V45_VIEWPORT_PROFILES: dict[str, dict[str, Any]] = {
+    "desktop": {
+        "layout_name": "breadthfirst",
+        "min_zoom": "0.35",
+        "max_zoom": "2.50",
+        "node_tap_padding_px": 8,
+        "wheel_sensitivity": "0.25",
+        "touch_action": "none",
+        "pan_enabled": True,
+        "box_selection_enabled": True,
+        "preferred_breakpoint": "min-width:1281px",
+    },
+    "tablet": {
+        "layout_name": "cose",
+        "min_zoom": "0.45",
+        "max_zoom": "3.00",
+        "node_tap_padding_px": 18,
+        "wheel_sensitivity": "0.20",
+        "touch_action": "none",
+        "pan_enabled": True,
+        "box_selection_enabled": False,
+        "preferred_breakpoint": "max-width:1180px",
+    },
+    "compact_hidpi": {
+        "layout_name": "grid",
+        "min_zoom": "0.50",
+        "max_zoom": "2.75",
+        "node_tap_padding_px": 14,
+        "wheel_sensitivity": "0.22",
+        "touch_action": "none",
+        "pan_enabled": True,
+        "box_selection_enabled": False,
+        "preferred_breakpoint": "max-height:800px",
+    },
+}
+_V45_SENSITIVE_ID_KEYS: frozenset[str] = frozenset(
+    {
+        "tax_or_dot_id",
+        "vendor_id",
+        "driver_id",
+        "email",
+        "phone",
+        "account_number",
+        "invoice_id",
+        "ticket_id",
+        "ssn",
+        "ein",
+        "identifier",
+        "unit_id",
+    }
+)
+
+
+def _v45_locks() -> dict[str, Any]:
+    return {
+        "PRODUCTION": "HOLD",
+        "FINANCIAL_AUTHORITY": "NONE",
+        "COMPLIANCE_AUTHORITY": "NONE",
+        "LIVE_INFERENCE": "HOLD",
+        "MNEMOSYNE_TIER2": "LOCKED",
+        "STATUS": "ADVISORY_ONLY",
+        "PERMITTED_EFFECT": "NONE",
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "CONFIRMED_RECOVERY_USD": "0.00",
+        "gpl_agpl_rejected": True,
+    }
+
+
+def _v45_to_decimal(val: Any, *, field_name: str = "value") -> Decimal:
+    if isinstance(val, bool):
+        raise ValueError(f"BOOL_REJECTED:{field_name}")
+    if isinstance(val, float):
+        raise ValueError(f"FLOAT_REJECTED:{field_name}")
+    if isinstance(val, int):
+        return Decimal(val)
+    if isinstance(val, Decimal):
+        if not val.is_finite():
+            raise ValueError(f"NON_FINITE_DECIMAL:{field_name}")
+        return val
+    if isinstance(val, str):
+        txt = val.strip()
+        if not txt:
+            raise ValueError(f"EMPTY_DECIMAL_STRING:{field_name}")
+        try:
+            d = Decimal(txt)
+        except InvalidOperation as exc:
+            raise ValueError(f"INVALID_DECIMAL_STRING:{field_name}") from exc
+        if not d.is_finite():
+            raise ValueError(f"NON_FINITE_DECIMAL:{field_name}")
+        return d
+    raise ValueError(f"UNSUPPORTED_DECIMAL_TYPE:{field_name}:{type(val).__name__}")
+
+
+def _v45_tokenize(text: str) -> list[str]:
+    return _V45_TOKEN_RE.findall(str(text or "").lower())
+
+
+def build_canada_singapore_adapter_hooks() -> dict[str, Any]:
+    """Register 5 permissive Canada & Singapore OptiPlex hooks (zero GPL/AGPL)."""
+    hooks: list[dict[str, Any]] = [
+        {
+            "hook_id": "cytoscape_js_utoronto",
+            "country": "Canada",
+            "institution": "University of Toronto",
+            "engine_name": "Cytoscape.js",
+            "package_name": "cytoscape.js",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "role": "Responsive touch-ready graph visualization and viewport-adaptive layout projection",
+        },
+        {
+            "hook_id": "pyserini_uwaterloo",
+            "country": "Canada",
+            "institution": "University of Waterloo",
+            "engine_name": "Pyserini",
+            "package_name": "pyserini",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "role": "Deterministic offline BM25 ticket, invoice, and finding retrieval",
+        },
+        {
+            "hook_id": "fastsimdjson_uqam",
+            "country": "Canada",
+            "institution": "Universite du Quebec a Montreal (UQAM)",
+            "engine_name": "simdjson / fastsimdjson",
+            "package_name": "fastsimdjson",
+            "spdx_license": "Apache-2.0/MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "role": "Strict lossless UTF-8 JSON/NDJSON intake validation with NaN/Inf/raw-float rejection",
+        },
+        {
+            "hook_id": "anograph_nus",
+            "country": "Singapore",
+            "institution": "National University of Singapore (NUS)",
+            "engine_name": "AnoGraph",
+            "package_name": "AnoGraph",
+            "spdx_license": "Apache-2.0",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "role": "Higher-order count-min sketch submatrix density anomaly scoring in constant memory",
+        },
+        {
+            "hook_id": "ml_privacy_meter_nus",
+            "country": "Singapore",
+            "institution": "National University of Singapore (NUS)",
+            "engine_name": "Privacy Meter",
+            "package_name": "privacy-meter",
+            "spdx_license": "MIT",
+            "status": "ABSENT_HOOK_ONLY",
+            "execution_host": "OPTIPLEX_ONLY",
+            "enabled": False,
+            "execution_authority": "NONE",
+            "gpl_agpl_rejected": True,
+            "role": "Deterministic engagement isolation & memorization-risk leakage audit",
+        },
+    ]
+    core: dict[str, Any] = {
+        "schema": CANADA_SINGAPORE_HOOKS_SCHEMA,
+        "hook_count": len(hooks),
+        "hooks": hooks,
+        "all_absent_hook_only": all(h["status"] == "ABSENT_HOOK_ONLY" for h in hooks),
+        "all_optiplex_only": all(h["execution_host"] == "OPTIPLEX_ONLY" for h in hooks),
+        "all_disabled": all(h["enabled"] is False for h in hooks),
+        "gpl_agpl_rejected": True,
+    }
+    return {**core, "hooks_sha256": _canonical_sha256(core)}
+
+
+def cytoscape_touch_graph(
+    nodes: Sequence[Mapping[str, Any]],
+    edges: Sequence[Mapping[str, Any]],
+    *,
+    viewport_profile: str = "desktop",
+) -> dict[str, Any]:
+    """Engine 1 — U of Toronto Cytoscape.js responsive touch graph projection (MIT)."""
+    profile = str(viewport_profile or "desktop").strip().lower()
+    if profile not in _V45_VIEWPORT_PROFILES:
+        raise ValueError(
+            f"Unknown viewport_profile '{profile}'; allowed: {', '.join(sorted(_V45_VIEWPORT_PROFILES))}"
+        )
+
+    cy_nodes: list[dict[str, Any]] = []
+    seen_nodes: set[str] = set()
+    for raw in nodes:
+        if not isinstance(raw, Mapping):
+            continue
+        nid = str(raw.get("id") or "").strip()
+        if not nid or nid in seen_nodes:
+            continue
+        seen_nodes.add(nid)
+        data: dict[str, Any] = {
+            "id": nid,
+            "label": str(raw.get("label") or nid),
+            "group": str(raw.get("group") or "record"),
+            "status": str(raw.get("status") or "OBSERVED"),
+        }
+        if raw.get("amount_usd") is not None:
+            data["amount_usd"] = str(_v45_to_decimal(raw["amount_usd"], field_name="amount_usd").quantize(Decimal("0.01")))
+        cy_nodes.append({"data": data})
+    cy_nodes.sort(key=lambda item: item["data"]["id"])
+
+    cy_edges: list[dict[str, Any]] = []
+    seen_edges: set[str] = set()
+    for idx, raw in enumerate(edges):
+        if not isinstance(raw, Mapping):
+            continue
+        src = str(raw.get("source") or raw.get("src") or "").strip()
+        dst = str(raw.get("target") or raw.get("dst") or "").strip()
+        if not src or not dst:
+            continue
+        eid = str(raw.get("id") or f"e:{src}->{dst}:{idx}").strip()
+        if eid in seen_edges:
+            continue
+        seen_edges.add(eid)
+        edata: dict[str, Any] = {
+            "id": eid,
+            "source": src,
+            "target": dst,
+            "relation": str(raw.get("relation") or "linked_to"),
+        }
+        if raw.get("weight_decimal") is not None:
+            edata["weight_decimal"] = str(
+                _v45_to_decimal(raw["weight_decimal"], field_name="weight_decimal").quantize(Decimal("0.0001"))
+            )
+        cy_edges.append({"data": edata})
+    cy_edges.sort(key=lambda item: item["data"]["id"])
+
+    core: dict[str, Any] = {
+        "schema": CYTOSCAPE_TOUCH_GRAPH_SCHEMA,
+        "engine": "CYTOSCAPE_JS_STDLIB_PROJECTION",
+        "origin": "University of Toronto (Canada)",
+        "spdx_license": "MIT",
+        "viewport_profile": profile,
+        "touch_ready": True,
+        "touch_action": "none",
+        "node_count": len(cy_nodes),
+        "edge_count": len(cy_edges),
+        "layout_hints": dict(_V45_VIEWPORT_PROFILES[profile]),
+        "viewport_profiles": {k: dict(v) for k, v in sorted(_V45_VIEWPORT_PROFILES.items())},
+        "elements": {
+            "nodes": cy_nodes,
+            "edges": cy_edges,
+        },
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "graph_sha256": _canonical_sha256(core)}
+
+
+def pyserini_bm25_offline_search(
+    documents: Sequence[Mapping[str, Any]],
+    query_text: str,
+    *,
+    k1: str | Decimal = "1.2000",
+    b: str | Decimal = "0.7500",
+    top_k: int = 10,
+) -> dict[str, Any]:
+    """Engine 2 — U of Waterloo Pyserini deterministic offline BM25 search (Apache-2.0).
+
+    Pure-stdlib exact ``Decimal`` arithmetic (including ``Decimal.ln()``), zero floats,
+    zero network calls.
+    """
+    if not _is_strict_int(top_k) or top_k < 1:
+        raise ValueError("top_k must be a positive strict integer")
+    k1_d = _v45_to_decimal(k1, field_name="k1")
+    b_d = _v45_to_decimal(b, field_name="b")
+    if k1_d < Decimal("0") or not (Decimal("0") <= b_d <= Decimal("1")):
+        raise ValueError("BM25 parameters out of bounds (require k1>=0, 0<=b<=1)")
+
+    query_terms = sorted(set(_v45_tokenize(query_text)))
+    corpus: list[tuple[str, str, str, list[str], dict[str, int]]] = []
+    for idx, doc in enumerate(documents):
+        if not isinstance(doc, Mapping):
+            continue
+        doc_id = str(doc.get("doc_id") or doc.get("id") or f"DOC-{idx:04d}").strip()
+        rec_type = str(doc.get("record_type") or "record").strip()
+        text = str(doc.get("text") or "").strip()
+        toks = _v45_tokenize(f"{doc_id} {rec_type} {text}")
+        tf: dict[str, int] = {}
+        for t in toks:
+            tf[t] = tf.get(t, 0) + 1
+        corpus.append((doc_id, rec_type, text[:180], toks, tf))
+
+    n_docs = len(corpus)
+    avgdl = (
+        Decimal(sum(len(item[3]) for item in corpus)) / Decimal(n_docs)
+        if n_docs > 0
+        else Decimal("1")
+    )
+    if avgdl == Decimal("0"):
+        avgdl = Decimal("1")
+
+    df: dict[str, int] = {}
+    for qt in query_terms:
+        df[qt] = sum(1 for item in corpus if qt in item[4])
+
+    hits: list[tuple[Decimal, str, dict[str, Any]]] = []
+    for doc_id, rec_type, snippet, toks, tf in corpus:
+        if not query_terms:
+            break
+        dl = Decimal(len(toks))
+        score = Decimal("0")
+        matched: list[str] = []
+        for qt in query_terms:
+            tf_val = tf.get(qt, 0)
+            if tf_val <= 0:
+                continue
+            matched.append(qt)
+            df_val = df[qt]
+            idf_inner = Decimal("1") + (Decimal(n_docs - df_val) + Decimal("0.5")) / (
+                Decimal(df_val) + Decimal("0.5")
+            )
+            idf = idf_inner.ln()
+            tf_d = Decimal(tf_val)
+            denom = tf_d + k1_d * (Decimal("1") - b_d + b_d * (dl / avgdl))
+            if denom > Decimal("0"):
+                score += idf * (tf_d * (k1_d + Decimal("1"))) / denom
+        if matched and score > Decimal("0"):
+            qscore = score.quantize(Decimal("0.0001"))
+            hits.append(
+                (
+                    qscore,
+                    doc_id,
+                    {
+                        "doc_id": doc_id,
+                        "record_type": rec_type,
+                        "score_decimal": str(qscore),
+                        "matched_terms": matched,
+                        "snippet": snippet,
+                    },
+                )
+            )
+
+    hits.sort(key=lambda item: (-item[0], item[1]))
+    results = [item[2] for item in hits[:top_k]]
+
+    core: dict[str, Any] = {
+        "schema": PYSERINI_BM25_SCHEMA,
+        "engine": "PYSERINI_BM25_DECIMAL_STDLIB",
+        "origin": "University of Waterloo (Canada)",
+        "spdx_license": "Apache-2.0",
+        "query": str(query_text or ""),
+        "query_terms": query_terms,
+        "k1_decimal": str(k1_d.quantize(Decimal("0.0001"))),
+        "b_decimal": str(b_d.quantize(Decimal("0.0001"))),
+        "corpus_size": n_docs,
+        "hit_count": len(hits),
+        "returned_count": len(results),
+        "results": results,
+        "network_calls": 0,
+        "zero_float": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "search_sha256": _canonical_sha256(core)}
+
+
+def simdjson_strict_ndjson_audit(
+    ndjson_payload: str | bytes,
+    *,
+    decimal_fields: Sequence[str] = ("amount_usd", "rate_usd", "total_usd", "score_decimal"),
+    reject_all_raw_floats: bool = True,
+) -> dict[str, Any]:
+    """Engine 3 — UQAM simdjson strict lossless JSON/NDJSON intake validator (Apache-2.0/MIT).
+
+    Verifies UTF-8, rejects ``NaN``/``Infinity``/``-Infinity``, duplicate object keys,
+    and raw JSON floats where exact decimal strings are required.
+    """
+    import time as _time
+
+    t0 = _time.perf_counter_ns()
+    if isinstance(ndjson_payload, bytes):
+        raw_bytes = ndjson_payload
+        try:
+            text = raw_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            elapsed_ns = max(1, _time.perf_counter_ns() - t0)
+            core_bad: dict[str, Any] = {
+                "schema": SIMDJSON_NDJSON_AUDIT_SCHEMA,
+                "engine": "SIMDJSON_STRICT_NDJSON_STDLIB",
+                "origin": "UQAM (Canada)",
+                "spdx_license": "Apache-2.0/MIT",
+                "status": "INVALID_UTF8_HOLD",
+                "utf8_valid": False,
+                "total_bytes": len(raw_bytes),
+                "line_count": 0,
+                "valid_line_count": 0,
+                "rejected_line_count": 1,
+                "errors": [{"line": 0, "code": "INVALID_UTF8_HOLD", "detail": str(exc)[:100]}],
+                "elapsed_ns": elapsed_ns,
+                "throughput_bytes_per_sec": int((len(raw_bytes) * 1_000_000_000) // elapsed_ns),
+                "reject_all_raw_floats": bool(reject_all_raw_floats),
+                "AUTO_APPLY_ALLOWED": False,
+                "financial_authority": "NONE",
+            }
+            return {**core_bad, "audit_sha256": _canonical_sha256(core_bad)}
+    elif isinstance(ndjson_payload, str):
+        text = ndjson_payload
+        try:
+            raw_bytes = text.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            elapsed_ns = max(1, _time.perf_counter_ns() - t0)
+            core_bad_enc: dict[str, Any] = {
+                "schema": SIMDJSON_NDJSON_AUDIT_SCHEMA,
+                "engine": "SIMDJSON_STRICT_NDJSON_STDLIB",
+                "origin": "UQAM (Canada)",
+                "spdx_license": "Apache-2.0/MIT",
+                "status": "INVALID_UTF8_HOLD",
+                "utf8_valid": False,
+                "total_bytes": 0,
+                "line_count": 0,
+                "valid_line_count": 0,
+                "rejected_line_count": 1,
+                "errors": [{"line": 0, "code": "INVALID_UTF8_HOLD", "detail": str(exc)[:100]}],
+                "elapsed_ns": elapsed_ns,
+                "throughput_bytes_per_sec": 0,
+                "reject_all_raw_floats": bool(reject_all_raw_floats),
+                "AUTO_APPLY_ALLOWED": False,
+                "financial_authority": "NONE",
+            }
+            return {**core_bad_enc, "audit_sha256": _canonical_sha256(core_bad_enc)}
+    else:
+        raise ValueError("ndjson_payload must be str or bytes")
+
+    required_dec_fields = set(str(f) for f in decimal_fields)
+    errors: list[dict[str, Any]] = []
+    valid_lines = 0
+    line_count = 0
+
+    def _reject_constant(token: str) -> Any:
+        raise ValueError(f"NON_FINITE_CONSTANT_REJECTED:{token}")
+
+    def _reject_float(token: str) -> Any:
+        if reject_all_raw_floats:
+            raise ValueError(f"RAW_FLOAT_REJECTED:{token}")
+        return Decimal(token)
+
+    def _strict_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError(f"DUPLICATE_KEY_REJECTED:{k}")
+            obj[k] = v
+        return obj
+
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        line_count += 1
+        try:
+            parsed_obj = json.loads(
+                stripped,
+                parse_constant=_reject_constant,
+                parse_float=_reject_float,
+                object_pairs_hook=_strict_pairs,
+            )
+            if not isinstance(parsed_obj, dict):
+                raise ValueError("NON_OBJECT_LINE_REJECTED")
+            for fkey in sorted(required_dec_fields):
+                if fkey not in parsed_obj or parsed_obj[fkey] is None:
+                    continue
+                fval = parsed_obj[fkey]
+                if not isinstance(fval, str) or not _V45_DEC_STR_RE.fullmatch(fval.strip()):
+                    raise ValueError(f"EXACT_DECIMAL_STRING_REQUIRED:{fkey}")
+            valid_lines += 1
+        except (json.JSONDecodeError, ValueError) as exc:
+            err_msg = str(exc)
+            code = err_msg.split(":", 1)[0] if ":" in err_msg else "JSON_SYNTAX_ERROR"
+            if isinstance(exc, json.JSONDecodeError):
+                code = "JSON_SYNTAX_ERROR"
+            errors.append({"line": line_no, "code": code, "detail": err_msg[:120]})
+
+    elapsed_ns = max(1, _time.perf_counter_ns() - t0)
+    throughput_bps = int((len(raw_bytes) * 1_000_000_000) // elapsed_ns)
+    rejected_lines = len(errors)
+    status = "STRICT_NDJSON_VALID_ADVISORY" if rejected_lines == 0 else "STRICT_NDJSON_REJECTED_HOLD"
+
+    core: dict[str, Any] = {
+        "schema": SIMDJSON_NDJSON_AUDIT_SCHEMA,
+        "engine": "SIMDJSON_STRICT_NDJSON_STDLIB",
+        "origin": "UQAM (Canada)",
+        "spdx_license": "Apache-2.0/MIT",
+        "status": status,
+        "utf8_valid": True,
+        "total_bytes": len(raw_bytes),
+        "line_count": line_count,
+        "valid_line_count": valid_lines,
+        "rejected_line_count": rejected_lines,
+        "errors": errors,
+        "elapsed_ns": elapsed_ns,
+        "throughput_bytes_per_sec": throughput_bps,
+        "reject_all_raw_floats": bool(reject_all_raw_floats),
+        "required_decimal_fields": sorted(required_dec_fields),
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "audit_sha256": _canonical_sha256(core)}
+
+
+def _v45_sketch_bucket(seed: str, row: int, key: str, width: int) -> int:
+    digest = hashlib.blake2b(f"{seed}|{row}|{key}".encode("utf-8"), digest_size=8).digest()
+    return int.from_bytes(digest, "big") % width
+
+
+def anograph_stream_edge_score(
+    edges: Sequence[Any],
+    *,
+    rows: int = 4,
+    width: int = 64,
+    seed: str = "dispater_v45_anograph",
+    anomaly_threshold: str | Decimal = "2.0000",
+) -> dict[str, Any]:
+    """Engine 4 — NUS AnoGraph higher-order count-min sketch edge scorer (Apache-2.0).
+
+    Pure-stdlib constant-memory sketch (``3 * rows * width`` integer counters) computing
+    deterministic exact-``Decimal`` submatrix density anomaly scores for
+    vendor-ticket-invoice edges. Always ``AUTO_CLEAR_ALLOWED=False``.
+    """
+    if not _is_strict_int(rows) or not (1 <= rows <= 16):
+        raise ValueError("rows must be a strict int in 1..16")
+    if not _is_strict_int(width) or not (8 <= width <= 4096):
+        raise ValueError("width must be a strict int in 8..4096")
+    thresh_d = _v45_to_decimal(anomaly_threshold, field_name="anomaly_threshold")
+    if thresh_d < Decimal("0"):
+        raise ValueError("anomaly_threshold must be non-negative")
+
+    edge_sketch = [[0] * width for _ in range(rows)]
+    src_sketch = [[0] * width for _ in range(rows)]
+    dst_sketch = [[0] * width for _ in range(rows)]
+    total_weight = 0
+    normalized_events: list[tuple[str, str, int, str]] = []
+
+    for raw in edges:
+        if isinstance(raw, Mapping):
+            src = str(raw.get("source") or raw.get("src") or "").strip()
+            dst = str(raw.get("target") or raw.get("dst") or "").strip()
+            rel = str(raw.get("relation") or "edge").strip()
+            w_raw = raw.get("weight", 1)
+        elif isinstance(raw, (tuple, list)) and len(raw) >= 2:
+            src = str(raw[0]).strip()
+            dst = str(raw[1]).strip()
+            rel = "edge"
+            w_raw = raw[2] if len(raw) >= 3 else 1
+        else:
+            raise ValueError("Each edge must be a mapping or (source, target[, weight]) sequence")
+        if not src or not dst:
+            raise ValueError("Edge endpoints must be non-empty strings")
+        if not _is_strict_int(w_raw) or w_raw < 1:
+            raise ValueError("Edge weight must be a positive strict integer")
+        edge_key = f"{src}\x1f{dst}\x1f{rel}"
+        for r in range(rows):
+            edge_sketch[r][_v45_sketch_bucket(seed, r, edge_key, width)] += w_raw
+            src_sketch[r][_v45_sketch_bucket(seed + ":u", r, src, width)] += w_raw
+            dst_sketch[r][_v45_sketch_bucket(seed + ":v", r, dst, width)] += w_raw
+        total_weight += w_raw
+        normalized_events.append((src, dst, w_raw, rel))
+
+    denom_total = Decimal(max(1, total_weight))
+    scored_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
+    max_score = Decimal("0.0000")
+    for src, dst, _w, rel in normalized_events:
+        ek = (src, dst, rel)
+        if ek in scored_by_key:
+            continue
+        edge_key = f"{src}\x1f{dst}\x1f{rel}"
+        est_uv = min(edge_sketch[r][_v45_sketch_bucket(seed, r, edge_key, width)] for r in range(rows))
+        est_u = min(src_sketch[r][_v45_sketch_bucket(seed + ":u", r, src, width)] for r in range(rows))
+        est_v = min(dst_sketch[r][_v45_sketch_bucket(seed + ":v", r, dst, width)] for r in range(rows))
+        expected = (Decimal(est_u) * Decimal(est_v)) / denom_total
+        expected_root = expected.sqrt() if expected > Decimal("0") else Decimal("0")
+        denom = expected_root if expected_root > Decimal("1") else Decimal("1")
+        score = (Decimal(est_uv) / denom).quantize(Decimal("0.0001"))
+        if score > max_score:
+            max_score = score
+        flagged = score >= thresh_d
+        scored_by_key[ek] = {
+            "source": src,
+            "target": dst,
+            "relation": rel,
+            "sketch_edge_count": est_uv,
+            "sketch_source_count": est_u,
+            "sketch_target_count": est_v,
+            "density_anomaly_score_decimal": str(score),
+            "flagged": flagged,
+            "status": "DENSE_BURST_HOLD" if flagged else "BASELINE_OBSERVED",
+        }
+
+    scored_edges = sorted(
+        scored_by_key.values(),
+        key=lambda item: (-Decimal(item["density_anomaly_score_decimal"]), item["source"], item["target"], item["relation"]),
+    )
+    flagged_count = sum(1 for item in scored_edges if item["flagged"])
+
+    core: dict[str, Any] = {
+        "schema": ANOGRAPH_STREAM_SCORE_SCHEMA,
+        "engine": "ANOGRAPH_COUNT_MIN_SKETCH_STDLIB",
+        "origin": "National University of Singapore (Singapore)",
+        "spdx_license": "Apache-2.0",
+        "memory_model": "CONSTANT_COUNT_MIN_SKETCH",
+        "rows": rows,
+        "width": width,
+        "constant_memory_cells": 3 * rows * width,
+        "stream_edge_events": len(normalized_events),
+        "total_weight": total_weight,
+        "distinct_scored_edges": len(scored_edges),
+        "anomaly_threshold_decimal": str(thresh_d.quantize(Decimal("0.0001"))),
+        "max_anomaly_score_decimal": str(max_score.quantize(Decimal("0.0001"))),
+        "flagged_count": flagged_count,
+        "scored_edges": scored_edges,
+        "status": "ANOMALY_REVIEW_HOLD" if flagged_count > 0 else "STREAM_NOMINAL_ADVISORY",
+        "AUTO_CLEAR_ALLOWED": False,
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "sketch_sha256": _canonical_sha256(core)}
+
+
+def privacy_meter_audit_isolation(
+    tenant_records: Mapping[str, Sequence[Mapping[str, Any]]] | Sequence[Mapping[str, Any]],
+    *,
+    expected_tenant: str | None = None,
+) -> dict[str, Any]:
+    """Engine 5 — NUS Privacy Meter engagement isolation & memorization-risk audit (MIT).
+
+    Detects cross-tenant identifier overlap without leaking raw sensitive values (only
+    truncated SHA-256 fingerprints are emitted) and computes exact ``Decimal`` privacy-risk
+    bounds. Fails closed with ``HOLD`` on any cross-client overlap or missing evidence.
+    """
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    if isinstance(tenant_records, Mapping):
+        for tid, recs in tenant_records.items():
+            tkey = str(tid or "").strip()
+            if not tkey:
+                continue
+            if isinstance(recs, Sequence) and not isinstance(recs, (str, bytes)):
+                grouped[tkey] = [r for r in recs if isinstance(r, Mapping)]
+    elif isinstance(tenant_records, Sequence) and not isinstance(tenant_records, (str, bytes)):
+        for rec in tenant_records:
+            if not isinstance(rec, Mapping):
+                continue
+            tkey = str(rec.get("tenant_id") or rec.get("engagement_id") or "").strip()
+            if not tkey:
+                tkey = "__UNASSIGNED_TENANT__"
+            grouped.setdefault(tkey, []).append(rec)
+    else:
+        raise ValueError("tenant_records must be a mapping or sequence of record mappings")
+
+    tenant_ids = sorted(grouped.keys())
+    if not tenant_ids or all(len(grouped[t]) == 0 for t in tenant_ids):
+        core_empty: dict[str, Any] = {
+            "schema": PRIVACY_METER_AUDIT_SCHEMA,
+            "engine": "PRIVACY_METER_ISOLATION_STDLIB",
+            "origin": "National University of Singapore (Singapore)",
+            "spdx_license": "MIT",
+            "status": "INSUFFICIENT_TENANT_EVIDENCE_HOLD",
+            "isolation_verified": False,
+            "hold_required": True,
+            "tenant_count": len(tenant_ids),
+            "tenants": tenant_ids,
+            "total_unique_identifiers": 0,
+            "overlap_count": 0,
+            "overlap_ratio_decimal": "0.0000",
+            "membership_advantage_bound_decimal": "1.0000",
+            "overlaps": [],
+            "AUTO_APPLY_ALLOWED": False,
+            "financial_authority": "NONE",
+        }
+        return {**core_empty, "audit_sha256": _canonical_sha256(core_empty)}
+
+    id_to_tenants: dict[tuple[str, str], set[str]] = {}
+    for tid in tenant_ids:
+        for rec in grouped[tid]:
+            for key, raw_val in rec.items():
+                k_low = str(key or "").strip().lower()
+                if k_low not in _V45_SENSITIVE_ID_KEYS:
+                    continue
+                if raw_val is None:
+                    continue
+                v_norm = str(raw_val).strip().lower()
+                if not v_norm:
+                    continue
+                fp = hashlib.sha256(f"{k_low}:{v_norm}".encode("utf-8")).hexdigest()[:12]
+                id_to_tenants.setdefault((k_low, fp), set()).add(tid)
+
+    total_unique = len(id_to_tenants)
+    overlaps: list[dict[str, Any]] = []
+    for (k_low, fp), tset in sorted(id_to_tenants.items()):
+        if len(tset) > 1:
+            overlaps.append(
+                {
+                    "field": k_low,
+                    "identifier_sha256_prefix": fp,
+                    "tenants": sorted(tset),
+                    "tenant_span": len(tset),
+                }
+            )
+
+    overlap_count = len(overlaps)
+    unassigned_present = "__UNASSIGNED_TENANT__" in tenant_ids
+    expected_missing = bool(expected_tenant and str(expected_tenant).strip() not in tenant_ids)
+
+    if total_unique == 0:
+        overlap_ratio = Decimal("0.0000")
+        adv_bound = Decimal("1.0000")
+        status = "INSUFFICIENT_TENANT_EVIDENCE_HOLD"
+        isolation_verified = False
+        hold_required = True
+    elif overlap_count > 0:
+        overlap_ratio = (Decimal(overlap_count) / Decimal(total_unique)).quantize(Decimal("0.0001"))
+        # Conservative upper bound: min(1.0000, 2 * overlap_ratio) in exact Decimal.
+        adv_bound = min(Decimal("1.0000"), Decimal("2") * overlap_ratio).quantize(Decimal("0.0001"))
+        status = "CROSS_TENANT_LEAKAGE_HOLD"
+        isolation_verified = False
+        hold_required = True
+    elif unassigned_present or expected_missing:
+        overlap_ratio = Decimal("0.0000")
+        adv_bound = Decimal("1.0000")
+        status = "TENANT_BOUNDARY_MISSING_HOLD"
+        isolation_verified = False
+        hold_required = True
+    else:
+        overlap_ratio = Decimal("0.0000")
+        adv_bound = Decimal("0.0000")
+        status = "ISOLATION_VERIFIED_ADVISORY"
+        isolation_verified = True
+        hold_required = False
+
+    core: dict[str, Any] = {
+        "schema": PRIVACY_METER_AUDIT_SCHEMA,
+        "engine": "PRIVACY_METER_ISOLATION_STDLIB",
+        "origin": "National University of Singapore (Singapore)",
+        "spdx_license": "MIT",
+        "status": status,
+        "isolation_verified": isolation_verified,
+        "hold_required": hold_required,
+        "tenant_count": len(tenant_ids),
+        "tenants": tenant_ids,
+        "total_unique_identifiers": total_unique,
+        "overlap_count": overlap_count,
+        "overlap_ratio_decimal": str(overlap_ratio),
+        "membership_advantage_bound_decimal": str(adv_bound),
+        "overlaps": overlaps,
+        "AUTO_APPLY_ALLOWED": False,
+        "financial_authority": "NONE",
+    }
+    return {**core, "audit_sha256": _canonical_sha256(core)}
+
+
+def build_canada_singapore_bridge(
+    *,
+    dataset: str = "mesa_october",
+    query_text: str = "",
+) -> dict[str, Any]:
+    """Operation Northern Merlion (V45): unified 5-engine Canada & Singapore bridge."""
+    from aurex.audit_business_reconstruction import (
+        IRON_LEDGER_ALLOWED_DATASETS,
+        build_iron_ledger_bundle,
+    )
+
+    ds = str(dataset or "mesa_october").strip()
+    if ds not in IRON_LEDGER_ALLOWED_DATASETS:
+        raise ValueError(
+            f"Unknown dataset '{ds}'; allowed: {', '.join(IRON_LEDGER_ALLOWED_DATASETS)}"
+        )
+    q_clean = str(query_text or "").strip()[:240]
+
+    iron_bundle = build_iron_ledger_bundle(dataset=ds, as_of_date="2026-10-15")
+    tie_out = iron_bundle["proof_of_cash_tie_out"]
+
+    verified_usd = str(tie_out.get("verified_ticket_total_usd", "0.00"))
+    billed_usd = str(tie_out.get("billed_total_usd", "0.00"))
+    unbilled_usd = str(tie_out.get("unbilled_work_exposure_usd", "0.00"))
+    standby_usd = str(tie_out.get("labor_standby_total_usd", "0.00"))
+    equip_usd = str(tie_out.get("equipment_mobilization_total_usd", "0.00"))
+
+    # 1. U of Toronto Cytoscape.js responsive touch graph projection
+    cy_nodes = [
+        {"id": f"ds:{ds}", "label": str(iron_bundle.get("company_name") or ds), "group": "dataset", "status": "OBSERVED", "amount_usd": verified_usd},
+        {"id": "stage:tickets", "label": "Verified Field Tickets", "group": "ticket", "status": "OBSERVED", "amount_usd": verified_usd},
+        {"id": "stage:standby", "label": "Labor Standby", "group": "labor", "status": "DERIVED", "amount_usd": standby_usd},
+        {"id": "stage:mobilization", "label": "Equipment Mobilization", "group": "equipment", "status": "DERIVED", "amount_usd": equip_usd},
+        {"id": "stage:billed", "label": "Billed Invoices", "group": "invoice", "status": "OBSERVED", "amount_usd": billed_usd},
+        {"id": "stage:unbilled", "label": "Unbilled Exposure", "group": "hold", "status": "HOLD" if usd_to_cents(unbilled_usd) > 0 else "OBSERVED", "amount_usd": unbilled_usd},
+    ]
+    cy_edges = [
+        {"id": "e1", "source": f"ds:{ds}", "target": "stage:tickets", "relation": "contains_tickets", "weight_decimal": "1.0000"},
+        {"id": "e2", "source": "stage:tickets", "target": "stage:standby", "relation": "includes_standby", "weight_decimal": "0.6000"},
+        {"id": "e3", "source": "stage:tickets", "target": "stage:mobilization", "relation": "includes_equip", "weight_decimal": "0.4000"},
+        {"id": "e4", "source": "stage:tickets", "target": "stage:billed", "relation": "billed_to", "weight_decimal": "0.8500"},
+        {"id": "e5", "source": "stage:tickets", "target": "stage:unbilled", "relation": "unbilled_gap", "weight_decimal": "0.5000"},
+    ]
+    cy_graph = cytoscape_touch_graph(cy_nodes, cy_edges, viewport_profile="tablet")
+
+    # 2. U of Waterloo Pyserini pure-Decimal offline BM25 search
+    corpus_docs = [
+        {"doc_id": f"{ds}:TKT-101", "record_type": "field_ticket", "text": f"field ticket verified total {verified_usd} standby mobilization {ds}"},
+        {"doc_id": f"{ds}:LAB-201", "record_type": "labor_standby", "text": f"labor standby hours crew overtime exposure {standby_usd} {ds}"},
+        {"doc_id": f"{ds}:EQP-301", "record_type": "equipment_mobilization", "text": f"equipment mobilization pump unit dot inspection {equip_usd} {ds}"},
+        {"doc_id": f"{ds}:INV-401", "record_type": "invoice", "text": f"billed invoice reconciliation cash tie out {billed_usd} {ds}"},
+        {"doc_id": f"{ds}:EXP-501", "record_type": "unbilled_exposure", "text": f"unbilled work exposure hold discrepancy review {unbilled_usd} {ds}"},
+    ]
+    effective_query = q_clean if q_clean else "unbilled standby ticket invoice"
+    bm25_res = pyserini_bm25_offline_search(corpus_docs, effective_query, top_k=5)
+
+    # 3. UQAM simdjson strict lossless JSON/NDJSON intake audit
+    ndjson_lines = [
+        json.dumps({"doc_id": f"{ds}:TKT-101", "amount_usd": verified_usd, "status": "OBSERVED"}, sort_keys=True),
+        json.dumps({"doc_id": f"{ds}:LAB-201", "amount_usd": standby_usd, "status": "DERIVED"}, sort_keys=True),
+        json.dumps({"doc_id": f"{ds}:INV-401", "amount_usd": billed_usd, "status": "OBSERVED"}, sort_keys=True),
+    ]
+    simd_res = simdjson_strict_ndjson_audit("\n".join(ndjson_lines))
+
+    # 4. NUS AnoGraph higher-order count-min sketch edge density anomaly scoring
+    stream_edges = [
+        {"source": "vendor:permian_water", "target": "ticket:FT-101", "relation": "submits", "weight": 1},
+        {"source": "ticket:FT-101", "target": "invoice:INV-401", "relation": "bills", "weight": 1},
+        {"source": "vendor:red_mesa", "target": "ticket:FT-102", "relation": "submits", "weight": 1},
+        {"source": "vendor:permian_water", "target": "invoice:INV-401", "relation": "burst_bill", "weight": 1},
+        {"source": "vendor:permian_water", "target": "invoice:INV-401", "relation": "burst_bill", "weight": 1},
+        {"source": "vendor:permian_water", "target": "invoice:INV-401", "relation": "burst_bill", "weight": 1},
+    ]
+    anograph_res = anograph_stream_edge_score(stream_edges, anomaly_threshold="2.0000")
+
+    # 5. NUS Privacy Meter engagement isolation & memorization-risk audit
+    tenant_map = {
+        ds: [
+            {"ticket_id": f"{ds}-FT-101", "invoice_id": f"{ds}-INV-401", "tax_or_dot_id": f"TX-{ds.upper()}-01"},
+            {"ticket_id": f"{ds}-FT-102", "invoice_id": f"{ds}-INV-402", "unit_id": f"{ds}-EQ-25"},
+        ],
+        "reference_isolated_tenant": [
+            {"ticket_id": "REF-FT-901", "invoice_id": "REF-INV-901", "tax_or_dot_id": "TX-REF-99"},
+            {"ticket_id": "REF-FT-902", "invoice_id": "REF-INV-902", "unit_id": "REF-EQ-99"},
+        ],
+    }
+    privacy_res = privacy_meter_audit_isolation(tenant_map, expected_tenant=ds)
+
+    core: dict[str, Any] = {
+        "schema": CANADA_SINGAPORE_BRIDGE_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "synthetic_only": True,
+        "dataset": ds,
+        "company_name": str(iron_bundle.get("company_name") or ds),
+        "query_text": q_clean,
+        "cytoscape_touch_graph": cy_graph,
+        "pyserini_bm25_offline_search": bm25_res,
+        "simdjson_strict_ndjson_audit": simd_res,
+        "anograph_stream_edge_score": anograph_res,
+        "privacy_meter_audit_isolation": privacy_res,
+        "adapter_hooks": build_canada_singapore_adapter_hooks(),
+        "gpl_agpl_rejected": True,
+        "ADVISORY_ONLY": True,
+        "AUTO_APPLY_ALLOWED": False,
+        "AUTO_CLEAR_ALLOWED": False,
+        "ZERO_DISK_WRITE": True,
+        "RECOVERY_USD": "0.00",
+        "governance_locks": _v45_locks(),
+    }
+    return {**core, "payload_sha256": _canonical_sha256(core)}

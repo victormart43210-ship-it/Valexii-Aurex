@@ -45,3 +45,14 @@ tigerbeetle==0.16.21  # TigerBeetle (Apache-2.0, South Africa) — double-entry 
 # splink==4.0.5       # (already pinned above) UK Ministry of Justice Splink (MIT) — probabilistic record linkage
 ironcalc==0.2.0       # IronCalc (MIT/Apache-2.0, Europe) — forensic .xlsx formula replay
 dlt==1.5.0            # dlt (Apache-2.0, Germany) — schema-drift auto-intake normalizer
+
+# Operation Northern Merlion (V45) — OptiPlex Linux ONLY (do NOT install on Chromebook).
+# 5 permissive Canada & Singapore university engines (zero GPL/AGPL deps).
+# Baseline pins require wheel/hash verification on OptiPlex Python 3.12+/3.13
+# (or when preparing --offline-wheelhouse), as Chromebook sandbox has no PyPI/network access.
+pyserini==0.43.0        # U of Waterloo Pyserini (Apache-2.0, Canada) — offline BM25 retrieval
+fastsimdjson==0.2.0     # UQAM simdjson binding (Apache-2.0/MIT, Canada) — strict lossless JSON/NDJSON
+privacy-meter==1.0.2    # NUS Privacy Meter (MIT, Singapore) — engagement isolation & privacy risk audit
+# Non-PyPI / OptiPlex-only JS & C++ companions (vendor/build offline on OptiPlex ONLY, zero CDN):
+#   cytoscape.js (MIT, University of Toronto, Canada) — responsive touch-ready graph visualization
+#   AnoGraph     (Apache-2.0, National University of Singapore) — constant-memory count-min sketch edge scoring

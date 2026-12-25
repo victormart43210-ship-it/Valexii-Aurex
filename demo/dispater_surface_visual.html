@@ -146,16 +146,29 @@
 }
 *{box-sizing:border-box}
 html,body{
-  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  margin:0;padding:0;width:100%;height:100vh;height:100dvh;overflow:hidden;
   background:var(--bg);color:var(--text);
   font:11.5px/1.4 var(--font);
   font-variant-numeric:tabular-nums;
 }
+body{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr);
+}
+/* V45 Adaptive Responsive Shell: guaranteed Row-2 canvas viewport (min ~68%+ height) */
+#canvas-viewport{
+  grid-row:2;grid-column:1;
+  position:relative;width:100%;height:100%;
+  min-width:0;min-height:0;overflow:hidden;
+  background:#070B12;
+  touch-action:none;
+}
 /* Unified layout boundary & z-index hierarchy (prevents overlapping/covered controls) */
 :root{
-  --topbar-h:52px;
-  --crumb-h:28px;
-  --bottombar-h:68px;
+  --topbar-h:46px;
+  --crumb-h:24px;
+  --bottombar-h:40px;
   --z-stage:1;
   --z-hud:10;
   --z-side:18;
@@ -163,10 +176,10 @@ html,body{
   --z-popover:36;
   --z-skip:200;
 }
-#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab;z-index:var(--z-stage)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;z-index:var(--z-stage);touch-action:none}
 #stage.dragging{cursor:grabbing}
 #stage.hidden-by-webgl{display:none}
-#stage-webgl{position:fixed;inset:0;width:100vw;height:100vh;display:none;cursor:grab;z-index:var(--z-stage);background:#070B12}
+#stage-webgl{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:grab;z-index:var(--z-stage);background:#070B12;touch-action:none}
 #stage-webgl.active{display:block}
 #stage-webgl.dragging{cursor:grabbing}
 .v29-render-group{display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:var(--bg);border-radius:var(--radius);flex-shrink:0}
@@ -213,19 +226,40 @@ html,body{
   border-radius:var(--radius);
 }
 
-/* V38.1 Palantir Blueprint + IBM Carbon flex-column top stack (zero overlap on 1366x768) */
+/* V38.1 + V45 Adaptive Top Stack (Row 1 of 3-row CSS Grid shell) */
 #hud-top-stack{
-  position:fixed;top:8px;left:8px;right:8px;
+  grid-row:1;grid-column:1;
+  position:relative;top:auto;left:auto;right:auto;
   display:flex;flex-direction:column;gap:4px;
+  padding:6px 8px 4px;min-width:0;
   z-index:calc(var(--z-hud) + 2);pointer-events:none;
 }
 #hud-top-stack > *{pointer-events:auto}
 #top-bar{
   position:static;width:100%;
-  display:flex;align-items:center;justify-content:space-between;gap:5px 8px;
-  padding:5px 10px;min-height:40px;height:auto;overflow:visible;
+  display:flex;align-items:center;justify-content:space-between;gap:clamp(3px,0.55vw,8px);
+  padding:5px 10px;min-height:40px;height:auto;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;
   border-top:2px solid var(--ws-accent);
-  flex-wrap:wrap;z-index:calc(var(--z-hud) + 2);
+  flex-wrap:nowrap;min-width:0;z-index:calc(var(--z-hud) + 2);
+}
+#top-bar .brand-title{font-size:clamp(9.5px,0.85vw,11.5px);white-space:nowrap}
+#top-bar #dataset-sel{font-size:clamp(9px,0.78vw,10.5px);max-width:clamp(120px,14vw,190px);flex-shrink:1;min-width:96px}
+#top-bar .search-wrap{flex:0 1 clamp(120px,16vw,220px);min-width:clamp(96px,11vw,140px)}
+#top-bar button,#top-bar .teardown-link,#top-bar .v37-popover-btn{
+  font-size:clamp(8.5px,0.75vw,10px);
+  padding:clamp(2px,0.25vw,3px) clamp(5px,0.55vw,8px);
+  white-space:nowrap;flex-shrink:0;
+}
+.topbar-more-btn,.crumb-toggle-btn{display:none}
+#top-bar.topbar-more-open .topbar-secondary{display:inline-flex !important}
+@media (max-width:1280px), (max-height:800px){
+  #top-bar .topbar-secondary{display:none}
+  .topbar-more-btn{display:inline-flex}
+  #top-bar .brand-title{display:none}
+}
+@media (max-height:680px){
+  #uplot-telemetry-strip{display:none}
 }
 .v37-morph-badge{
   display:inline-flex;align-items:center;gap:4px;
@@ -392,6 +426,11 @@ html,body{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:3px 9px;min-height:24px;font-size:9.5px;color:var(--dim);
   border-left:2px solid var(--ws-accent);flex-wrap:wrap;z-index:calc(var(--z-hud) + 1);
+}
+#hud-top-stack.crumb-open > #breadcrumb-bar{display:flex !important}
+@media (max-height:780px){
+  #hud-top-stack > #breadcrumb-bar{display:none}
+  .crumb-toggle-btn{display:inline-flex}
 }
 .crumb-trail{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
 .crumb-node{color:var(--text);letter-spacing:.05em;white-space:nowrap}
@@ -654,13 +693,23 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 #teardown-range{
   width:62px;accent-color:var(--lens-accent);cursor:pointer;
 }
-/* V28 Lite: 2-row CSS Grid bottom dock tuned for 1366x768 Chromebook viewports */
+/* V28 Lite + V45 Adaptive single-line bottom dock (Row 3 of 3-row CSS Grid shell) */
 #bottom-bar{
-  left:8px;right:8px;bottom:8px;
+  grid-row:3;grid-column:1;
+  position:relative;left:auto;right:auto;bottom:auto;
+  margin:0 8px 6px;min-width:0;
   display:grid;grid-template-rows:auto auto;row-gap:5px;
   padding:5px 10px;border-top:2px solid var(--ws-accent-2);
   background:var(--panel);
 }
+#bottom-bar.hud-collapsed{row-gap:0;padding:4px 8px}
+#bottom-bar.hud-collapsed .dock-row-meta{display:none}
+#btn-hud-toggle{
+  margin-left:auto;padding:2px 7px;min-height:22px;font-size:9px;letter-spacing:.04em;
+  border:1px solid var(--hairline-hi);background:var(--panel-elev);color:var(--text);
+  border-radius:var(--radius);cursor:pointer;white-space:nowrap;flex-shrink:0;
+}
+#btn-hud-toggle[aria-expanded="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
 .dock-row-transport{
   display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
   min-width:0;overflow-x:auto;scrollbar-width:thin;
@@ -776,8 +825,12 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   .metrics-inline{display:none}
 }
 @media (max-width:920px){
-  #top-bar{flex-wrap:wrap}
   .preset-group{flex-wrap:wrap}
+}
+@media (max-width:900px){
+  #context-nav,#inspector,#intake-drawer,#xaeli-drawer,#caplab-drawer,#monday-brief-panel,#nordic-xai-panel,#rea-brain-trust-panel{
+    left:0;right:0;width:100vw;max-width:100vw;border-radius:0;
+  }
 }
 /* XAELI docked header control, drawer & model panel (zero overlap with inspector/Convergence Hub) */
 #xaeli-orb-btn{
@@ -943,8 +996,10 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 </head>
 <body>
 <a class="skip-link" href="#top-bar">Skip to main controls</a>
-<canvas id="stage" data-renderer="CANVAS2D_ORTHOGRAPHIC"></canvas>
-<canvas id="stage-webgl" data-renderer="THREEJS_WEBGL" aria-label="Hardware-accelerated Three.js 3D viewport"></canvas>
+<main id="canvas-viewport" aria-label="Interactive 3D and 4D Canvas Viewport">
+  <canvas id="stage" data-renderer="CANVAS2D_ORTHOGRAPHIC"></canvas>
+  <canvas id="stage-webgl" data-renderer="THREEJS_WEBGL" aria-label="Hardware-accelerated Three.js 3D viewport"></canvas>
+</main>
 <div id="tooltip"></div>
 
 <div id="hud-top-stack">
@@ -955,7 +1010,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
       <button id="ws-btn-rea" class="ws-btn" type="button" data-workspace="rea" aria-pressed="false" title="Business Reconstruction (REA) Analysis Workspace">REA</button>
     </div>
     <span class="brand-title" title="Offline Orthographic Surface (DISPATER | SAX.OS)">DISPATER | SAX.OS</span>
-    <span id="saxos-morphology-badge" class="v37-morph-badge" title="Active SAX.OS Operational Morphology Profile">MORPH: SYNCING...</span>
+    <span id="saxos-morphology-badge" class="v37-morph-badge topbar-secondary" title="Active SAX.OS Operational Morphology Profile">MORPH: SYNCING...</span>
   </div>
 
   <select id="dataset-sel" aria-label="Dataset or Scenario" title="Select workspace scenario or dataset">
@@ -973,7 +1028,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     </optgroup>
   </select>
 
-  <div class="search-wrap" id="search-wrap" style="flex:0 1 220px;min-width:140px">
+  <div class="search-wrap" id="search-wrap">
     <div class="search-box">
       <span class="kbd" title="Press / to focus">/</span>
       <input
@@ -991,12 +1046,14 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 
   <div class="ctrl-cluster" style="flex-wrap:nowrap">
     <button id="btn-ctx-nav" type="button" aria-expanded="false" aria-controls="context-nav" title="Overview navigation rail">Overview</button>
-    <button id="btn-flow" type="button" title="Inspect cash flow, unpaid invoices, and safety compliance">Flow/DOT</button>
-    <a id="link-sax-teardown" class="teardown-link" href="/sax-os-3d-teardown" title="Open SAX.OS Self-REA 3D Tandem Teardown Engine">3D Teardown</a>
+    <button id="btn-flow" class="topbar-secondary" type="button" title="Inspect cash flow, unpaid invoices, and safety compliance">Flow/DOT</button>
+    <a id="link-sax-teardown" class="teardown-link topbar-secondary" href="/sax-os-3d-teardown" title="Open SAX.OS Self-REA 3D Tandem Teardown Engine">3D Teardown</a>
     <button id="btn-monday-brief" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="monday-brief-panel" title="Toggle Monday-Morning Launch Brief (NASA Open MCT + DARPA LineUp + CERN REANA)">Monday Brief</button>
-    <button id="btn-nordic-explain" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="nordic-xai-panel" title="Open Plain-English Explainer (Tsetlin, shapr, NTNU CBR, LORE_sa, RAWGraphs)">Explain</button>
+    <button id="btn-nordic-explain" class="v37-popover-btn topbar-secondary" type="button" aria-expanded="false" aria-controls="nordic-xai-panel" title="Open Plain-English Explainer (Tsetlin, shapr, NTNU CBR, LORE_sa, RAWGraphs)">Explain</button>
     <button id="btn-cad-view-popover" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="cad-view-popover" title="Anastylosis Render Modes, Clipping Plane, Then-vs-Now Curtain &amp; DXF Export">CAD &amp; View ▾</button>
     <button id="btn-ops-popover" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="ops-popover" title="Adapters, Audit Core, Gate Interlock, Intake Lock, Import CSV &amp; Tool Check">Ops ▾</button>
+    <button id="btn-crumb-toggle" class="v37-popover-btn crumb-toggle-btn" type="button" aria-expanded="false" aria-controls="breadcrumb-bar" title="Toggle MACRO -> MESO -> MICRO breadcrumb strip">Path ▾</button>
+    <button id="btn-topbar-more" class="v37-popover-btn topbar-more-btn" type="button" aria-expanded="false" title="Show or hide secondary top-bar controls">More ▾</button>
     <button id="xaeli-orb-btn" type="button" aria-expanded="false" aria-controls="xaeli-drawer" title="Open XAELI advisory intelligence and model panel">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/>
@@ -1486,7 +1543,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   <div id="uplot-spark-mount"></div>
 </section>
 
-<footer id="bottom-bar" class="hud bar">
+<footer id="bottom-bar" class="hud bar hud-collapsed">
   <div class="dock-row-transport" role="group" aria-label="4D Timeline Transport">
     <div id="obsidian-mode-group" class="v27-mode-group" role="group" aria-label="Surface Dimensional Mode">
       <button type="button" class="v27-mode-btn" data-obsidian-mode="3D" aria-pressed="true" title="Standard 3D orthographic assembly">3D</button>
@@ -1497,8 +1554,9 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <input id="replay-range" type="range" min="0" max="3" step="1" value="3" aria-label="Derived Replay Stage">
     <span id="obsidian-time-readout" class="v27-time-pill" aria-live="polite">t3 · 4.surface · ANCHORED</span>
     <span class="replay-tag" id="replay-badge">NO_LEDGER_MOUNTED · DERIVED_REPLAY</span>
+    <button id="btn-hud-toggle" type="button" aria-expanded="false" aria-controls="dock-row-meta-strip" title="Expand or collapse legend and Control Gate status strip">HUD ▾</button>
   </div>
-  <div class="dock-row-meta">
+  <div class="dock-row-meta" id="dock-row-meta-strip">
     <div class="legend" id="stage-legend">
       <span><i class="sw" style="background:#22C55E;border-color:#22C55E"></i>[OBS] Observed</span>
       <span><i class="sw" style="background:#38BDF8;border-color:#38BDF8"></i>[DRV] Derived</span>
@@ -1776,21 +1834,31 @@ function normalizeTerm(val) {
   return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+function getCanvasViewportSize() {
+  const vp = document.getElementById('canvas-viewport');
+  if (vp) {
+    const r = vp.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return { w: r.width, h: r.height };
+  }
+  return { w: window.innerWidth, h: window.innerHeight };
+}
+
 function resize() {
+  const vp = getCanvasViewportSize();
   const dpr = typeof getTargetPixelRatio === 'function'
     ? getTargetPixelRatio()
     : Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(window.innerWidth * dpr);
-  canvas.height = Math.floor(window.innerHeight * dpr);
-  canvas.style.width = window.innerWidth + 'px';
-  canvas.style.height = window.innerHeight + 'px';
+  canvas.width = Math.floor(vp.w * dpr);
+  canvas.height = Math.floor(vp.h * dpr);
+  canvas.style.width = vp.w + 'px';
+  canvas.style.height = vp.h + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (window.webglState && window.webglState.ready && window.webglState.renderer) {
     window.webglState.renderer.setPixelRatio(dpr);
-    window.webglState.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    window.webglState.renderer.setSize(vp.w, vp.h, false);
     if (webglCanvas) {
-      webglCanvas.style.width = window.innerWidth + 'px';
-      webglCanvas.style.height = window.innerHeight + 'px';
+      webglCanvas.style.width = vp.w + 'px';
+      webglCanvas.style.height = vp.h + 'px';
     }
   }
   if (typeof renderUPlotTelemetryStrip === 'function') {
@@ -2321,10 +2389,11 @@ function projectPoint(pt) {
   const ry = dy * cp - rz1 * sp;
   const rz = dy * sp + rz1 * cp;
 
-  const baseScale = Math.min(window.innerWidth, window.innerHeight) / 26.5;
+  const vp = getCanvasViewportSize();
+  const baseScale = Math.min(vp.w, vp.h) / 26.5;
   const scale = baseScale * state.zoom;
-  const sx = window.innerWidth * 0.48 + state.panX + rx * scale;
-  const syScreen = window.innerHeight * 0.52 + state.panY - ry * scale;
+  const sx = vp.w * 0.48 + state.panX + rx * scale;
+  const syScreen = vp.h * 0.52 + state.panY - ry * scale;
   return { x: sx, y: syScreen, depth: rz };
 }
 
@@ -3108,9 +3177,10 @@ function classifySemanticEntityModel(ent) {
 function toggleClarity4K() {
   webglState.clarity4k = !webglState.clarity4k;
   const dpr = getTargetPixelRatio();
+  const vp = getCanvasViewportSize();
   if (webglState.ready && webglState.renderer) {
     webglState.renderer.setPixelRatio(dpr);
-    webglState.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    webglState.renderer.setSize(vp.w, vp.h, false);
   }
   updateRendererToggleUI();
   resize();
@@ -3210,8 +3280,9 @@ async function initWebGLRenderer() {
       powerPreference: 'default'
     });
     const dpr = getTargetPixelRatio();
+    const vp = getCanvasViewportSize();
     renderer.setPixelRatio(dpr);
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.setSize(vp.w, vp.h, false);
     renderer.setClearColor(0x070b12, 1);
     renderer.localClippingEnabled = true;
     const clipPlane = (typeof THREE.Plane === 'function' && typeof THREE.Vector3 === 'function')
@@ -3228,8 +3299,8 @@ async function initWebGLRenderer() {
     if (THREE.SRGBColorSpace !== undefined) {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
-    webglCanvas.style.width = window.innerWidth + 'px';
-    webglCanvas.style.height = window.innerHeight + 'px';
+    webglCanvas.style.width = vp.w + 'px';
+    webglCanvas.style.height = vp.h + 'px';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070b12);
@@ -4405,7 +4476,8 @@ function renderUPlotTelemetryStrip() {
 function render() {
   state.dirty = false;
   if (document.hidden) return;
-  const w = window.innerWidth, h = window.innerHeight;
+  const vp = getCanvasViewportSize();
+  const w = vp.w, h = vp.h;
   ctx.clearRect(0, 0, w, h);
 
   // Distinct restrained radial background field per workspace & V17 context (B3)
@@ -8156,7 +8228,10 @@ async function loadScenario(scenarioId, opts) {
   });
 }
 
-function hitTest(x, y) {
+function hitTest(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
   for (let i = state.hitTargets.length - 1; i >= 0; i--) {
     const h = state.hitTargets[i];
     if (pointInPoly(x, y, h.pts)) return h.obj;
@@ -9503,8 +9578,60 @@ function syncLayoutBoundaries() {
   if (crumbEl) root.style.setProperty('--crumb-h', Math.ceil(crumbEl.getBoundingClientRect().height) + 'px');
   if (botEl) root.style.setProperty('--bottombar-h', Math.ceil(botEl.getBoundingClientRect().height) + 'px');
 }
-syncLayoutBoundaries();
-window.addEventListener('resize', syncLayoutBoundaries);
+let _v45HudManual = null;
+function applyV45HudExpanded(expanded) {
+  const bot = document.getElementById('bottom-bar');
+  const btn = document.getElementById('btn-hud-toggle');
+  if (!bot || !btn) return;
+  bot.classList.toggle('hud-collapsed', !expanded);
+  btn.setAttribute('aria-expanded', String(Boolean(expanded)));
+  btn.textContent = expanded ? 'HUD ▴' : 'HUD ▾';
+  syncLayoutBoundaries();
+  if (typeof resize === 'function') resize();
+}
+function syncAdaptiveChromeState() {
+  if (_v45HudManual === null) {
+    applyV45HudExpanded(false);
+  }
+  syncLayoutBoundaries();
+}
+(function wireV45AdaptiveChrome() {
+  const hudBtn = document.getElementById('btn-hud-toggle');
+  if (hudBtn) {
+    hudBtn.addEventListener('click', () => {
+      const bot = document.getElementById('bottom-bar');
+      const next = bot ? bot.classList.contains('hud-collapsed') : true;
+      _v45HudManual = next;
+      applyV45HudExpanded(next);
+    });
+  }
+  const moreBtn = document.getElementById('btn-topbar-more');
+  if (moreBtn) {
+    moreBtn.addEventListener('click', () => {
+      const tb = document.getElementById('top-bar');
+      if (!tb) return;
+      const open = tb.classList.toggle('topbar-more-open');
+      moreBtn.setAttribute('aria-expanded', String(open));
+      moreBtn.textContent = open ? 'Less ▴' : 'More ▾';
+      syncLayoutBoundaries();
+      if (typeof resize === 'function') resize();
+    });
+  }
+  const crumbBtn = document.getElementById('btn-crumb-toggle');
+  if (crumbBtn) {
+    crumbBtn.addEventListener('click', () => {
+      const st = document.getElementById('hud-top-stack');
+      if (!st) return;
+      const open = st.classList.toggle('crumb-open');
+      crumbBtn.setAttribute('aria-expanded', String(open));
+      crumbBtn.textContent = open ? 'Path ▴' : 'Path ▾';
+      syncLayoutBoundaries();
+      if (typeof resize === 'function') resize();
+    });
+  }
+})();
+syncAdaptiveChromeState();
+window.addEventListener('resize', syncAdaptiveChromeState);
 if (typeof ResizeObserver === 'function') {
   const ro = new ResizeObserver(syncLayoutBoundaries);
   for (const id of ['top-bar', 'breadcrumb-bar', 'bottom-bar']) {

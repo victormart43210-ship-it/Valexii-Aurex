@@ -1,0 +1,7 @@
+demo/dispater_surface_visual.html
+aurex/surface_visual_projection.py
+aurex/surface_visual_server.py
+requirements-optiplex.txt
+tests/test_northern_merlion_v45.py
+docs/NORTHERN_MERLION_V45_AGENT_HANDOFF.md
+docs/NORTHERN_MERLION_V45_CHANGED_SOURCE_PATHS.txt
