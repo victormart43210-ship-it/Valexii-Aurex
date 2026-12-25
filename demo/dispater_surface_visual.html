@@ -19,7 +19,7 @@
   --hairline-hi:#334155;
   --text:#e4ecf3;
   --dim:#94a3b8;
-  --muted:#64748B;
+  --muted:#8da0b5;
   --emerald:#22C55E;
   --teal:#22C55E;
   --amber:#F59E0B;
@@ -70,74 +70,74 @@
 :root[data-context="model"]{--ws-bg-inner:#171030;--ws-bg-outer:#060512;--ws-accent:#a48ef0;--ctx-text:#efeafd;--ctx-dim:#bbb0dc}
 :root[data-context="governance"]{--ws-bg-inner:#1c160b;--ws-bg-outer:#070604;--ws-accent:#e0b35e;--ctx-text:#faf1e0;--ctx-dim:#d1be99}
 :root[data-context="amelioration"]{--ws-bg-inner:#0d1a1f;--ws-bg-outer:#050a0d;--ws-accent:#7cd4d0;--ctx-text:#e5f4f3;--ctx-dim:#a4c6c4}
-.imp-ctx-chip{padding:2px 7px;font-size:9.5px;border:1px solid var(--hairline-hi);background:#09101a;color:var(--ctx-dim,#a9bac9);letter-spacing:.04em}
+.imp-ctx-chip{padding:2px 7px;font-size:11px;border:1px solid var(--hairline-hi);background:#09101a;color:var(--ctx-dim,#a9bac9);letter-spacing:.04em}
 .imp-ctx-chip:hover{color:var(--text);border-color:var(--ws-accent)}
 .imp-ctx-chip[aria-pressed="true"]{border-color:var(--ws-accent);color:#061014;background:var(--ws-accent);font-weight:700}
 .imp-ctx-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.imp-crosswalk-chip{padding:2px 6px;font-size:9.5px;border:1px solid var(--hairline-hi);background:#09111b;color:var(--ws-accent);letter-spacing:.03em}
+.imp-crosswalk-chip{padding:2px 6px;font-size:11px;border:1px solid var(--hairline-hi);background:#09111b;color:var(--ws-accent);letter-spacing:.03em}
 .imp-svg-stage{width:100%;display:block;border:1px solid #2b3f54;background:#060b12;margin-top:6px}
 .imp-svg-stage text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .imp-hierarchy-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px;margin-top:6px}
-.imp-hier-cell{border:1px solid #2f4358;border-left:3px solid var(--ws-accent);background:#08101a;padding:5px 7px;font-size:9.5px;color:#e0eaf5;line-height:1.35}
-.imp-hier-cell b{display:block;font-size:9px;letter-spacing:.08em;color:var(--ws-accent);margin-bottom:2px}
+.imp-hier-cell{border:1px solid #2f4358;border-left:3px solid var(--ws-accent);background:#08101a;padding:5px 7px;font-size:11px;color:#e0eaf5;line-height:1.35}
+.imp-hier-cell b{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--ws-accent);margin-bottom:2px}
 .imp-fin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:6px;margin-top:6px}
 .imp-fin-card{border:1px solid #35475e;background:#09111b;padding:7px 9px;font-size:10px;color:#dce7f4;letter-spacing:.01em}
 .imp-fin-card:focus-visible{outline:2px solid var(--ws-accent);outline-offset:1px}
 .imp-fin-pos{color:#22C55E;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 .imp-fin-neg{color:#EF4444;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 .imp-fin-exp{color:#F59E0B;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
-.imp-fin-zero{color:#64748B;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.imp-fin-zero{color:#8da0b5;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 .imp-compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .imp-compare-col{border:1px solid var(--hairline-hi);background:#08101a;padding:8px 10px}
 .imp-compare-col.ghost{border-style:dashed;border-color:#38BDF8;background:rgba(12,24,38,0.72)}
 .imp-delta-seal{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid #38BDF8;background:#071521;color:#7dd3fc;font-size:10px;font-weight:700;letter-spacing:.05em}
-.imp-bay-row{border:1px solid #2b3f54;background:#060c14;padding:5px 7px;margin-top:5px;font-size:9.5px}
+.imp-bay-row{border:1px solid #2b3f54;background:#060c14;padding:5px 7px;margin-top:5px;font-size:11px}
 .imp-pathway-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
-.imp-pathway-node{border:1px solid #3e526b;background:#0b1320;color:#e2ebf5;padding:4px 7px;font-size:9.5px;letter-spacing:.02em}
+.imp-pathway-node{border:1px solid #3e526b;background:#0b1320;color:#e2ebf5;padding:4px 7px;font-size:11px;letter-spacing:.02em}
 .imp-pathway-node.ready{border-color:#52d1a0}
 .imp-pathway-node.hold{border-color:#e6b873;border-style:dashed;color:#ffe0a8}
 .imp-pathway-arrow{color:var(--ws-accent);font-size:10px;user-select:none}
 .imp-model-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:6px;margin-top:6px}
-.imp-model-card{border:1px dashed #6b5630;background:#0b101b;padding:7px 9px;font-size:9.5px;color:#e2ebf5}
+.imp-model-card{border:1px dashed #6b5630;background:#0b101b;padding:7px 9px;font-size:11px;color:#e2ebf5}
 .imp-model-card.ready{border-style:solid;border-color:#52d1a0}
 .imp-radial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;margin-top:6px}
 .imp-branch-card{border:1px solid var(--hairline);border-left:3px solid var(--ws-accent);background:#09111b;padding:6px 8px;font-size:10px;cursor:pointer}
 .imp-branch-card:hover,.imp-branch-card:focus-visible{border-color:var(--ws-accent);background:#101d2b;outline:2px solid var(--ws-accent);outline-offset:1px}
 .imp-replay-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
 .imp-replay-slider{flex:1 1 180px;accent-color:var(--ws-accent);cursor:pointer}
-.imp-diff-box{border:1px solid #3c546e;background:#08121c;padding:5px 7px;margin-top:5px;font-size:9.5px;color:#cfe2f4}
-.zoom-tier-pill{padding:1px 6px;border:1px solid var(--ws-accent);color:var(--ws-accent);background:#071018;font-size:9px;letter-spacing:.07em;white-space:nowrap}
+.imp-diff-box{border:1px solid #3c546e;background:#08121c;padding:5px 7px;margin-top:5px;font-size:11px;color:#cfe2f4}
+.zoom-tier-pill{padding:1px 6px;border:1px solid var(--ws-accent);color:var(--ws-accent);background:#071018;font-size:10.5px;letter-spacing:.07em;white-space:nowrap}
 /* V20 Claritas: clean industrial grouping & deterministic Guided Tours strip */
 .v20-group-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #1d2b3a}
-.v20-group-lbl{font-size:8.5px;letter-spacing:.09em;color:#8ea6bc;text-transform:uppercase;margin-right:2px;white-space:nowrap}
+.v20-group-lbl{font-size:10.5px;letter-spacing:.09em;color:#8ea6bc;text-transform:uppercase;margin-right:2px;white-space:nowrap}
 .v20-tour-bar{display:flex;flex-direction:column;gap:6px;padding:7px 9px;margin:4px 0;border:1px solid #2b4459;background:#071019}
 .v20-tour-btns{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.v20-tour-btn{padding:3px 8px;font-size:9.5px;border:1px solid #35546c;background:#0b1622;color:#dce8f4;cursor:pointer;letter-spacing:.02em}
+.v20-tour-btn{padding:3px 8px;font-size:11px;border:1px solid #35546c;background:#0b1622;color:#dce8f4;cursor:pointer;letter-spacing:.02em}
 .v20-tour-btn:hover{border-color:var(--ws-accent);background:#102233}
 .v20-tour-btn[aria-pressed="true"]{border-color:var(--ws-accent);background:#133238;color:#e8fffd;font-weight:700}
-.v20-tour-step{border:1px solid #2f4a60;border-left:3px solid var(--ws-accent);background:#09131e;padding:6px 8px;font-size:9.5px;color:#e2edf7;display:flex;flex-direction:column;gap:4px}
+.v20-tour-step{border:1px solid #2f4a60;border-left:3px solid var(--ws-accent);background:#09131e;padding:6px 8px;font-size:11px;color:#e2edf7;display:flex;flex-direction:column;gap:4px}
 .v20-tour-step.abstain{border-left-color:#e0b35e;background:#161209;color:#f7e6c4}
-.v20-tour-badge{display:inline-flex;align-items:center;padding:1px 6px;border:1px solid #4ec4bd;background:#092024;color:#8ef0e8;font-size:8.5px;letter-spacing:.05em;font-weight:700}
+.v20-tour-badge{display:inline-flex;align-items:center;padding:1px 6px;border:1px solid #4ec4bd;background:#092024;color:#8ef0e8;font-size:10.5px;letter-spacing:.05em;font-weight:700}
 .v20-tour-badge.hold{border-color:#e0b35e;background:#21190c;color:#f7d58d}
-.v20-error-note{border:1px solid #8a383c;background:#1e0d10;color:#f6b4b4;padding:5px 7px;font-size:9.5px}
+.v20-error-note{border:1px solid #8a383c;background:#1e0d10;color:#f6b4b4;padding:5px 7px;font-size:11px}
 /* V22 Sovereign Convergence: cohesive industrial 2.75D command rail & synchronized dock */
 .v22-rail{display:flex;flex-direction:column;gap:6px;padding:7px 9px;margin:4px 0;border:1px solid var(--hairline);border-top:2px solid #38BDF8;background:var(--panel)}
 .v22-rail-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
-.v22-identity-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:1px solid #355269;background:#08121c;color:#c7ddef;font-size:8.5px;letter-spacing:.04em}
+.v22-identity-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:1px solid #355269;background:#08121c;color:#c7ddef;font-size:10.5px;letter-spacing:.04em}
 .v22-identity-pill.hold{border-color:#e6ba63;background:#201809;color:#f7d58d}
 .v22-identity-pill.intel{border-color:#a48ef0;background:#161029;color:#d6cbfc}
 .v22-conduit-strip{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.v22-conduit-node{padding:2px 7px;border:1px solid #30495e;background:#0a1520;color:#a9bac9;font-size:8.5px;letter-spacing:.05em;cursor:pointer}
+.v22-conduit-node{padding:2px 7px;border:1px solid #30495e;background:#0a1520;color:#a9bac9;font-size:10.5px;letter-spacing:.05em;cursor:pointer}
 .v22-conduit-node.lit{border-color:#4ec4bd;background:#0c262a;color:#9ff4ee}
 .v22-conduit-node.gov{border-color:#e6ba63;background:#241b0b;color:#f6d992}
 .v22-conduit-node.know{border-color:#a48ef0;background:#1b1233;color:#d9cefd}
 .v22-conduit-node.active{outline:2px solid #7cc8f5;outline-offset:1px}
-.v22-conduit-arrow{color:#4e6e88;font-size:9px;user-select:none}
+.v22-conduit-arrow{color:#8da0b5;font-size:10.5px;user-select:none}
 .v22-sync-grid{display:grid;grid-template-columns:1fr 196px;gap:8px;align-items:start}
-.v22-dock{display:flex;flex-direction:column;gap:5px;padding:6px 8px;border:1px solid #2b4459;background:#071019;font-size:9.5px;color:#dce8f4}
+.v22-dock{display:flex;flex-direction:column;gap:5px;padding:6px 8px;border:1px solid #2b4459;background:#071019;font-size:11px;color:#dce8f4}
 .v22-minimap-wrap{border:1px solid #35546c;background:#060c14;padding:4px;display:flex;flex-direction:column;gap:3px}
 #v22-minimap-canvas{display:block;width:184px;height:112px;cursor:crosshair;background:#050b12;border:1px solid #1f3447}
-.v22-anchor-btn{padding:2px 6px;font-size:8.5px;border:1px solid #355269;background:#0b1723;color:#cfe2f4;cursor:pointer;text-align:left}
+.v22-anchor-btn{padding:2px 6px;font-size:10.5px;border:1px solid #355269;background:#0b1723;color:#cfe2f4;cursor:pointer;text-align:left}
 .v22-anchor-btn:hover,.v22-anchor-btn:focus-visible,.v22-conduit-node:focus-visible,.v22-rail button:focus-visible,.v22-rail input:focus-visible{outline:2px solid #4ec4bd;outline-offset:1px}
 @media (max-width:860px){.v22-sync-grid{grid-template-columns:1fr}#v22-minimap-canvas{width:100%}}
 @media (max-width:720px){.imp-compare-grid,.imp-hierarchy-strip{grid-template-columns:1fr}.v20-tour-btns{gap:3px}}
@@ -148,8 +148,47 @@
 html,body{
   margin:0;padding:0;width:100%;height:100vh;height:100dvh;overflow:hidden;
   background:var(--bg);color:var(--text);
-  font:11.5px/1.4 var(--font);
+  font:14px/1.45 var(--font);
   font-variant-numeric:tabular-nums;
+}
+/* V47 Claritas Owner Nav & Disclosure Level Bar */
+#claritas-owner-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 8px;background:#0a111c;border:1px solid var(--hairline);
+  border-left:2px solid #38BDF8;border-radius:var(--radius);
+  flex-wrap:wrap;min-width:0;z-index:calc(var(--z-hud) + 1);
+}
+.v47-nav-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.v47-nav-btn{
+  padding:4px 9px;min-height:30px;font-size:12px;letter-spacing:.02em;
+  border:1px solid #233349;background:#0d1624;color:#dce8f4;
+  border-radius:var(--radius);cursor:pointer;white-space:nowrap;
+}
+.v47-nav-btn:hover{border-color:#38BDF8;background:#132338}
+.v47-nav-btn[aria-pressed="true"]{border-color:#38BDF8;background:#38BDF8;color:#070B12;font-weight:700}
+.v47-disc-group{display:inline-flex;align-items:center;border:1px solid #2a3d56;background:#070B12;border-radius:var(--radius);flex-shrink:0}
+.v47-disc-btn{
+  border:0;background:transparent;color:#9FB0C4;padding:4px 8px;min-height:28px;
+  font-size:11.5px;letter-spacing:.02em;cursor:pointer;white-space:nowrap;
+}
+.v47-disc-btn[aria-pressed="true"]{background:#2DD4BF;color:#070B12;font-weight:700}
+#btn-return-overview{
+  display:none;padding:4px 9px;min-height:30px;font-size:12px;font-weight:700;
+  border:1px solid #38BDF8;background:#0e2538;color:#7dd3fc;border-radius:var(--radius);cursor:pointer;
+}
+#btn-return-overview.visible{display:inline-flex;align-items:center;gap:4px}
+#dataset-recovery-banner{
+  display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:7px 10px;background:#1c120b;border:1px solid #F59E0B;border-left:3px solid #EF4444;
+  color:#fde68a;font-size:13px;border-radius:var(--radius);z-index:calc(var(--z-hud) + 3);
+}
+#dataset-recovery-banner.visible{display:flex}
+@media (max-width:768px),(pointer:coarse){
+  .v47-nav-btn,.v47-disc-btn,#btn-return-overview,#top-bar button,#top-bar select{min-height:44px}
+  #claritas-owner-nav{padding:5px 6px;gap:5px}
+}
+@media (max-width:480px){
+  #claritas-owner-nav{max-height:112px;overflow-y:auto}
 }
 body{
   display:grid;
@@ -182,11 +221,13 @@ body{
 #stage-webgl{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:grab;z-index:var(--z-stage);background:#070B12;touch-action:none}
 #stage-webgl.active{display:block}
 #stage-webgl.dragging{cursor:grabbing}
+#stage-webgl-overlay{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:calc(var(--z-stage) + 1)}
+#stage-webgl-overlay.active{display:block}
 .v29-render-group{display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:var(--bg);border-radius:var(--radius);flex-shrink:0}
-.v29-render-btn{border:0;background:transparent;color:var(--dim);padding:2px 7px;min-height:22px;font-size:9.5px;letter-spacing:.04em;cursor:pointer;border-radius:0}
+.v29-render-btn{border:0;background:transparent;color:var(--dim);padding:2px 7px;min-height:24px;font-size:11px;letter-spacing:.04em;cursor:pointer;border-radius:0}
 .v29-render-btn:hover{color:var(--text);background:var(--panel-elev)}
 .v29-render-btn[aria-pressed="true"]{color:#070B12;background:#38BDF8;font-weight:700}
-.v29-render-btn:disabled{opacity:.45;color:#64748B;cursor:not-allowed}
+.v29-render-btn:disabled{opacity:.45;color:#8da0b5;cursor:not-allowed}
 #uplot-telemetry-strip{
   position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bottombar-h) + 12px);
   width:min(580px, calc(100vw - 420px));min-width:280px;height:44px;
@@ -198,17 +239,17 @@ body{
 #uplot-telemetry-strip.openmct-warning{border-top:2px solid #F59E0B}
 #uplot-telemetry-strip.openmct-nominal{border-top:2px solid #22C55E}
 .v29-uplot-meta{display:flex;flex-direction:column;gap:1px;min-width:146px;flex-shrink:0}
-.v29-uplot-title{font-size:8.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:5px}
-.v38-openmct-badge{display:inline-flex;align-items:center;padding:0 4px;font-size:7.5px;letter-spacing:.05em;border:1px solid #64748B;color:#cbd5e1;background:#070B12;font-variant-numeric:tabular-nums;border-radius:var(--radius)}
+.v29-uplot-title{font-size:10.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.v38-openmct-badge{display:inline-flex;align-items:center;padding:0 4px;font-size:10px;letter-spacing:.05em;border:1px solid #64748B;color:#cbd5e1;background:#070B12;font-variant-numeric:tabular-nums;border-radius:var(--radius)}
 .v38-openmct-badge.nominal{border-color:#22C55E;color:#22C55E}
 .v38-openmct-badge.warning{border-color:#F59E0B;color:#F59E0B}
 .v38-openmct-badge.critical{border-color:#EF4444;color:#EF4444}
-.v38-openmct-dots{display:inline-flex;align-items:center;gap:3px;font-size:7.5px;color:#94a3b8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v38-openmct-dots{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#94a3b8;font-variant-numeric:tabular-nums;white-space:nowrap}
 .v38-mct-dot{display:inline-block;width:6px;height:6px;border:1px solid #64748B;background:#070B12}
 .v38-mct-dot.nominal{background:#22C55E;border-color:#22C55E}
 .v38-mct-dot.warning{background:#F59E0B;border-color:#F59E0B}
 .v38-mct-dot.critical{background:#EF4444;border-color:#EF4444}
-#uplot-telemetry-readout{font-size:8.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#uplot-telemetry-readout{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 #uplot-spark-mount{flex:1 1 auto;min-width:0;height:32px;overflow:hidden;background:#070B12;border:1px solid var(--hairline)}
 #uplot-spark-mount .uplot{background:#070B12;color:var(--dim);font-family:var(--font)}
 #uplot-spark-mount .u-wrap{background:#070B12}
@@ -216,8 +257,8 @@ body{
 .v29-chart-box{width:100%;background:#070B12;border:1px solid var(--hairline);margin-top:4px;border-radius:var(--radius)}
 #echarts-sankey{height:186px}
 #echarts-ot-bar{height:132px}
-.v29-chart-note{font-size:8.5px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px}
-@media (max-width:960px){#uplot-telemetry-strip{display:none}}
+.v29-chart-note{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px}
+@media (max-width:1100px){#uplot-telemetry-strip{display:none}}
 .hud{position:fixed;z-index:var(--z-hud);pointer-events:none}
 .hud *{pointer-events:auto}
 .bar{
@@ -243,19 +284,19 @@ body{
   border-top:2px solid var(--ws-accent);
   flex-wrap:nowrap;min-width:0;z-index:calc(var(--z-hud) + 2);
 }
-#top-bar .brand-title{font-size:clamp(9.5px,0.85vw,11.5px);white-space:nowrap}
-#top-bar #dataset-sel{font-size:clamp(9px,0.78vw,10.5px);max-width:clamp(120px,14vw,190px);flex-shrink:1;min-width:96px}
-#top-bar .search-wrap{flex:0 1 clamp(120px,16vw,220px);min-width:clamp(96px,11vw,140px)}
+#top-bar .brand-title{font-size:clamp(11px,0.9vw,13px);white-space:nowrap}
+#top-bar #dataset-sel{font-size:clamp(11px,0.85vw,12.5px);max-width:clamp(130px,15vw,210px);flex-shrink:1;min-width:110px}
+#top-bar .search-wrap{flex:0 1 clamp(140px,17vw,240px);min-width:clamp(108px,12vw,160px)}
 #top-bar button,#top-bar .teardown-link,#top-bar .v37-popover-btn{
-  font-size:clamp(8.5px,0.75vw,10px);
-  padding:clamp(2px,0.25vw,3px) clamp(5px,0.55vw,8px);
+  font-size:clamp(11px,0.82vw,12.5px);
+  padding:clamp(3px,0.3vw,5px) clamp(7px,0.65vw,10px);
   white-space:nowrap;flex-shrink:0;
 }
-.topbar-more-btn,.crumb-toggle-btn{display:none}
+#top-bar .topbar-secondary{display:none}
+.topbar-more-btn{display:inline-flex}
+.crumb-toggle-btn{display:none}
 #top-bar.topbar-more-open .topbar-secondary{display:inline-flex !important}
 @media (max-width:1280px), (max-height:800px){
-  #top-bar .topbar-secondary{display:none}
-  .topbar-more-btn{display:inline-flex}
   #top-bar .brand-title{display:none}
 }
 @media (max-height:680px){
@@ -263,14 +304,14 @@ body{
 }
 .v37-morph-badge{
   display:inline-flex;align-items:center;gap:4px;
-  padding:2px 6px;min-height:22px;border:1px solid #38BDF8;
-  background:#070B12;color:#38BDF8;font-size:9px;letter-spacing:.05em;
+  padding:2px 6px;min-height:24px;border:1px solid #38BDF8;
+  background:#070B12;color:#38BDF8;font-size:10.5px;letter-spacing:.05em;
   white-space:nowrap;border-radius:var(--radius);font-variant-numeric:tabular-nums;flex-shrink:0;
 }
 .v37-popover-btn{
   display:inline-flex;align-items:center;gap:4px;
   padding:3px 8px;min-height:24px;border:1px solid var(--hairline-hi);
-  background:var(--panel-elev);color:var(--text);font-size:9.5px;
+  background:var(--panel-elev);color:var(--text);font-size:11px;
   letter-spacing:.04em;white-space:nowrap;border-radius:var(--radius);cursor:pointer;flex-shrink:0;
 }
 .v37-popover-btn[aria-expanded="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
@@ -287,14 +328,14 @@ body{
 .v37-pop-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1F2D45;padding-bottom:5px}
 .v37-pop-head strong{font-size:10px;letter-spacing:.08em;color:#38BDF8;text-transform:uppercase}
 .v37-pop-sec{display:flex;flex-direction:column;gap:5px;border:1px solid #1F2D45;background:#070B12;padding:7px 8px;border-radius:var(--radius)}
-.v37-pop-lbl{display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:.06em;color:#94a3b8;text-transform:uppercase}
+.v37-pop-lbl{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.06em;color:#94a3b8;text-transform:uppercase}
 .v37-pop-lbl b{color:#e4ecf3;font-variant-numeric:tabular-nums}
 .v37-seg-group{display:inline-flex;width:100%;border:1px solid #1F2D45;background:#0D131F;border-radius:var(--radius)}
-.v37-seg-btn{flex:1;border:0;background:transparent;color:#94a3b8;padding:4px 6px;min-height:24px;font-size:9.5px;letter-spacing:.04em;cursor:pointer;border-radius:0}
+.v37-seg-btn{flex:1;border:0;background:transparent;color:#94a3b8;padding:4px 6px;min-height:24px;font-size:11px;letter-spacing:.04em;cursor:pointer;border-radius:0}
 .v37-seg-btn:hover{color:#e4ecf3;background:#162032}
 .v37-seg-btn[aria-pressed="true"]{color:#070B12;background:#38BDF8;font-weight:700}
 .v37-layer-pills{display:flex;flex-wrap:wrap;gap:4px}
-.v37-pill{padding:2px 6px;min-height:20px;font-size:8.5px;letter-spacing:.04em;border:1px solid #1F2D45;background:#162032;color:#94a3b8;cursor:pointer;border-radius:var(--radius)}
+.v37-pill{padding:2px 6px;min-height:24px;font-size:10.5px;letter-spacing:.04em;border:1px solid #1F2D45;background:#162032;color:#94a3b8;cursor:pointer;border-radius:var(--radius)}
 .v37-pill[aria-pressed="true"]{border-color:#22C55E;color:#22C55E;background:#0D131F}
 .v37-pill[data-cad-layer="HOLD_DEFECT"][aria-pressed="true"]{border-color:#EF4444;color:#EF4444}
 .v37-pill[data-cad-layer="AMELIORATION_SHELL"][aria-pressed="true"]{border-color:#38BDF8;color:#38BDF8}
@@ -302,7 +343,7 @@ body{
 .v37-slider-row{display:flex;align-items:center;gap:6px}
 .v37-slider-row input[type=range]{flex:1 1 auto;accent-color:#38BDF8;cursor:pointer}
 .v37-btn-grid{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.v37-meta-line{font-size:8.5px;color:#94a3b8;font-variant-numeric:tabular-nums;line-height:1.35}
+.v37-meta-line{font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums;line-height:1.35}
 /* V38.1 Aerospace REANA: Right-side Monday-Morning Launch Brief slide-over drawer (closed by default) */
 #monday-brief-panel{
   position:fixed;top:calc(var(--topbar-h) + var(--crumb-h) + 18px);right:8px;
@@ -316,10 +357,10 @@ body{
 #monday-brief-panel[hidden]{display:none !important}
 #monday-brief-panel.open{display:flex}
 .v38-brief-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1F2D45;padding-bottom:4px}
-.v38-brief-head strong{font-size:9.5px;letter-spacing:.08em;color:#38BDF8;text-transform:uppercase}
+.v38-brief-head strong{font-size:11px;letter-spacing:.08em;color:#38BDF8;text-transform:uppercase}
 .v38-brief-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .v38-mct-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.v38-mct-card{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 6px;border:1px solid #1F2D45;background:#070B12;font-size:8.5px;border-radius:var(--radius)}
+.v38-mct-card{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 6px;border:1px solid #1F2D45;background:#070B12;font-size:10.5px;border-radius:var(--radius)}
 .v38-mct-card .lbl{color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v38-mct-card .val{color:#e4ecf3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .v38-mct-card.nominal{border-left:2px solid #22C55E}
@@ -330,13 +371,13 @@ body{
 .v38-brief-item.critical{border-left:2px solid #EF4444}
 .v38-brief-item.warning{border-left:2px solid #F59E0B}
 .v38-brief-item.nominal{border-left:2px solid #22C55E}
-.v38-brief-item-top{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:8.5px}
-.v38-brief-item-title{font-size:9px;color:#e4ecf3;line-height:1.3}
-.v38-brief-item-foot{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:8px;color:#94a3b8}
-.v38-trace-btn{padding:2px 6px;min-height:20px;font-size:8.5px;letter-spacing:.04em;border:1px solid #38BDF8;background:#0D131F;color:#38BDF8;cursor:pointer;border-radius:var(--radius);white-space:nowrap}
+.v38-brief-item-top{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10.5px}
+.v38-brief-item-title{font-size:10.5px;color:#e4ecf3;line-height:1.3}
+.v38-brief-item-foot{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10px;color:#94a3b8}
+.v38-trace-btn{padding:2px 6px;min-height:24px;font-size:10.5px;letter-spacing:.04em;border:1px solid #38BDF8;background:#0D131F;color:#38BDF8;cursor:pointer;border-radius:var(--radius);white-space:nowrap}
 .v38-trace-btn:hover{background:#38BDF8;color:#070B12;font-weight:700}
-.v38-reana-chain{padding:4px 6px;border:1px solid #1F2D45;background:#070B12;font-size:8px;color:#94a3b8;line-height:1.35;word-break:break-word;font-variant-numeric:tabular-nums}
-.v38-cg-sep{color:#64748B;font-weight:400}
+.v38-reana-chain{padding:4px 6px;border:1px solid #1F2D45;background:#070B12;font-size:10px;color:#94a3b8;line-height:1.35;word-break:break-word;font-variant-numeric:tabular-nums}
+.v38-cg-sep{color:#8da0b5;font-weight:400}
 @media (max-width:720px){#monday-brief-panel{width:calc(100vw - 16px)}}
 /* V39 Operation Nordic-Med Clarity: Plain-English Explainer slide-over (closed by default) */
 #nordic-xai-panel{
@@ -351,27 +392,27 @@ body{
 #nordic-xai-panel[hidden]{display:none !important}
 #nordic-xai-panel.open{display:flex}
 .v39-xai-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1F2D45;padding-bottom:5px}
-.v39-xai-head strong{font-size:9.5px;letter-spacing:.08em;color:#22C55E;text-transform:uppercase}
-.v39-xai-summary{padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #38BDF8;background:#070B12;font-size:9.5px;color:#e4ecf3;line-height:1.45;border-radius:var(--radius)}
+.v39-xai-head strong{font-size:11px;letter-spacing:.08em;color:#22C55E;text-transform:uppercase}
+.v39-xai-summary{padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #38BDF8;background:#070B12;font-size:11px;color:#e4ecf3;line-height:1.45;border-radius:var(--radius)}
 .v39-xai-card{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border:1px solid #1F2D45;background:#070B12;border-radius:var(--radius)}
 .v39-xai-card.logic{border-left:2px solid #38BDF8}
 .v39-xai-card.fix{border-left:2px solid #22C55E}
 .v39-xai-card.precedent{border-left:2px solid #F59E0B}
-.v39-xai-lbl{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:8px;letter-spacing:.06em;color:#94a3b8;text-transform:uppercase}
-.v39-xai-code{font-size:9px;color:#e4ecf3;line-height:1.4;word-break:break-word;background:#0D131F;border:1px solid #1F2D45;padding:5px 6px;border-radius:var(--radius)}
+.v39-xai-lbl{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px;letter-spacing:.06em;color:#94a3b8;text-transform:uppercase}
+.v39-xai-code{font-size:10.5px;color:#e4ecf3;line-height:1.4;word-break:break-word;background:#0D131F;border:1px solid #1F2D45;padding:5px 6px;border-radius:var(--radius)}
 .v39-pol-row{display:flex;flex-wrap:wrap;gap:4px}
-.v39-pol-chip{padding:1px 5px;font-size:7.5px;letter-spacing:.05em;border:1px solid #64748B;color:#cbd5e1;background:#0D131F;border-radius:var(--radius)}
+.v39-pol-chip{padding:1px 5px;font-size:10px;letter-spacing:.05em;border:1px solid #64748B;color:#cbd5e1;background:#0D131F;border-radius:var(--radius)}
 .v39-pol-chip.pos{border-color:#22C55E;color:#22C55E}
 .v39-pol-chip.neg{border-color:#EF4444;color:#EF4444}
 .v39-svg-wrap{background:#0D131F;border:1px solid #1F2D45;border-radius:var(--radius);padding:5px 6px}
-.v39-svg-legend{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:5px;font-size:8px;color:#cbd5e1;font-variant-numeric:tabular-nums}
+.v39-svg-legend{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:5px;font-size:10px;color:#cbd5e1;font-variant-numeric:tabular-nums}
 .v39-legend-item{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .v39-legend-sw{display:inline-block;width:7px;height:7px;margin-right:4px;vertical-align:middle;flex-shrink:0}
 .v39-tab-row{display:flex;flex-wrap:wrap;gap:4px}
-.v39-tab-btn{padding:2px 6px;min-height:20px;font-size:8px;border:1px solid #1F2D45;background:#070B12;color:#94a3b8;cursor:pointer;border-radius:var(--radius)}
+.v39-tab-btn{padding:2px 6px;min-height:24px;font-size:10px;border:1px solid #1F2D45;background:#070B12;color:#94a3b8;cursor:pointer;border-radius:var(--radius)}
 .v39-tab-btn[aria-pressed="true"]{border-color:#22C55E;color:#070B12;background:#22C55E;font-weight:700}
-.v39-prec-badge{display:inline-flex;align-items:center;padding:1px 5px;font-size:7.5px;border:1px solid #F59E0B;color:#F59E0B;background:#0D131F;border-radius:var(--radius);font-weight:700;letter-spacing:.04em}
-.v39-xai-body{font-size:9px;color:#cbd5e1;line-height:1.4}
+.v39-prec-badge{display:inline-flex;align-items:center;padding:1px 5px;font-size:10px;border:1px solid #F59E0B;color:#F59E0B;background:#0D131F;border-radius:var(--radius);font-weight:700;letter-spacing:.04em}
+.v39-xai-body{font-size:10.5px;color:#cbd5e1;line-height:1.4}
 @media (max-width:720px){#nordic-xai-panel{width:calc(100vw - 16px)}}
 /* V41/V42 Brain Trust inside XAELI drawer (closed by default, zero gradients, zero overlap) */
 #rea-brain-trust-panel{
@@ -386,7 +427,7 @@ body{
 #rea-brain-trust-panel.open{display:flex}
 .v41-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .v41-kpi-card{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border:1px solid #1F2D45;background:#070B12;border-radius:var(--radius)}
-.v41-kpi-card span{font-size:8px;color:#94a3b8;letter-spacing:.05em;text-transform:uppercase}
+.v41-kpi-card span{font-size:10px;color:#94a3b8;letter-spacing:.05em;text-transform:uppercase}
 .v41-kpi-card b{font-size:11px;color:#e4ecf3;font-variant-numeric:tabular-nums}
 .v41-kpi-card.ok{border-left:2px solid #22C55E}
 .v41-kpi-card.warn{border-left:2px solid #F59E0B}
@@ -394,18 +435,18 @@ body{
 .v41-sim-box{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #38BDF8;background:#070B12;border-radius:var(--radius)}
 .v41-sim-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .v41-sim-row select{flex:1 1 130px;min-width:0;max-width:100%}
-.v41-sim-out{padding:6px 7px;border:1px solid #1F2D45;background:#0D131F;font-size:8.5px;color:#cbd5e1;line-height:1.4;border-radius:var(--radius);overflow-wrap:anywhere}
+.v41-sim-out{padding:6px 7px;border:1px solid #1F2D45;background:#0D131F;font-size:10.5px;color:#cbd5e1;line-height:1.4;border-radius:var(--radius);overflow-wrap:anywhere}
 .v41-rec-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;padding-right:2px}
-.v41-rec-item{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:0 0 auto;width:100%;height:auto;min-height:auto;overflow:visible;text-align:left;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #F59E0B;background:#070B12;color:#e4ecf3;font-size:8.5px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:break-word;border-radius:var(--radius);cursor:pointer}
+.v41-rec-item{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:0 0 auto;width:100%;height:auto;min-height:auto;overflow:visible;text-align:left;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #F59E0B;background:#070B12;color:#e4ecf3;font-size:10.5px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:break-word;border-radius:var(--radius);cursor:pointer}
 .v41-rec-item:hover{border-color:#38BDF8;background:#162032}
 .v41-rec-item > b,.v41-rec-item > div{display:block;width:100%;height:auto;min-height:auto;overflow:visible;white-space:normal;overflow-wrap:anywhere}
-.v41-rec-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;height:auto;overflow:visible;font-size:8px;line-height:1.35;color:#94a3b8}
-.v41-viol-badge{display:inline-flex;align-items:center;padding:1px 5px;border:1px solid #F59E0B;color:#F59E0B;background:#0D131F;border-radius:var(--radius);font-size:7.5px;font-weight:700;line-height:1.25}
+.v41-rec-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;height:auto;overflow:visible;font-size:10px;line-height:1.35;color:#94a3b8}
+.v41-viol-badge{display:inline-flex;align-items:center;padding:1px 5px;border:1px solid #F59E0B;color:#F59E0B;background:#0D131F;border-radius:var(--radius);font-size:10px;font-weight:700;line-height:1.25}
 .v41-viol-badge.crit{border-color:#EF4444;color:#EF4444}
-.v42-latam-box{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #22C55E;background:#070B12;border-radius:var(--radius);font-size:8.5px;line-height:1.4;color:#cbd5e1;overflow-wrap:anywhere}
+.v42-latam-box{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid #1F2D45;border-left:2px solid #22C55E;background:#070B12;border-radius:var(--radius);font-size:10.5px;line-height:1.4;color:#cbd5e1;overflow-wrap:anywhere}
 .v42-latam-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.v42-latam-input{flex:1 1 160px;min-width:0;padding:4px 6px;border:1px solid #1F2D45;background:#0D131F;color:#e4ecf3;font-size:8.5px;border-radius:var(--radius)}
-.v42-bt-ctx{font-size:8px;line-height:1.4;color:#cbd5e1;border-left:2px solid #38BDF8;background:#070B12;padding:5px 7px;overflow-wrap:anywhere}
+.v42-latam-input{flex:1 1 160px;min-width:0;padding:4px 6px;border:1px solid #1F2D45;background:#0D131F;color:#e4ecf3;font-size:10.5px;border-radius:var(--radius)}
+.v42-bt-ctx{font-size:10px;line-height:1.4;color:#cbd5e1;border-left:2px solid #38BDF8;background:#070B12;padding:5px 7px;overflow-wrap:anywhere}
 .ws-switch{
   display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:#070b12;
   flex-shrink:0;
@@ -424,7 +465,7 @@ body{
 #breadcrumb-bar{
   position:static;width:100%;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:3px 9px;min-height:24px;font-size:9.5px;color:var(--dim);
+  padding:3px 9px;min-height:24px;font-size:11px;color:var(--dim);
   border-left:2px solid var(--ws-accent);flex-wrap:wrap;z-index:calc(var(--z-hud) + 1);
 }
 #hud-top-stack.crumb-open > #breadcrumb-bar{display:flex !important}
@@ -438,7 +479,7 @@ body{
 .crumb-node.meso{color:var(--ws-accent)}
 .crumb-sep{color:var(--hairline-hi)}
 #scene-state-banner{
-  font-size:9.5px;letter-spacing:.06em;padding:1px 6px;border:1px solid transparent;white-space:nowrap;
+  font-size:11px;letter-spacing:.06em;padding:1px 6px;border:1px solid transparent;white-space:nowrap;
 }
 #scene-state-banner.loading{border-color:#38BDF8;color:#7dd3fc;background:#0D131F}
 #scene-state-banner.empty{border-color:#F59E0B;color:#F59E0B;background:#0D131F}
@@ -457,26 +498,26 @@ body{
 }
 .ctx-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
 .ctx-tab{
-  padding:4px 6px;font-size:9.5px;letter-spacing:.04em;text-align:left;
+  padding:4px 6px;font-size:11px;letter-spacing:.04em;text-align:left;
   border:1px solid var(--hairline);background:#090d14;color:var(--dim);
 }
 .ctx-tab.active{border-color:var(--ws-accent);color:var(--text);background:#101c28}
 :root[data-workspace="rea"] .ctx-tab.active{background:#121833}
 .ctx-item{
   width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px;
-  padding:4px 6px;margin-bottom:3px;font-size:9.5px;background:#090e15;
+  padding:4px 6px;margin-bottom:3px;font-size:11px;background:#090e15;
   border:1px solid var(--hairline);color:var(--text);
 }
 .ctx-item:hover{border-color:var(--ws-accent);background:#121c2a}
-.ctx-tag{font-size:8.5px;letter-spacing:.04em;padding:0 4px;border:1px solid var(--hairline-hi);color:var(--dim);white-space:nowrap}
+.ctx-tag{font-size:10.5px;letter-spacing:.04em;padding:0 4px;border:1px solid var(--hairline-hi);color:var(--dim);white-space:nowrap}
 .ctx-tag.obs{border-color:#22C55E;color:#22C55E}
 .ctx-tag.drv{border-color:#38BDF8;color:#38BDF8}
 .ctx-tag.hyp{border-color:#F59E0B;color:#F59E0B;border-style:dashed}
-.ctx-tag.miss{border-color:#64748B;color:#64748B;border-style:dotted}
+.ctx-tag.miss{border-color:#8da0b5;color:#8da0b5;border-style:dotted}
 .ctx-tag.quar{border-color:#F59E0B;color:#F59E0B;border-width:2px}
 #emet-gov-bar{
   display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
-  font-size:9.5px;letter-spacing:.05em;color:#F59E0B;
+  font-size:11px;letter-spacing:.05em;color:#F59E0B;
   border-left:2px solid #F59E0B;padding-left:8px;white-space:nowrap;
   font-variant-numeric:tabular-nums;flex-shrink:0;
 }
@@ -488,13 +529,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .lens-sig-row{
   padding:2px 6px;border:1px solid var(--lens-hull-stroke);
   color:var(--lens-rim);background:#090e14;
-  font-size:9.5px;letter-spacing:.06em;white-space:nowrap;
+  font-size:11px;letter-spacing:.06em;white-space:nowrap;
   font-variant-numeric:tabular-nums;
 }
 .insp-lens-sig{
   border:1px solid var(--lens-hull-stroke);background:#090e14;
   color:var(--lens-rim);padding:4px 7px;margin-bottom:7px;
-  font-size:9.5px;letter-spacing:.05em;font-variant-numeric:tabular-nums;
+  font-size:11px;letter-spacing:.05em;font-variant-numeric:tabular-nums;
 }
 .brand-cluster{display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:1}
 .brand-title{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--text);white-space:nowrap}
@@ -507,7 +548,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .metrics-inline b{color:var(--text);font-weight:600}
 .metrics-inline .stale-flag{
   color:#f09c9c;border:1px solid #6b3033;background:#230d10;
-  padding:1px 5px;font-size:9.5px;letter-spacing:.06em;
+  padding:1px 5px;font-size:11px;letter-spacing:.06em;
 }
 
 /* Floating Command Search */
@@ -520,7 +561,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .search-box:focus-within{border-color:var(--hairline-hi);background:#0c1118}
 .kbd{
   display:inline-block;padding:0 4px;border:1px solid var(--hairline-hi);
-  color:var(--dim);font-size:9.5px;line-height:1.4;flex-shrink:0;
+  color:var(--dim);font-size:11px;line-height:1.4;flex-shrink:0;
 }
 #search-input{
   width:100%;background:transparent;border:0;outline:0;color:var(--text);
@@ -540,7 +581,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 #search-results.open{display:block}
 .sr-head{
   padding:4px 8px;border-bottom:1px solid var(--hairline);
-  font-size:9.5px;color:var(--dim);display:flex;justify-content:space-between;letter-spacing:.05em;
+  font-size:11px;color:var(--dim);display:flex;justify-content:space-between;letter-spacing:.05em;
 }
 .sr-item{
   width:100%;text-align:left;background:transparent;border:0;
@@ -551,9 +592,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .sr-item:hover,.sr-item.focused{background:#16202b}
 .sr-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .sr-label{font-size:11px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sr-meta{display:flex;gap:6px;margin-top:2px;font-size:9.5px;color:var(--dim);flex-wrap:wrap}
+.sr-meta{display:flex;gap:6px;margin-top:2px;font-size:11px;color:var(--dim);flex-wrap:wrap}
 .sr-pill{
-  padding:0 4px;border:1px solid var(--hairline);font-size:9px;
+  padding:0 4px;border:1px solid var(--hairline);font-size:10.5px;
   letter-spacing:.05em;text-transform:uppercase;color:var(--dim);
 }
 .sr-pill.hold{border-color:#7d6233;color:var(--gold)}
@@ -562,7 +603,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .sr-empty{
   padding:10px 9px;color:var(--gold);font-size:10.5px;letter-spacing:.04em;
 }
-.sr-empty-sub{color:var(--dim);font-size:9.5px;margin-top:3px;letter-spacing:0}
+.sr-empty-sub{color:var(--dim);font-size:11px;margin-top:3px;letter-spacing:0}
 
 /* Controls cluster (wraps cleanly on narrow viewports to prevent clipping) */
 .ctrl-cluster{display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:100%;min-width:0}
@@ -576,7 +617,7 @@ button:hover,select:hover{border-color:var(--hairline-hi);background:#1d2a40}
 button.active{border-color:var(--lens-accent);color:var(--lens-accent);background:#0d1f30}
 .gov-badge{
   padding:3px 7px;min-height:24px;border:1px solid #F59E0B;color:#F59E0B;
-  background:#0D131F;font-size:9.5px;letter-spacing:.07em;white-space:nowrap;
+  background:#0D131F;font-size:11px;letter-spacing:.07em;white-space:nowrap;
   border-radius:var(--radius);cursor:pointer;display:inline-flex;align-items:center;
 }
 .gov-badge:hover{border-color:#F59E0B;background:#1d1709}
@@ -606,19 +647,19 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 }
 .status-banner.non-qual{border-color:#F59E0B;color:#F59E0B;background:#0D131F}
 .status-banner.stale{border-color:#EF4444;color:#EF4444;background:#0D131F}
-.status-banner.unconn{border-color:#64748B;color:#94a3b8;background:#0D131F}
+.status-banner.unconn{border-color:#8da0b5;color:#94a3b8;background:#0D131F}
 .reticle-note{
-  font-size:9.5px;color:var(--dim);border-left:2px solid var(--hairline-hi);
+  font-size:11px;color:var(--dim);border-left:2px solid var(--hairline-hi);
   padding-left:6px;margin:0 0 8px;letter-spacing:.03em;
 }
 .kv{display:grid;grid-template-columns:138px 1fr;gap:3px 8px;margin:6px 0;font-size:10.5px;word-break:break-word}
 .kv dt{color:var(--dim)}
 .kv dd{margin:0;color:var(--text);font-variant-numeric:tabular-nums}
 .sec{border-top:1px solid var(--hairline);margin-top:9px;padding-top:8px}
-.sec h3{margin:0 0 5px;font-size:9.5px;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+.sec h3{margin:0 0 5px;font-size:11px;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
 .prov-row{border:1px solid var(--hairline);background:#090d12;padding:5px 6px;margin-bottom:5px;font-size:10px}
 .prov-row code{color:var(--teal);word-break:break-all}
-.hash{font-size:9.5px;color:#9dc6cf;word-break:break-all}
+.hash{font-size:11px;color:#9dc6cf;word-break:break-all}
 .chain-list{display:flex;flex-direction:column;gap:4px}
 .chain-btn{
   width:100%;text-align:left;background:#090e14;border:1px solid var(--hairline);
@@ -628,7 +669,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .chain-btn:hover{border-color:var(--hairline-hi);background:#121b25}
 .cond-tag{
   display:inline-block;margin-top:3px;margin-right:4px;padding:1px 4px;
-  border:1px solid #F59E0B;color:#F59E0B;font-size:9px;letter-spacing:.04em;
+  border:1px solid #F59E0B;color:#F59E0B;font-size:10.5px;letter-spacing:.04em;
 }
 .cond-tag.err{border-color:#EF4444;color:#EF4444}
 .cond-tag.ok{border-color:#22C55E;color:#22C55E}
@@ -646,7 +687,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   display:flex;justify-content:space-between;align-items:center;gap:6px;
 }
 .form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:7px;font-size:10px;color:var(--dim)}
-.form-row label{color:var(--dim);font-size:9.5px;letter-spacing:.04em}
+.form-row label{color:var(--dim);font-size:11px;letter-spacing:.04em}
 .form-row input[type=file]{
   background:#090d12;border:1px solid var(--hairline);color:var(--text);
   padding:4px;font:10px/1.2 var(--font);
@@ -663,7 +704,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .timeline-item.hold{border-left-color:#c96868}
 .timeline-item.adv{border-left-color:#d8ad5c}
 .timeline-item.ok{border-left-color:#5ec8c1}
-.tl-date{color:var(--teal);font-size:9.5px;letter-spacing:.04em}
+.tl-date{color:var(--teal);font-size:11px;letter-spacing:.04em}
 
 /* Unobtrusive 2D orthographic slice inset (constrained above 2-row bottom dock) */
 #slice-inset{
@@ -674,16 +715,16 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 #slice-inset.open{display:block}
 .slice-head{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
-  margin-bottom:5px;font-size:9.5px;letter-spacing:.07em;color:var(--text);
+  margin-bottom:5px;font-size:11px;letter-spacing:.07em;color:var(--text);
 }
 .slice-ctrls{display:flex;align-items:center;gap:4px}
-.slice-ctrls button{padding:2px 5px;font-size:9.5px;min-height:20px}
+.slice-ctrls button{padding:2px 5px;font-size:11px;min-height:24px}
 #slice-canvas{
   display:block;width:100%;max-width:260px;height:auto;
   background:#070B12;border:1px solid var(--hairline);
 }
 #slice-meta{
-  margin-top:4px;font-size:9.5px;color:var(--dim);
+  margin-top:4px;font-size:11px;color:var(--dim);
   display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;
   font-variant-numeric:tabular-nums;
 }
@@ -705,7 +746,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 #bottom-bar.hud-collapsed{row-gap:0;padding:4px 8px}
 #bottom-bar.hud-collapsed .dock-row-meta{display:none}
 #btn-hud-toggle{
-  margin-left:auto;padding:2px 7px;min-height:22px;font-size:9px;letter-spacing:.04em;
+  margin-left:auto;padding:2px 7px;min-height:24px;font-size:10.5px;letter-spacing:.04em;
   border:1px solid var(--hairline-hi);background:var(--panel-elev);color:var(--text);
   border-radius:var(--radius);cursor:pointer;white-space:nowrap;flex-shrink:0;
 }
@@ -722,98 +763,98 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .scrubber{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;flex-wrap:nowrap}
 .scrubber input[type=range]{flex:1 1 120px;min-width:80px;max-width:240px;accent-color:var(--lens-accent);cursor:pointer}
 .stage-btns{display:inline-flex;align-items:center;gap:3px;flex-wrap:nowrap;white-space:nowrap;flex-shrink:0}
-.stage-btns button{padding:2px 6px;font-size:9.5px;min-height:22px;white-space:nowrap}
-.stage-sep{color:var(--muted);font-size:9px;user-select:none;padding:0 1px}
+.stage-btns button{padding:2px 6px;font-size:11px;min-height:24px;white-space:nowrap}
+.stage-sep{color:var(--muted);font-size:10.5px;user-select:none;padding:0 1px}
 .replay-tag{
   padding:2px 6px;border:1px solid #F59E0B;color:#F59E0B;
-  background:var(--panel-elev);font-size:9px;letter-spacing:.05em;white-space:nowrap;
+  background:var(--panel-elev);font-size:10.5px;letter-spacing:.05em;white-space:nowrap;
   border-radius:var(--radius);flex-shrink:0;font-variant-numeric:tabular-nums;
 }
 /* V27/V28: Obsidian Mirror 3D/3.75D/4D toggle, anchored Play button & Convergence Hub */
 .v27-mode-group{display:inline-flex;align-items:center;border:1px solid var(--hairline-hi);background:var(--bg);border-radius:var(--radius);flex-shrink:0}
-.v27-mode-btn{border:0;background:transparent;color:var(--dim);padding:2px 7px;min-height:22px;font-size:9.5px;letter-spacing:.04em;cursor:pointer;border-radius:0}
+.v27-mode-btn{border:0;background:transparent;color:var(--dim);padding:2px 7px;min-height:24px;font-size:11px;letter-spacing:.04em;cursor:pointer;border-radius:0}
 .v27-mode-btn:hover{color:var(--text);background:var(--panel-elev)}
 .v27-mode-btn[aria-pressed="true"]{color:#070B12;background:#38BDF8;font-weight:700}
-#btn-obsidian-play{padding:2px 8px;min-height:22px;font-size:9.5px;border:1px solid #38BDF8;color:#38BDF8;background:var(--panel-elev);flex-shrink:0}
+#btn-obsidian-play{padding:2px 8px;min-height:24px;font-size:11px;border:1px solid #38BDF8;color:#38BDF8;background:var(--panel-elev);flex-shrink:0}
 #btn-obsidian-play.playing{border-color:#22C55E;color:#070B12;background:#22C55E;font-weight:700}
-#btn-obsidian-play:disabled{opacity:.45;border-color:#64748B;color:#64748B;cursor:not-allowed}
-.v27-time-pill{padding:2px 7px;border:1px solid var(--hairline-hi);color:#38BDF8;background:var(--bg);font-size:9.5px;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:var(--radius);flex-shrink:0}
+#btn-obsidian-play:disabled{opacity:.45;border-color:#8da0b5;color:#8da0b5;cursor:not-allowed}
+.v27-time-pill{padding:2px 7px;border:1px solid var(--hairline-hi);color:#38BDF8;background:var(--bg);font-size:11px;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:var(--radius);flex-shrink:0}
 .v27-hub{border:1px solid var(--hairline);border-top:2px solid #38BDF8;background:var(--panel);padding:7px 8px;margin-top:8px}
 .v27-hub-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.v27-hub-title{font-size:9.5px;letter-spacing:.08em;color:#38BDF8;font-weight:700;text-transform:uppercase}
+.v27-hub-title{font-size:11px;letter-spacing:.08em;color:#38BDF8;font-weight:700;text-transform:uppercase}
 .v27-hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
-.v27-hub-kpi{border:1px solid var(--hairline);background:var(--panel-elev);padding:5px 6px;font-size:9.5px;cursor:pointer;text-align:left;color:var(--text)}
+.v27-hub-kpi{border:1px solid var(--hairline);background:var(--panel-elev);padding:5px 6px;font-size:11px;cursor:pointer;text-align:left;color:var(--text)}
 .v27-hub-kpi:hover,.v27-hub-kpi[aria-pressed="true"]{border-color:#38BDF8;background:#0f2236}
 .v27-hub-kpi b{display:block;font-size:11px;color:#e4ecf3;font-variant-numeric:tabular-nums;margin-top:2px}
 .v27-hub-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.v27-hub-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer}
+.v27-hub-tab{padding:2px 6px;font-size:10.5px;min-height:24px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer}
 .v27-hub-tab[aria-pressed="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
-.v27-hub-sub{font-size:9px;letter-spacing:.06em;color:#F59E0B;text-transform:uppercase;margin:6px 0 3px}
+.v27-hub-sub{font-size:10.5px;letter-spacing:.06em;color:#F59E0B;text-transform:uppercase;margin:6px 0 3px}
 .v30-leakage-card{border:1px solid var(--hairline-hi);border-top:2px solid #EF4444;background:var(--bg);padding:7px 8px;margin-bottom:7px;border-radius:var(--radius)}
 .v30-leakage-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
-.v30-leakage-title{font-size:9.5px;letter-spacing:.07em;color:#EF4444;font-weight:700;text-transform:uppercase}
+.v30-leakage-title{font-size:11px;letter-spacing:.07em;color:#EF4444;font-weight:700;text-transform:uppercase}
 .v30-leakage-total{font-size:13px;font-weight:700;color:#e4ecf3;font-variant-numeric:tabular-nums}
-.v30-leakage-gov{font-size:8.5px;color:#F59E0B;letter-spacing:.04em;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.v30-leakage-gov{font-size:10.5px;color:#F59E0B;letter-spacing:.04em;margin-bottom:6px;font-variant-numeric:tabular-nums}
 .v30-leakage-list{display:flex;flex-direction:column;gap:4px}
-.v30-leakage-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--text);padding:4px 6px;font-size:9.5px;cursor:pointer;text-align:left;border-radius:var(--radius)}
+.v30-leakage-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--text);padding:4px 6px;font-size:11px;cursor:pointer;text-align:left;border-radius:var(--radius)}
 .v30-leakage-row:hover,.v30-leakage-row:focus-visible{border-color:#38BDF8;background:#0f2236}
 .v30-leakage-row:disabled{opacity:.55;cursor:not-allowed}
 .v30-leakage-row-amt{font-variant-numeric:tabular-nums;color:#F59E0B;font-weight:700;white-space:nowrap}
-.v30-leakage-row-amt.zero{color:#64748B;font-weight:400}
-.v30-leakage-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v30-leakage-row-amt.zero{color:#8da0b5;font-weight:400}
+.v30-leakage-meta{font-size:10.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
 .v32-explain-card{border:1px solid var(--hairline-hi);border-top:2px solid #38BDF8;background:var(--bg);padding:7px 8px;margin-top:7px;margin-bottom:7px;border-radius:var(--radius)}
 .v32-explain-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.v32-explain-title{font-size:9.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase}
+.v32-explain-title{font-size:11px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase}
 .v32-explain-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.v32-explain-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer;border-radius:var(--radius)}
+.v32-explain-tab{padding:2px 6px;font-size:10.5px;min-height:24px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer;border-radius:var(--radius)}
 .v32-explain-tab[aria-pressed="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
 .v32-slice-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.v32-slice-btn{padding:2px 6px;font-size:8.5px;border:1px solid var(--hairline-hi);background:var(--panel-elev);color:var(--text);cursor:pointer;border-radius:var(--radius);font-variant-numeric:tabular-nums}
+.v32-slice-btn{padding:2px 6px;font-size:10.5px;border:1px solid var(--hairline-hi);background:var(--panel-elev);color:var(--text);cursor:pointer;border-radius:var(--radius);font-variant-numeric:tabular-nums}
 .v32-slice-btn[aria-pressed="true"]{border-color:#F59E0B;background:#1f2414;color:#F59E0B;font-weight:700}
-.v32-tree-box{border-left:2px solid #38BDF8;padding:4px 0 4px 7px;margin:4px 0;font-size:9px;color:var(--text);line-height:1.35}
+.v32-tree-box{border-left:2px solid #38BDF8;padding:4px 0 4px 7px;margin:4px 0;font-size:10.5px;color:var(--text);line-height:1.35}
 .v32-tree-node{margin:2px 0;font-variant-numeric:tabular-nums}
 .v32-tree-node.lvl2{padding-left:10px;color:#cbd5e1}
 .v32-tree-node.lvl3{padding-left:20px;color:#94a3b8}
-.v32-trace-list{display:flex;flex-direction:column;gap:2px;font-size:8.5px;color:#94a3b8;font-variant-numeric:tabular-nums}
+.v32-trace-list{display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums}
 .v32-trace-row{display:flex;justify-content:space-between;gap:6px;padding:2px 5px;background:var(--panel);border:1px solid var(--hairline);border-radius:var(--radius)}
-.v32-explain-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v32-explain-meta{font-size:10.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
 .v34-pm-card{border:1px solid var(--hairline-hi);border-top:2px solid #22C55E;background:var(--bg);padding:7px 8px;margin-top:7px;margin-bottom:7px;border-radius:var(--radius)}
 .v34-pm-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.v34-pm-title{font-size:9.5px;letter-spacing:.07em;color:#22C55E;font-weight:700;text-transform:uppercase}
+.v34-pm-title{font-size:11px;letter-spacing:.07em;color:#22C55E;font-weight:700;text-transform:uppercase}
 .v34-pm-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.v34-pm-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer;border-radius:var(--radius)}
+.v34-pm-tab{padding:2px 6px;font-size:10.5px;min-height:24px;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--dim);cursor:pointer;border-radius:var(--radius)}
 .v34-pm-tab[aria-pressed="true"]{border-color:#22C55E;color:#070B12;background:#22C55E;font-weight:700}
 .v34-pm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
-.v34-pm-kpi{background:var(--panel);border:1px solid var(--hairline);padding:4px 5px;border-radius:var(--radius);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.v34-pm-kpi{background:var(--panel);border:1px solid var(--hairline);padding:4px 5px;border-radius:var(--radius);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 .v34-pm-kpi b{display:block;font-size:11px;color:var(--text);font-variant-numeric:tabular-nums;margin-top:1px}
 .v34-pm-kpi b.ok{color:#22C55E}
 .v34-pm-kpi b.warn{color:#F59E0B}
 .v34-pm-kpi b.bad{color:#EF4444}
 .v34-pm-list{display:flex;flex-direction:column;gap:3px;margin:4px 0}
-.v34-pm-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--text);padding:4px 6px;font-size:9px;cursor:pointer;text-align:left;border-radius:var(--radius);font-variant-numeric:tabular-nums}
+.v34-pm-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:1px solid var(--hairline);background:var(--panel-elev);color:var(--text);padding:4px 6px;font-size:10.5px;cursor:pointer;text-align:left;border-radius:var(--radius);font-variant-numeric:tabular-nums}
 .v34-pm-row:hover,.v34-pm-row:focus-visible{border-color:#22C55E;background:#0e1f1c}
-.v34-pm-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v34-pm-meta{font-size:10.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
 .v36-rf-card{border:1px solid var(--hairline-hi);border-top:2px solid #38BDF8;background:#0D131F;padding:7px 8px;margin-top:7px;margin-bottom:7px;border-radius:var(--radius)}
 .v36-rf-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.v36-rf-title{font-size:9.5px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase}
+.v36-rf-title{font-size:11px;letter-spacing:.07em;color:#38BDF8;font-weight:700;text-transform:uppercase}
 .v36-rf-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.v36-rf-tab{padding:2px 6px;font-size:9px;min-height:20px;border:1px solid #1F2D45;background:#070B12;color:var(--dim);cursor:pointer;border-radius:var(--radius)}
+.v36-rf-tab{padding:2px 6px;font-size:10.5px;min-height:24px;border:1px solid #1F2D45;background:#070B12;color:var(--dim);cursor:pointer;border-radius:var(--radius)}
 .v36-rf-tab[aria-pressed="true"]{border-color:#38BDF8;color:#070B12;background:#38BDF8;font-weight:700}
 .v36-rf-svg-wrap{background:#070B12;border:1px solid #1F2D45;border-radius:var(--radius);padding:4px;margin-bottom:6px;overflow-x:auto}
 .v36-rf-grid-wrap{max-height:190px;overflow-y:auto;border:1px solid #1F2D45;border-radius:var(--radius);background:#070B12}
-.v36-rf-table{width:100%;border-collapse:collapse;font-size:8.5px;font-variant-numeric:tabular-nums}
+.v36-rf-table{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
 .v36-rf-table thead th{position:sticky;top:0;z-index:1;background:#0D131F;color:#94a3b8;text-align:left;padding:4px 5px;border-bottom:1px solid #1F2D45;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .v36-rf-table tbody tr{border-bottom:1px solid rgba(31,45,69,0.6);cursor:pointer}
 .v36-rf-table tbody tr:hover,.v36-rf-table tbody tr:focus-visible{background:#122033}
 .v36-rf-table tbody td{padding:3px 5px;color:#e4ecf3;vertical-align:top}
-.v36-rf-badge{display:inline-block;padding:1px 4px;border-radius:2px;font-size:7.5px;font-weight:700;letter-spacing:.04em}
+.v36-rf-badge{display:inline-block;padding:1px 4px;border-radius:2px;font-size:10px;font-weight:700;letter-spacing:.04em}
 .v36-rf-badge.ok{background:rgba(34,197,94,0.16);color:#22C55E;border:1px solid #22C55E}
 .v36-rf-badge.warn{background:rgba(245,158,11,0.16);color:#F59E0B;border:1px solid #F59E0B}
 .v36-rf-badge.bad{background:rgba(239,68,68,0.16);color:#EF4444;border:1px solid #EF4444}
 .v36-rf-badge.info{background:rgba(56,189,248,0.16);color:#38BDF8;border:1px solid #38BDF8}
-.v36-rf-meta{font-size:8.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
+.v36-rf-meta{font-size:10.5px;color:#94a3b8;margin-top:5px;font-variant-numeric:tabular-nums}
 .v29-render-btn.clarity[aria-pressed="true"]{color:#070B12;background:#22C55E;font-weight:700}
-.legend{display:flex;gap:10px;flex-wrap:nowrap;align-items:center;font-size:9.5px;color:var(--dim);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;gap:10px;flex-wrap:nowrap;align-items:center;font-size:11px;color:var(--dim);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sw{display:inline-block;width:7px;height:7px;vertical-align:middle;margin-right:3px;border:1px solid rgba(255,255,255,0.28)}
 .sw.dashed{border-style:dashed;background:transparent}
 #tooltip{
@@ -837,7 +878,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   display:inline-flex;align-items:center;gap:5px;
   padding:3px 8px;min-height:24px;border-radius:var(--radius);
   background:var(--panel-elev);border:1px solid #F59E0B;
-  color:var(--text);font-size:9.5px;letter-spacing:.05em;cursor:pointer;
+  color:var(--text);font-size:11px;letter-spacing:.05em;cursor:pointer;
   white-space:nowrap;flex-shrink:0;
 }
 #xaeli-orb-btn:hover,#xaeli-orb-btn:focus-visible{border-color:var(--lens-accent);background:#1d2a40}
@@ -857,7 +898,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   margin:0;font-size:11px;letter-spacing:.08em;color:var(--text);
 }
 .xaeli-meta{
-  display:flex;flex-wrap:wrap;gap:6px;font-size:9.5px;color:var(--dim);
+  display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--dim);
   padding:4px 6px;border:1px solid var(--hairline);background:rgba(8,12,20,.55);
 }
 .xaeli-tabs{display:flex;gap:4px}
@@ -876,10 +917,10 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .xaeli-msg.user{border-left:2px solid var(--lens-accent)}
 .xaeli-msg.assistant{border-left:2px solid var(--ws-accent-2)}
 .xaeli-msg.err{border-left:2px solid #f09c9c;color:#f5c5c5}
-.xaeli-msg-head{font-size:9px;color:var(--dim);letter-spacing:.05em;margin-bottom:3px}
+.xaeli-msg-head{font-size:10.5px;color:var(--dim);letter-spacing:.05em;margin-bottom:3px}
 .xaeli-chip-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .xaeli-chip{
-  font-size:9.5px;padding:2px 6px;border:1px solid var(--hairline-hi);
+  font-size:11px;padding:2px 6px;border:1px solid var(--hairline-hi);
   background:rgba(20,30,48,.75);color:var(--text);cursor:pointer;
 }
 .xaeli-chip.warn{border-color:#e6b873;color:#e6b873;cursor:default}
@@ -918,10 +959,10 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 }
 .caplab-continuity{
   padding:6px 7px;border:1px dashed var(--hairline-hi);background:rgba(8,12,20,.72);
-  font-size:9.5px;color:var(--dim);display:flex;flex-direction:column;gap:3px;
+  font-size:11px;color:var(--dim);display:flex;flex-direction:column;gap:3px;
 }
 .caplab-breadcrumb{
-  font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--lens-accent);
+  font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--lens-accent);
   padding:3px 6px;border:1px solid var(--hairline);background:rgba(8,12,20,.58);
 }
 #caplab-drawer{
@@ -942,7 +983,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .imp-table{width:100%;border-collapse:collapse;font-size:10px}
 .imp-table th,.imp-table td{border:1px solid var(--hairline);padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}
 .imp-table th{color:var(--gold);background:#0c121b;position:sticky;top:0}
-.imp-badge{display:inline-block;padding:1px 4px;font-size:9px;font-weight:700;letter-spacing:.04em;border:1px solid var(--hairline);margin-right:4px}
+.imp-badge{display:inline-block;padding:1px 4px;font-size:10.5px;font-weight:700;letter-spacing:.04em;border:1px solid var(--hairline);margin-right:4px}
 .imp-badge-verified{border-color:#22C55E;color:#22C55E}
 .imp-badge-defect{border-color:#EF4444;color:#EF4444}
 .imp-badge-approval{border-color:#F59E0B;color:#F59E0B}
@@ -950,10 +991,10 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .imp-badge-proposed{border-style:dotted;border-color:#38BDF8;color:#7dd3fc}
 .imp-disclosure{border:1px solid var(--hairline);padding:5px 7px;margin-top:4px;background:#0a0f18}
 .imp-disclosure summary{cursor:pointer;font-weight:600;color:var(--gold);font-size:10px}
-.imp-pre{white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:9.5px;border:1px solid var(--hairline);padding:6px;background:#06090f;max-height:240px;overflow:auto;color:#dce6f4}
+.imp-pre{white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:11px;border:1px solid var(--hairline);padding:6px;background:#06090f;max-height:240px;overflow:auto;color:#dce6f4}
 @media (max-width:768px){
   .imp-view-bar{gap:4px}
-  .imp-table{font-size:9px}
+  .imp-table{font-size:10.5px}
   #context-nav,#inspector,#intake-drawer,#xaeli-drawer,#caplab-drawer{
     left:8px;right:8px;width:auto;max-width:none;
   }
@@ -974,11 +1015,11 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   margin:0;font-size:11px;letter-spacing:.08em;color:var(--text);
 }
 .caplab-summary{
-  display:flex;flex-wrap:wrap;gap:6px;font-size:9.5px;color:var(--dim);
+  display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--dim);
   padding:5px 7px;border:1px solid var(--hairline);background:rgba(8,12,20,.65);
 }
 .caplab-group-title{
-  font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;
   color:var(--lens-accent);margin:4px 0 2px;border-bottom:1px solid var(--hairline);padding-bottom:2px;
 }
 .caplab-card{
@@ -988,10 +1029,19 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 .caplab-card.active-local{border-left:2px solid #5bc995}
 .caplab-card.hold-state{border-left:2px solid #e6b873}
 .caplab-card-head{display:flex;justify-content:space-between;gap:6px;align-items:center;font-weight:600}
-.caplab-badge{font-size:9px;padding:1px 5px;border:1px solid var(--hairline-hi);letter-spacing:.04em}
+.caplab-badge{font-size:10.5px;padding:1px 5px;border:1px solid var(--hairline-hi);letter-spacing:.04em}
 .caplab-badge.active-local{color:#7ee0b0;border-color:#5bc995}
 .caplab-badge.hold-state{color:#e6b873;border-color:#b88a45}
-.caplab-detail{font-size:9.5px;color:var(--dim);line-height:1.32;word-break:break-word}
+.caplab-detail{font-size:11px;color:var(--dim);line-height:1.32;word-break:break-word}
+/* Interactive ELK & Cytoscape Graph Canvas inside Business Map */
+.imp-graph-shell{border:1px solid #2b4459;background:#060b12;border-radius:var(--radius);display:flex;flex-direction:column;gap:6px;padding:8px;margin-bottom:8px}
+.imp-graph-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.imp-graph-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#imp-graph-canvas{width:100%;height:420px;min-height:300px;position:relative;overflow:auto;border:1px solid #1F2D45;background:#050911;touch-action:none}
+.imp-graph-detail{font-size:11px;color:#dbe7f4;border-left:2px solid #38BDF8;padding:5px 8px;background:#09111c;font-variant-numeric:tabular-nums}
+@media (pointer:coarse), (max-width:900px){
+  button,select,.ws-btn,.gov-badge,.teardown-link,.v37-popover-btn,.v37-seg-btn,.v37-pill,.v27-mode-btn,#btn-obsidian-play,.stage-btns button{min-height:36px}
+}
 </style>
 </head>
 <body>
@@ -999,6 +1049,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 <main id="canvas-viewport" aria-label="Interactive 3D and 4D Canvas Viewport">
   <canvas id="stage" data-renderer="CANVAS2D_ORTHOGRAPHIC"></canvas>
   <canvas id="stage-webgl" data-renderer="THREEJS_WEBGL" aria-label="Hardware-accelerated Three.js 3D viewport"></canvas>
+  <canvas id="stage-webgl-overlay" aria-hidden="true"></canvas>
 </main>
 <div id="tooltip"></div>
 
@@ -1045,15 +1096,20 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   </div>
 
   <div class="ctrl-cluster" style="flex-wrap:nowrap">
-    <button id="btn-ctx-nav" type="button" aria-expanded="false" aria-controls="context-nav" title="Overview navigation rail">Overview</button>
+    <div id="disclosure-level-group" class="v47-disc-group" role="group" aria-label="Visual Disclosure Level">
+      <button id="disc-btn-1" class="v47-disc-btn" type="button" data-disclosure-level="1" aria-pressed="true" title="Level 1: Plain-language Business Overview">1. Overview</button>
+      <button id="disc-btn-2" class="v47-disc-btn" type="button" data-disclosure-level="2" aria-pressed="false" title="Level 2: Operational Inspection (workflows, equipment, flows)">2. Operations</button>
+      <button id="disc-btn-3" class="v47-disc-btn" type="button" data-disclosure-level="3" aria-pressed="false" title="Level 3: Engineering Self-REA Inspection">3. Engineering</button>
+    </div>
+    <button id="btn-ctx-nav" class="topbar-secondary" type="button" aria-expanded="false" aria-controls="context-nav" title="Area navigation rail">Areas</button>
     <button id="btn-flow" class="topbar-secondary" type="button" title="Inspect cash flow, unpaid invoices, and safety compliance">Flow/DOT</button>
     <a id="link-sax-teardown" class="teardown-link topbar-secondary" href="/sax-os-3d-teardown" title="Open SAX.OS Self-REA 3D Tandem Teardown Engine">3D Teardown</a>
-    <button id="btn-monday-brief" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="monday-brief-panel" title="Toggle Monday-Morning Launch Brief (NASA Open MCT + DARPA LineUp + CERN REANA)">Monday Brief</button>
+    <button id="btn-monday-brief" class="v37-popover-btn topbar-secondary" type="button" aria-expanded="false" aria-controls="monday-brief-panel" title="Toggle Monday-Morning Launch Brief (NASA Open MCT + DARPA LineUp + CERN REANA)">Monday Brief</button>
     <button id="btn-nordic-explain" class="v37-popover-btn topbar-secondary" type="button" aria-expanded="false" aria-controls="nordic-xai-panel" title="Open Plain-English Explainer (Tsetlin, shapr, NTNU CBR, LORE_sa, RAWGraphs)">Explain</button>
-    <button id="btn-cad-view-popover" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="cad-view-popover" title="Anastylosis Render Modes, Clipping Plane, Then-vs-Now Curtain &amp; DXF Export">CAD &amp; View ▾</button>
-    <button id="btn-ops-popover" class="v37-popover-btn" type="button" aria-expanded="false" aria-controls="ops-popover" title="Adapters, Audit Core, Gate Interlock, Intake Lock, Import CSV &amp; Tool Check">Ops ▾</button>
+    <button id="btn-cad-view-popover" class="v37-popover-btn topbar-secondary" type="button" aria-expanded="false" aria-controls="cad-view-popover" title="Anastylosis Render Modes, Clipping Plane, Then-vs-Now Curtain &amp; DXF Export">CAD &amp; View ▾</button>
+    <button id="btn-ops-popover" class="v37-popover-btn topbar-secondary" type="button" aria-expanded="false" aria-controls="ops-popover" title="Adapters, Audit Core, Gate Interlock, Intake Lock, Import CSV &amp; Tool Check">Ops ▾</button>
     <button id="btn-crumb-toggle" class="v37-popover-btn crumb-toggle-btn" type="button" aria-expanded="false" aria-controls="breadcrumb-bar" title="Toggle MACRO -> MESO -> MICRO breadcrumb strip">Path ▾</button>
-    <button id="btn-topbar-more" class="v37-popover-btn topbar-more-btn" type="button" aria-expanded="false" title="Show or hide secondary top-bar controls">More ▾</button>
+    <button id="btn-topbar-more" class="v37-popover-btn topbar-more-btn" type="button" aria-expanded="false" title="Show or hide technical engineering &amp; CAD tools">Tools ▾</button>
     <button id="xaeli-orb-btn" type="button" aria-expanded="false" aria-controls="xaeli-drawer" title="Open XAELI advisory intelligence and model panel">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/>
@@ -1066,6 +1122,31 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <button id="gov-badge" class="gov-badge" type="button" title="Verification and Governance locks (advisory only; human approves)">ADVISORY_ONLY · HOLD</button>
   </div>
 </header>
+
+<nav id="claritas-owner-nav" aria-label="Owner Business Navigation">
+  <div class="v47-nav-group" role="group" aria-label="Primary Business Views">
+    <button type="button" class="v47-nav-btn" data-owner-nav="overview" aria-pressed="true" title="Explore business overview">Overview</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="finances" aria-pressed="false" title="Trace money, billing exposure, and receivables">Finances</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="operations" aria-pressed="false" title="Inspect equipment, jobs, and field operations">Operations</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="history" aria-pressed="false" title="View historical changes">Business History</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="evidence" aria-pressed="false" title="See supporting evidence and records">Evidence</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="improvements" aria-pressed="false" title="Review proposed improvements ($0.00 financial impact)">Improvements</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="intelligence" aria-pressed="false" title="Review plain-language findings and priorities">Intelligence</button>
+    <button type="button" class="v47-nav-btn" data-owner-nav="ask_xaeli" aria-pressed="false" title="Ask XAELI (advisory only)">Ask XAELI</button>
+  </div>
+  <div class="v47-nav-group">
+    <button id="btn-return-overview" type="button" title="Return to Business Overview (Esc)">← Return to Overview</button>
+    <span id="v47-owner-summary-pill" class="v22-identity-pill" aria-live="polite">EXPOSURE: LOADING · RECOVERY: $0.00</span>
+  </div>
+</nav>
+
+<div id="dataset-recovery-banner" role="alert" aria-live="assertive">
+  <span id="dataset-recovery-msg">Selected dataset unavailable.</span>
+  <span style="display:flex;gap:6px;flex-wrap:wrap">
+    <button id="btn-recovery-retry" type="button">Retry Dataset</button>
+    <button id="btn-recovery-intake" type="button">Import CSV Records</button>
+  </span>
+</div>
 
 <nav id="breadcrumb-bar" class="bar" aria-label="Semantic Breadcrumbs">
   <div class="crumb-trail" id="crumb-trail">
@@ -1083,7 +1164,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 <section id="cad-view-popover" class="v37-popover" role="dialog" aria-label="CAD and Anastylosis View Controls">
   <div class="v37-pop-head">
     <strong>CAD &amp; Anastylosis Reconstruction</strong>
-    <button id="cad-view-popover-close" type="button" style="padding:2px 6px;font-size:9px">Close</button>
+    <button id="cad-view-popover-close" type="button" style="padding:2px 6px;font-size:10.5px">Close</button>
   </div>
   <div class="v37-pop-sec">
     <div class="v37-pop-lbl"><span>Render Mode (Voyager)</span><b id="anastylosis-mode-readout">SOLID</b></div>
@@ -1151,7 +1232,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 <section id="ops-popover" class="v37-popover" role="dialog" aria-label="Operations and Secondary Governance Controls">
   <div class="v37-pop-head">
     <strong>Ops · Secondary Controls</strong>
-    <button id="ops-popover-close" type="button" style="padding:2px 6px;font-size:9px">Close</button>
+    <button id="ops-popover-close" type="button" style="padding:2px 6px;font-size:10.5px">Close</button>
   </div>
   <div class="v37-pop-sec">
     <div class="v37-pop-lbl"><span>Adapters &amp; Lens</span><span>READ-ONLY</span></div>
@@ -1191,8 +1272,8 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <strong>Monday-Morning Brief</strong>
     <div class="v38-brief-actions">
       <span id="brief-overall-badge" class="v38-openmct-badge">SYNCING</span>
-      <button id="btn-export-reana-yaml" type="button" style="padding:2px 6px;font-size:8.5px" title="Export reproducible offline CERN REANA YAML workflow manifest">Export REANA YAML</button>
-      <button id="monday-brief-close" type="button" style="padding:2px 6px;font-size:9px" aria-label="Collapse Monday-Morning Brief">x</button>
+      <button id="btn-export-reana-yaml" type="button" style="padding:2px 6px;font-size:10.5px" title="Export reproducible offline CERN REANA YAML workflow manifest">Export REANA YAML</button>
+      <button id="monday-brief-close" type="button" style="padding:2px 6px;font-size:10.5px" aria-label="Collapse Monday-Morning Brief">x</button>
     </div>
   </div>
   <div id="brief-openmct-grid" class="v38-mct-grid" aria-label="NASA Open MCT Limit-State Channels"></div>
@@ -1206,7 +1287,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <strong>Plain-English Explainer</strong>
     <div class="v38-brief-actions">
       <span id="nordic-xai-dataset-badge" class="v38-openmct-badge">ADVISORY</span>
-      <button id="nordic-xai-close" type="button" style="padding:2px 6px;font-size:9px" aria-label="Close Plain-English Explainer">x</button>
+      <button id="nordic-xai-close" type="button" style="padding:2px 6px;font-size:10.5px" aria-label="Close Plain-English Explainer">x</button>
     </div>
   </div>
   <div id="nordic-xai-summary" class="v39-xai-summary" aria-live="polite">Loading plain-English explanation...</div>
@@ -1302,16 +1383,16 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   <div id="caplab-breadcrumb" class="caplab-breadcrumb" aria-label="Evidence Hierarchy">VALEXII &gt; DISPATER &gt; BUSINESS OVERVIEW &gt; INTERACTIVE MAP &gt; EVIDENCE</div>
   <div id="caplab-scales" class="caplab-continuity" aria-label="Detail Level Navigator">
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">
-      <button id="scale-btn-macro" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="true" title="Company Overview">Company Overview</button>
-      <button id="scale-btn-meso" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false" title="Business Area">Business Area</button>
-      <button id="scale-btn-micro" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false" title="Record Detail">Record Detail</button>
+      <button id="scale-btn-macro" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="true" title="Company Overview">Company Overview</button>
+      <button id="scale-btn-meso" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="false" title="Business Area">Business Area</button>
+      <button id="scale-btn-micro" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="false" title="Record Detail">Record Detail</button>
     </div>
     <div class="imp-view-bar" role="group" aria-label="View Switcher" style="margin-top:4px">
-      <button id="view-btn-canvas2d" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="true">Map View</button>
-      <button id="view-btn-omnivision_elk" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Business Overview</button>
-      <button id="view-btn-imperium_cytoscape" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Interactive Map</button>
-      <button id="view-btn-timeline" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Business History</button>
-      <button id="view-btn-table" type="button" style="padding:2px 6px;font-size:9.5px" aria-pressed="false">Table</button>
+      <button id="view-btn-canvas2d" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="true">Map View</button>
+      <button id="view-btn-omnivision_elk" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="false">Business Overview</button>
+      <button id="view-btn-imperium_cytoscape" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="false">Interactive Map</button>
+      <button id="view-btn-timeline" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="false">Business History</button>
+      <button id="view-btn-table" type="button" style="padding:2px 6px;font-size:11px" aria-pressed="false">Table</button>
     </div>
     <div id="caplab-scale-detail" class="caplab-detail">Levels: loading...</div>
   </div>
@@ -1326,7 +1407,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
   <div class="v20-group-row" style="justify-content:space-between">
     <strong id="imp-view-title" style="font-size:11px;letter-spacing:.07em">INTERACTIVE BUSINESS MAP</strong>
     <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <select id="imp-context-sel" aria-label="Workspace View Focus" title="Select visual area focus (does not run calculations)" style="padding:2px 5px;font-size:9.5px;background:#0a0f18;color:var(--text);border:1px solid var(--hairline)">
+      <select id="imp-context-sel" aria-label="Workspace View Focus" title="Select visual area focus (does not run calculations)" style="padding:2px 5px;font-size:11px;background:#0a0f18;color:var(--text);border:1px solid var(--hairline)">
         <option value="business">Area: Business</option>
         <option value="financial">Area: Financials</option>
         <option value="rea">Area: Reconstruction</option>
@@ -1367,10 +1448,10 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     </div>
     <div id="v20-tour-step-box" class="v20-tour-step" aria-live="polite" style="display:none"></div>
     <div class="v20-tour-btns" id="v20-tour-nav" style="display:none">
-      <button id="v20-tour-prev" type="button" style="padding:2px 8px;font-size:9.5px">Prev</button>
-      <button id="v20-tour-next" type="button" style="padding:2px 8px;font-size:9.5px">Next</button>
-      <button id="v20-tour-stop" type="button" style="padding:2px 8px;font-size:9.5px">Stop</button>
-      <button id="v20-tour-reset" type="button" style="padding:2px 8px;font-size:9.5px">Reset View</button>
+      <button id="v20-tour-prev" type="button" style="padding:2px 8px;font-size:11px">Prev</button>
+      <button id="v20-tour-next" type="button" style="padding:2px 8px;font-size:11px">Next</button>
+      <button id="v20-tour-stop" type="button" style="padding:2px 8px;font-size:11px">Stop</button>
+      <button id="v20-tour-reset" type="button" style="padding:2px 8px;font-size:11px">Reset View</button>
       <span id="v20-tour-progress" class="caplab-detail">Step 0 / 0</span>
     </div>
   </div>
@@ -1385,16 +1466,16 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
     <span id="imp-crosswalk-chip" class="imp-crosswalk-chip" aria-live="polite">SELECTED: NONE</span>
     <span id="imp-renderer-chip" class="imp-crosswalk-chip">CANVAS2D_2.75D · THREEJS=HOLD_DELL</span>
     <button id="imp-exploded-toggle" class="imp-ctx-chip" type="button" aria-pressed="false" title="Spread out or collapse the 9 business area layout">EXPLODE</button>
-    <input id="imp-district-search" type="search" aria-label="Filter 9 business areas" placeholder="Find business area..." style="padding:2px 6px;font-size:9.5px;background:#070d14;color:#e6eff7;border:1px solid var(--hairline-hi);width:130px">
+    <input id="imp-district-search" type="search" aria-label="Filter 9 business areas" placeholder="Find business area..." style="padding:2px 6px;font-size:11px;background:#070d14;color:#e6eff7;border:1px solid var(--hairline-hi);width:130px">
     <span class="caplab-detail">Changing lens does not alter totals</span>
   </div>
   <section id="v22-command-rail" class="v22-rail" aria-label="Unified Sovereign Command Rail (Read-Only)">
     <div class="v22-rail-row">
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-        <strong style="font-size:9.5px;letter-spacing:.07em;color:#9ff4ee">UNIFIED WORKSPACE</strong>
-        <input id="v22-quick-query" type="search" aria-label="Ask XAELI or search unified workspace" placeholder="Ask XAELI / search records..." style="padding:2px 7px;font-size:9.5px;background:#050b12;color:#e6eff7;border:1px solid #35546c;width:190px">
-        <button id="v22-sync-btn" type="button" style="padding:2px 8px;font-size:9px">Sync Snapshot</button>
-        <label style="font-size:8.5px;color:#a9bac9;display:inline-flex;align-items:center;gap:4px">
+        <strong style="font-size:11px;letter-spacing:.07em;color:#9ff4ee">UNIFIED WORKSPACE</strong>
+        <input id="v22-quick-query" type="search" aria-label="Ask XAELI or search unified workspace" placeholder="Ask XAELI / search records..." style="padding:2px 7px;font-size:11px;background:#050b12;color:#e6eff7;border:1px solid #35546c;width:190px">
+        <button id="v22-sync-btn" type="button" style="padding:2px 8px;font-size:10.5px">Sync Snapshot</button>
+        <label style="font-size:10.5px;color:#a9bac9;display:inline-flex;align-items:center;gap:4px">
           History:
           <input id="v22-history-slider" type="range" min="0" max="3" step="1" value="3" aria-label="Scrub Business History date" style="width:88px;accent-color:#4ec4bd">
           <span id="v22-asof-badge" class="v22-identity-pill">AS_OF: 2026-10-15</span>
@@ -1417,17 +1498,17 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
         <span class="v22-conduit-arrow" aria-hidden="true">-&gt;</span>
         <button type="button" class="v22-conduit-node" data-conduit-stage="visual">Visual</button>
       </div>
-      <button id="v22-dock-toggle" type="button" aria-expanded="true" aria-controls="v22-sync-grid" style="padding:2px 7px;font-size:8.5px">Collapse Evidence Dock</button>
+      <button id="v22-dock-toggle" type="button" aria-expanded="true" aria-controls="v22-sync-grid" style="padding:2px 7px;font-size:10.5px">Collapse Evidence Dock</button>
     </div>
     <div id="v22-sync-grid" class="v22-sync-grid">
       <div id="v22-sync-dock" class="v22-dock" aria-live="polite">
         <div id="v22-inspector-summary" style="color:#9ff4ee;font-weight:700">STATE: Awaiting /api/imperium/unified-workspace (read-only)</div>
         <div id="v22-inspector-nnpwp" style="color:#cfe2f4">NOW: — | CHANGED: — | NEXT: — | WHY: — | PROOF: —</div>
         <div id="v22-knowledge-anchors" style="display:flex;flex-wrap:wrap;gap:4px"></div>
-        <div id="v22-proposals-layer" style="color:#7cd4d0;font-size:8.5px">Proposed Improvements ($0.00 financial impact): 0 loaded</div>
+        <div id="v22-proposals-layer" style="color:#7cd4d0;font-size:10.5px">Proposed Improvements ($0.00 financial impact): 0 loaded</div>
       </div>
       <div class="v22-minimap-wrap" aria-label="Interactive Overview Mini-Map">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:8px;color:#a9bac9;letter-spacing:.05em">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#a9bac9;letter-spacing:.05em">
           <span>OVERVIEW MINI-MAP</span>
           <span id="v22-minimap-tier">MESO</span>
         </div>
@@ -1499,7 +1580,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
         <strong>REA / Brain Trust (LLM-Grounded)</strong>
         <div class="v38-brief-actions">
           <span id="v41-coverage-badge" class="v38-openmct-badge">SYNCING</span>
-          <button id="rea-brain-trust-close" type="button" style="padding:2px 6px;font-size:9px" aria-label="Close REA and Brain Trust">x</button>
+          <button id="rea-brain-trust-close" type="button" style="padding:2px 6px;font-size:10.5px" aria-label="Close REA and Brain Trust">x</button>
         </div>
       </div>
       <div id="v41-kpi-grid" class="v41-kpi-grid" aria-label="Self-REA Health Metrics"></div>
@@ -1561,7 +1642,7 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
       <span><i class="sw" style="background:#22C55E;border-color:#22C55E"></i>[OBS] Observed</span>
       <span><i class="sw" style="background:#38BDF8;border-color:#38BDF8"></i>[DRV] Derived</span>
       <span><i class="sw dashed" style="border-color:#F59E0B"></i>[HYP] Candidate</span>
-      <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#64748B"></i>[MISS] Missing</span>
+      <span><i class="sw" style="background:transparent;border-style:dotted;border-color:#8da0b5"></i>[MISS] Missing</span>
       <span><i class="sw" style="background:#0D131F;border-width:2px;border-color:#F59E0B"></i>[QUAR] Quarantine</span>
     </div>
     <div id="emet-gov-bar" role="status" aria-label="Control Gate Governance Locks">
@@ -1582,6 +1663,8 @@ button.active{border-color:var(--lens-accent);color:var(--lens-accent);backgroun
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
 const webglCanvas = document.getElementById('stage-webgl');
+const webglOverlayCanvas = document.getElementById('stage-webgl-overlay');
+const webglOverlayCtx = webglOverlayCanvas ? webglOverlayCanvas.getContext('2d') : null;
 const sliceCanvas = document.getElementById('slice-canvas');
 const sliceCtx = sliceCanvas.getContext('2d');
 const tooltip = document.getElementById('tooltip');
@@ -1860,6 +1943,13 @@ function resize() {
       webglCanvas.style.width = vp.w + 'px';
       webglCanvas.style.height = vp.h + 'px';
     }
+  }
+  if (webglOverlayCanvas && webglOverlayCtx) {
+    webglOverlayCanvas.width = Math.floor(vp.w * dpr);
+    webglOverlayCanvas.height = Math.floor(vp.h * dpr);
+    webglOverlayCanvas.style.width = vp.w + 'px';
+    webglOverlayCanvas.style.height = vp.h + 'px';
+    webglOverlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   if (typeof renderUPlotTelemetryStrip === 'function') {
     renderUPlotTelemetryStrip();
@@ -3027,7 +3117,9 @@ function drawEmetOctagonIndicator(center, size, active) {
   ctx.restore();
 }
 
-function drawFocusReticle(ent, center) {
+function drawFocusReticle(ent, center, targetCtx) {
+  const gctx = targetCtx || ctx;
+  if (!gctx) return;
   // Visually distinct architectural corner brackets strictly tagged PRESENTATION_INTERPOLATION.
   // Never resembles an EMET octagonal qualification seal and never implies qualification.
   const verts = boxVertices(center, ent.size).map(projectPoint);
@@ -3046,14 +3138,14 @@ function drawFocusReticle(ent, center) {
   const isNonQual = NON_QUALIFIABLE_STATES.has(holdState) ||
     (ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED');
 
-  ctx.save();
-  ctx.strokeStyle = holdState === 'STALE_UNQUALIFIED'
+  gctx.save();
+  gctx.strokeStyle = holdState === 'STALE_UNQUALIFIED'
     ? '#eb8f95'
     : isNonQual
       ? '#d8ad5c'
       : '#d8e7f4';
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([]);
+  gctx.lineWidth = 1.6;
+  gctx.setLineDash([]);
 
   // 4 open architectural L-brackets
   const corners = [
@@ -3063,28 +3155,28 @@ function drawFocusReticle(ent, center) {
     [[minX + arm, maxY], [minX, maxY], [minX, maxY - arm]]
   ];
   for (const [a, b, c] of corners) {
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.lineTo(c[0], c[1]);
-    ctx.stroke();
+    gctx.beginPath();
+    gctx.moveTo(a[0], a[1]);
+    gctx.lineTo(b[0], b[1]);
+    gctx.lineTo(c[0], c[1]);
+    gctx.stroke();
   }
 
   const tagText = isNonQual
     ? `FOCUS · PRESENTATION_INTERPOLATION [${holdState}]`
     : 'FOCUS · PRESENTATION_INTERPOLATION';
-  ctx.font = '9.5px ui-monospace, Menlo, monospace';
-  const tw = ctx.measureText(tagText).width;
+  gctx.font = '10px ui-monospace, Menlo, monospace';
+  const tw = gctx.measureText(tagText).width;
   const tx = minX;
   const ty = Math.max(58, minY - 6);
-  ctx.fillStyle = 'rgba(9, 13, 18, 0.92)';
-  ctx.fillRect(tx - 3, ty - 10, tw + 6, 13);
-  ctx.strokeStyle = isNonQual ? '#7d6233' : '#4d6478';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(tx - 3, ty - 10, tw + 6, 13);
-  ctx.fillStyle = isNonQual ? '#e8c47a' : '#d8e7f4';
-  ctx.fillText(tagText, tx, ty);
-  ctx.restore();
+  gctx.fillStyle = 'rgba(9, 13, 18, 0.92)';
+  gctx.fillRect(tx - 3, ty - 11, tw + 6, 14);
+  gctx.strokeStyle = isNonQual ? '#7d6233' : '#4d6478';
+  gctx.lineWidth = 1;
+  gctx.strokeRect(tx - 3, ty - 11, tw + 6, 14);
+  gctx.fillStyle = isNonQual ? '#e8c47a' : '#d8e7f4';
+  gctx.fillText(tagText, tx, ty);
+  gctx.restore();
 }
 
 function pointInPoly(px, py, poly) {
@@ -3147,6 +3239,159 @@ function getZoomTier() {
   return z < 0.78 ? 'MACRO' : (z < 1.38 ? 'MESO' : 'MICRO');
 }
 
+/* ===== V47 Industrial Digital Twin: 3-Level Visual Disclosure & Owner Grammar ===== */
+const disclosureState = window.disclosureState = {
+  level: 1,
+  activeOwnerNav: 'overview',
+  routingStyle: 'ORTHOGONAL_SHARED_CORRIDORS'
+};
+
+function getEntityIndustrialMeta(ent) {
+  if (!ent || !state.scene || !state.scene.industrial_twin || !state.scene.industrial_twin.entity_classifications) {
+    return null;
+  }
+  return state.scene.industrial_twin.entity_classifications[ent.id] || null;
+}
+
+function ownerOntologyTag(ent) {
+  const meta = getEntityIndustrialMeta(ent);
+  if (meta && meta.ontology_class) return meta.ontology_class;
+  const id = String((ent && ent.id) || '');
+  if (id.startsWith('intake:equipment:')) return 'PHYSICAL_ASSET';
+  if (isCandidateHypothesis(ent)) return 'HYPOTHESIS';
+  return 'CONCEPTUAL_BUSINESS_ASSEMBLY';
+}
+
+function isActionableExceptionEntity(ent) {
+  if (!ent) return false;
+  const id = String(ent.id || '');
+  const st = String(ent.status || ent.hold_state || '').toUpperCase();
+  const role = String((ent.style && ent.style.role) || '').toLowerCase();
+  if (id.startsWith('audit:finding:') || id.startsWith('audit:xcsv:')) return true;
+  if (role.includes('overbilling') || role.includes('underbilling') || role.includes('duplicate') || role.includes('discrepancy')) return true;
+  if (st.includes('DISPUT') || st.includes('EXPIRED') || st.includes('OVERDUE')) return true;
+  if (id.startsWith('intake:equipment:') && st.includes('HOLD')) return true;
+  return false;
+}
+
+function isEntityVisibleInDisclosure(ent) {
+  if (!ent) return false;
+  const lvl = Number(disclosureState.level) || 1;
+  if (state.workspace === 'rea' || lvl >= 3) return true;
+  const id = String(ent.id || '');
+  if (state.selectedId === id || state.hoverId === id) return true;
+  if (id.startsWith('audit:hypothesis:') || id.startsWith('intake:ast:') || id.startsWith('intake:famix:') || id.startsWith('intake:xref_sym:')) {
+    return false;
+  }
+  if (id.startsWith('gate:stop:') || id === 'gate:resum_latch' || id === 'gate:stale_artifact_guard' || id === 'intake:zip_xml_seal' || id === 'intake:sha256_stamp') {
+    return false;
+  }
+  if (id.startsWith('intake:anchor:')) return false;
+  if (lvl === 1) {
+    if (
+      id === 'intake:chassis' ||
+      id === 'audit:core_frame' ||
+      id === 'audit:receivable_chamber' ||
+      id === 'gate:emet_claim_lattice' ||
+      id === 'surface:seer_lens'
+    ) {
+      return true;
+    }
+    if (isActionableExceptionEntity(ent)) return true;
+    if (id.startsWith('intake:equipment:')) return true;
+    return false;
+  }
+  // Level 2: Operational Inspection (workflows, equipment, jobs, financials, adapters, exceptions)
+  return true;
+}
+
+function ownerDisplayLabelFor(ent, lvl) {
+  if (!ent) return '';
+  const level = Number(lvl || disclosureState.level) || 1;
+  const meta = getEntityIndustrialMeta(ent);
+  if (level <= 2) {
+    let raw = (meta && meta.owner_label) ? String(meta.owner_label) : '';
+    const id = String(ent.id || '');
+    const insp = (ent.inspector && typeof ent.inspector === 'object') ? ent.inspector : {};
+    if (!raw) {
+      if (id === 'intake:chassis') raw = `Source Records (${String(state.dataset || 'Workbook').replace(/_/g, ' ')})`;
+      else if (id === 'audit:core_frame') raw = `Cash & Billing Exposure ($${insp.identified_exposure_usd || '0.00'})`;
+      else if (id === 'audit:receivable_chamber') raw = `Collections & Receivables ($${insp.outstanding_receivables_usd || '0.00'})`;
+      else if (id === 'gate:emet_claim_lattice') raw = 'Risk & Review Gate (Hold)';
+      else if (id === 'surface:seer_lens') raw = 'Owner Console (Read-Only)';
+      else if (id.startsWith('audit:finding:')) raw = `${insp.subject || 'Billing Review'} ($${insp.exposure_usd || '0.00'})`;
+      else if (id.startsWith('audit:receivable:')) raw = `Invoice ${insp.invoice_id || id.split(':').pop()} ($${insp.outstanding_usd || '0.00'})`;
+      else if (id.startsWith('intake:equipment:')) raw = `Equipment ${insp.asset_id || id.split(':').pop()}`;
+      else if (id.startsWith('intake:employee:')) raw = `Crew ${insp.employee_id || id.split(':').pop()}`;
+      else if (id.startsWith('adapter:')) raw = String(insp.label || ent.label || '').split('(')[0].trim();
+      else raw = String(ent.label || id);
+    }
+    // Never leak Python filenames or internal engineering codenames in Level 1/2
+    raw = raw.replace(/\b[A-Za-z0-9_/-]+\.py\b/gi, 'Analysis Module');
+    return sanitizeVisibleGateText(raw);
+  }
+  return sanitizeVisibleGateText(ent.label || ent.id);
+}
+
+function isFilamentVisibleInDisclosure(fil, effectiveChain) {
+  if (!fil) return false;
+  const lvl = Number(disclosureState.level) || 1;
+  if (state.workspace === 'rea' || lvl >= 3) return true;
+  if (state.selectedId && (fil.id === state.selectedId || fil.from_id === state.selectedId || fil.to_id === state.selectedId)) return true;
+  if (effectiveChain && effectiveChain.has(fil.id)) return true;
+  if (lvl === 1) {
+    // At overview scale, suppress fine-grained per-row filaments and show clean primary area corridors only
+    const fid = String(fil.from_id || '');
+    const tid = String(fil.to_id || '');
+    const primarySet = new Set(['intake:chassis', 'audit:core_frame', 'audit:receivable_chamber', 'gate:emet_claim_lattice', 'surface:seer_lens']);
+    if (primarySet.has(fid) && primarySet.has(tid)) return true;
+    if (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' || fil.kind === 'SURFACE_INSPECTION_CONDUIT') return true;
+    return false;
+  }
+  return true;
+}
+
+function computeOrthogonalCorridorPoints(aPos, bPos, fil) {
+  const kind = String((fil && fil.kind) || '');
+  let laneOffset = 0;
+  let trunkY = Math.max(aPos[1], bPos[1]) + 0.55;
+  if (kind.includes('RECEIVABLE')) {
+    laneOffset = 1.65;
+    trunkY = Math.min(aPos[1], bPos[1]) - 0.15;
+  } else if (kind.includes('FINDING')) {
+    laneOffset = -0.65;
+    trunkY = Math.max(aPos[1], bPos[1]) + 0.72;
+  } else if (kind.includes('ADAPTER') || kind.includes('RECONSTRUCTED')) {
+    laneOffset = 0.75;
+    trunkY = Math.max(aPos[1], bPos[1]) + 0.42;
+  } else {
+    laneOffset = -1.25;
+  }
+  const midX = (aPos[0] + bPos[0]) * 0.5;
+  const corridorZ = (aPos[2] + bPos[2]) * 0.5 + laneOffset * 0.35;
+  return [
+    [aPos[0], aPos[1], aPos[2]],
+    [aPos[0], trunkY, aPos[2]],
+    [midX, trunkY, aPos[2]],
+    [midX, trunkY, corridorZ],
+    [midX, trunkY, bPos[2]],
+    [bPos[0], trunkY, bPos[2]],
+    [bPos[0], bPos[1], bPos[2]]
+  ];
+}
+
+function setDisclosureLevel(nextLevel) {
+  const parsed = Math.max(1, Math.min(3, Number(nextLevel) || 1));
+  disclosureState.level = parsed;
+  for (const btn of document.querySelectorAll('#disclosure-level-group [data-disclosure-level]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.getAttribute('data-disclosure-level')) === parsed));
+  }
+  const retBtn = document.getElementById('btn-return-overview');
+  if (retBtn) retBtn.classList.toggle('visible', parsed > 1 || Boolean(state.selectedId));
+  state.dirty = true;
+  scheduleRender();
+}
+
 function classifySemanticEntityModel(ent) {
   const txt = [
     ent && ent.id,
@@ -3172,6 +3417,23 @@ function classifySemanticEntityModel(ent) {
     return 'ledger';
   }
   return 'prism';
+}
+
+function classifyIndustrialAssemblyModel(ent) {
+  const meta = (typeof getEntityIndustrialMeta === 'function') ? getEntityIndustrialMeta(ent) : null;
+  if (meta && meta.assembly_family) {
+    if (meta.assembly_family === 'fleet_equipment') return 'equipment';
+    if (meta.assembly_family === 'risk_assurance') return 'gate';
+    if (meta.assembly_family === 'cash_accounts' || meta.assembly_family === 'revenue_collections') return 'vessel';
+    if (meta.assembly_family === 'operations_execution') return 'skid';
+    if (meta.assembly_family === 'expenses_procurement' || meta.assembly_family === 'records_evidence') return 'manifold';
+    if (meta.assembly_family === 'payroll_workforce') return 'station';
+  }
+  const semantic = classifySemanticEntityModel(ent);
+  if (semantic === 'ledger') return 'vessel';
+  if (semantic === 'compliance') return 'station';
+  if (semantic === 'prism') return 'manifold';
+  return semantic;
 }
 
 function toggleClarity4K() {
@@ -3214,6 +3476,9 @@ function updateRendererToggleUI() {
   }
   if (webglCanvas) {
     webglCanvas.classList.toggle('active', activeWebGL);
+  }
+  if (webglOverlayCanvas) {
+    webglOverlayCanvas.classList.toggle('active', activeWebGL);
   }
   if (canvas) {
     canvas.classList.toggle('hidden-by-webgl', activeWebGL);
@@ -3423,9 +3688,10 @@ async function initWebGLRenderer() {
 }
 
 function webglSemanticHexFor(ent) {
+  // ISA-101 / EEMUA 201 muted industrial hierarchy:
+  // Neutral slate/steel for normal structures; crimson/amber reserved strictly for actionable exceptions.
   const role = String((ent && ent.style && ent.style.role) || '').toLowerCase();
-  const status = String((ent && ent.status) || '').toUpperCase();
-  const obsClass = String((ent && ent.observation_class) || '').toUpperCase();
+  const status = String((ent && ent.status) || ent.hold_state || '').toUpperCase();
   if (
     role.includes('overbilling') ||
     role.includes('discrepancy') ||
@@ -3438,39 +3704,35 @@ function webglSemanticHexFor(ent) {
     return 0xef4444;
   }
   if (
-    isHoldQuarantineEntity(ent) ||
     role.includes('underbilling') ||
     role.includes('duplicate') ||
     role.includes('quarantine') ||
-    role.includes('hold') ||
-    status.includes('HOLD')
+    status.includes('EXPIRED') ||
+    status.includes('OVERDUE') ||
+    (isActionableExceptionEntity(ent) && status.includes('HOLD'))
   ) {
     return 0xf59e0b;
   }
   if (
     isDetachedReceivable(ent) ||
-    role.includes('missing') ||
     role.includes('detached') ||
-    status.includes('MISSING') ||
-    status.includes('UNAVAILABLE')
+    role.includes('receivable')
   ) {
-    return 0x64748b;
+    return 0x2dd4bf;
   }
   if (
-    role.includes('verified') ||
-    role.includes('coupled') ||
-    role.includes('seal') ||
     role.includes('intake_chassis') ||
-    obsClass === 'OBSERVED_ARTIFACT' ||
-    obsClass === 'OBSERVED'
+    role.includes('seal') ||
+    role.includes('coupled') ||
+    role.includes('surface_lens')
   ) {
-    return 0x22c55e;
+    return 0x38bdf8;
   }
-  return 0x38bdf8;
+  return 0x64748b;
 }
 
-function addSemanticPickable(group, pickList, mesh, ent) {
-  mesh.userData = { entityId: ent.id, obj: ent };
+function addSemanticPickable(group, pickList, mesh, ent, partName) {
+  mesh.userData = { entityId: ent.id, obj: ent, partName: partName || 'body' };
   group.add(mesh);
   if (pickList) pickList.push(mesh);
   return mesh;
@@ -3521,7 +3783,6 @@ function buildPrismLODMesh(THREE, sx, sy, sz, accentHex, bodyColor, opacity, act
 
 function buildEquipmentModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, pickList) {
   const grp = new THREE.Group();
-  grp.userData = { modelKind: 'equipment', lodTier: 'DETAIL' };
   const s = Math.max(0.45, Math.min(sx, sz) * 0.85);
   const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
   const edgeOp = active ? (isSel ? 1.0 : Math.max(0.35, 0.85 * focusScale)) : 0.16;
@@ -3530,44 +3791,70 @@ function buildEquipmentModel(THREE, sx, sy, sz, accentHex, opacity, active, isSe
     roughness: 0.32, metalness: 0.72, transparent: opacity < 0.98, opacity
   });
   const steelMat = new THREE.MeshStandardMaterial({
-    color: 0x64748b, roughness: 0.28, metalness: 0.84, transparent: opacity < 0.98, opacity
+    color: 0x88a8b6, roughness: 0.28, metalness: 0.84, transparent: opacity < 0.98, opacity
   });
   const accentMat = new THREE.MeshStandardMaterial({
     color: accentHex, emissive: accentHex, emissiveIntensity: isSel ? 0.60 : 0.28,
     roughness: 0.24, metalness: 0.45, transparent: opacity < 0.98, opacity: Math.min(1, opacity * 0.96)
   });
-  // Chassis base
-  const chassisGeo = new THREE.BoxGeometry(s * 1.15, Math.max(0.16, sy * 0.30), s * 0.68);
-  const chassis = addSemanticPickable(grp, pickList, new THREE.Mesh(chassisGeo, frameMat), ent);
+  const textSig = `${ent.id || ''} ${ent.label || ''} ${ent.kind || ''}`.toLowerCase();
+  const isWellhead = /frac|well|tree|valve|manifold|iron|pump|spm/.test(textSig);
+  grp.userData = { modelKind: 'equipment', equipmentArchetype: isWellhead ? 'frac-tree' : 'tow-truck', lodTier: 'DETAIL' };
+
+  if (isWellhead) {
+    // Frac-tree / pressure-iron wellhead stack (aligned with dispater-web/equipment-models.mjs; illustrative only)
+    const baseGeo = new THREE.CylinderGeometry(s * 0.68, s * 0.72, Math.max(0.10, sy * 0.16), 24);
+    const base = addSemanticPickable(grp, pickList, new THREE.Mesh(baseGeo, frameMat), ent, 'skid_base');
+    base.position.y = -sy * 0.32;
+    addCrispBevelEdges(THREE, grp, baseGeo, edgeColor, edgeOp);
+    const stemGeo = new THREE.CylinderGeometry(s * 0.16, s * 0.20, Math.max(0.46, sy * 0.95), 20);
+    const stem = addSemanticPickable(grp, pickList, new THREE.Mesh(stemGeo, steelMat), ent, 'wellhead_stack');
+    stem.position.y = sy * 0.08;
+    for (const fy of [-sy * 0.14, sy * 0.08, sy * 0.30]) {
+      const flGeo = new THREE.CylinderGeometry(s * 0.27, s * 0.27, 0.06, 18);
+      const fl = addSemanticPickable(grp, pickList, new THREE.Mesh(flGeo, frameMat), ent, 'forged_flange');
+      fl.position.y = fy;
+    }
+    const wingGeo = new THREE.CylinderGeometry(s * 0.08, s * 0.08, s * 0.92, 12);
+    wingGeo.rotateZ(Math.PI / 2);
+    const wing = addSemanticPickable(grp, pickList, new THREE.Mesh(wingGeo, steelMat), ent, 'lateral_flow_wing');
+    wing.position.y = sy * 0.12;
+    const wheelGeo = new THREE.TorusGeometry(s * 0.15, Math.max(0.02, s * 0.03), 8, 18);
+    for (const dir of [-1, 1]) {
+      const wh = addSemanticPickable(grp, pickList, new THREE.Mesh(wheelGeo, accentMat), ent, 'handwheel_valve');
+      wh.position.set(dir * s * 0.42, sy * 0.12, s * 0.18);
+    }
+    const capGauge = addSemanticPickable(grp, pickList, new THREE.Mesh(new THREE.CylinderGeometry(s * 0.12, s * 0.12, 0.08, 14), accentMat), ent, 'crown_cap_gauge');
+    capGauge.position.set(0, sy * 0.56, 0);
+    return grp;
+  }
+
+  // Heavy-duty recovery / field truck (aligned with dispater-web/equipment-models.mjs; illustrative only)
+  const chassisGeo = new THREE.BoxGeometry(s * 1.18, Math.max(0.14, sy * 0.26), s * 0.68);
+  const chassis = addSemanticPickable(grp, pickList, new THREE.Mesh(chassisGeo, frameMat), ent, 'truck_chassis');
   chassis.position.y = -sy * 0.18;
   addCrispBevelEdges(THREE, grp, chassisGeo, edgeColor, edgeOp);
-  // Wheels / skids
-  const wheelGeo = new THREE.CylinderGeometry(s * 0.16, s * 0.16, s * 0.12, 12);
+  const wheelGeo = new THREE.CylinderGeometry(s * 0.16, s * 0.16, s * 0.12, 14);
   wheelGeo.rotateX(Math.PI / 2);
   for (const wx of [-s * 0.38, s * 0.38]) {
     for (const wz of [-s * 0.38, s * 0.38]) {
-      const wheel = new THREE.Mesh(wheelGeo, steelMat);
+      const wheel = addSemanticPickable(grp, pickList, new THREE.Mesh(wheelGeo, steelMat), ent, 'axle_wheel');
       wheel.position.set(wx, -sy * 0.34, wz);
-      grp.add(wheel);
     }
   }
-  // Manifold cylinder stack
-  const cylGeo = new THREE.CylinderGeometry(s * 0.13, s * 0.15, Math.max(0.24, sy * 0.56), 14);
-  const cylA = addSemanticPickable(grp, pickList, new THREE.Mesh(cylGeo, steelMat), ent);
-  cylA.position.set(-s * 0.24, sy * 0.14, 0);
-  const cylB = new THREE.Mesh(cylGeo, steelMat);
-  cylB.position.set(-s * 0.02, sy * 0.14, 0);
-  grp.add(cylB);
-  // Angled boom arm
-  const boomGeo = new THREE.BoxGeometry(s * 0.88, s * 0.11, s * 0.13);
-  const boom = new THREE.Mesh(boomGeo, accentMat);
-  boom.position.set(s * 0.26, sy * 0.34, 0);
+  const cabGeo = new THREE.BoxGeometry(s * 0.42, Math.max(0.24, sy * 0.52), s * 0.62);
+  const cab = addSemanticPickable(grp, pickList, new THREE.Mesh(cabGeo, frameMat), ent, 'operator_cab');
+  cab.position.set(-s * 0.28, sy * 0.14, 0);
+  addCrispBevelEdges(THREE, grp, cabGeo, edgeColor, edgeOp);
+  const cylGeo = new THREE.CylinderGeometry(s * 0.11, s * 0.13, Math.max(0.22, sy * 0.48), 14);
+  const cylA = addSemanticPickable(grp, pickList, new THREE.Mesh(cylGeo, steelMat), ent, 'hydraulic_mast');
+  cylA.position.set(s * 0.04, sy * 0.14, 0);
+  const boomGeo = new THREE.BoxGeometry(s * 0.86, s * 0.11, s * 0.13);
+  const boom = addSemanticPickable(grp, pickList, new THREE.Mesh(boomGeo, accentMat), ent, 'recovery_boom');
+  boom.position.set(s * 0.30, sy * 0.34, 0);
   boom.rotation.z = 0.42;
-  grp.add(boom);
-  // Gauge cap
-  const gauge = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.11, s * 0.11, s * 0.07, 12), accentMat);
-  gauge.position.set(-s * 0.13, sy * 0.45, 0);
-  grp.add(gauge);
+  const beacon = addSemanticPickable(grp, pickList, new THREE.Mesh(new THREE.CylinderGeometry(s * 0.09, s * 0.09, 0.07, 12), accentMat), ent, 'beacon_cap');
+  beacon.position.set(-s * 0.28, sy * 0.44, 0);
   return grp;
 }
 
@@ -3690,11 +3977,104 @@ function buildGateArchModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel
   return grp;
 }
 
+function buildIndustrialFacilityModel(THREE, kind, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, pickList) {
+  const grp = new THREE.Group();
+  grp.userData = { modelKind: kind, ontologyClass: ownerOntologyTag(ent), lodTier: 'DETAIL' };
+  const edgeColor = isSel ? 0xeef6fc : isHov ? 0xfef08a : accentHex;
+  const edgeOp = active ? (isSel ? 0.96 : Math.max(0.28, 0.72 * focusScale)) : 0.14;
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: 0x131c2b,
+    emissive: accentHex,
+    emissiveIntensity: isSel ? 0.28 : 0.08,
+    roughness: 0.44,
+    metalness: 0.62,
+    transparent: opacity < 0.98,
+    opacity
+  });
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.34,
+    metalness: 0.78,
+    transparent: opacity < 0.98,
+    opacity
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: accentHex,
+    emissive: accentHex,
+    emissiveIntensity: isSel ? 0.48 : 0.18,
+    roughness: 0.28,
+    metalness: 0.45,
+    transparent: opacity < 0.98,
+    opacity: Math.min(1, opacity * 0.96)
+  });
+  const w = Math.max(0.55, sx * 0.88);
+  const d = Math.max(0.55, sz * 0.88);
+  const baseGeo = new THREE.BoxGeometry(w, Math.max(0.10, sy * 0.18), d);
+  const baseMesh = addSemanticPickable(grp, pickList, new THREE.Mesh(baseGeo, hullMat), ent, 'skid_foundation');
+  baseMesh.position.y = -sy * 0.36;
+  addCrispBevelEdges(THREE, grp, baseGeo, edgeColor, edgeOp);
+
+  if (kind === 'vessel') {
+    const r = Math.max(0.22, Math.min(w, d) * 0.34);
+    const cylGeo = new THREE.CylinderGeometry(r, r, Math.max(0.35, sy * 0.74), 20);
+    const tank = addSemanticPickable(grp, pickList, new THREE.Mesh(cylGeo, steelMat), ent, 'storage_vessel');
+    tank.position.y = sy * 0.06;
+    addCrispBevelEdges(THREE, grp, cylGeo, edgeColor, edgeOp * 0.85);
+    const domeGeo = new THREE.CylinderGeometry(r * 0.45, r * 0.55, Math.max(0.08, sy * 0.14), 16);
+    const dome = addSemanticPickable(grp, pickList, new THREE.Mesh(domeGeo, trimMat), ent, 'vessel_crown');
+    dome.position.y = sy * 0.48;
+    return grp;
+  }
+
+  if (kind === 'skid') {
+    const drumR = Math.max(0.14, Math.min(w, d) * 0.22);
+    const drumGeo = new THREE.CylinderGeometry(drumR, drumR, w * 0.80, 16);
+    drumGeo.rotateZ(Math.PI / 2);
+    for (const dz of [-d * 0.22, d * 0.22]) {
+      const drum = addSemanticPickable(grp, pickList, new THREE.Mesh(drumGeo, steelMat), ent, 'separator_vessel');
+      drum.position.set(0, sy * 0.04, dz);
+    }
+    const hdrGeo = new THREE.CylinderGeometry(drumR * 0.36, drumR * 0.36, d * 0.84, 12);
+    hdrGeo.rotateX(Math.PI / 2);
+    const hdr = addSemanticPickable(grp, pickList, new THREE.Mesh(hdrGeo, trimMat), ent, 'process_header');
+    hdr.position.set(w * 0.24, sy * 0.28, 0);
+    return grp;
+  }
+
+  if (kind === 'station') {
+    const cabinGeo = new THREE.BoxGeometry(w * 0.78, Math.max(0.30, sy * 0.62), d * 0.72);
+    const cabin = addSemanticPickable(grp, pickList, new THREE.Mesh(cabinGeo, hullMat), ent, 'control_shelter');
+    cabin.position.y = sy * 0.04;
+    addCrispBevelEdges(THREE, grp, cabinGeo, edgeColor, edgeOp);
+    const roofGeo = new THREE.BoxGeometry(w * 0.86, 0.06, d * 0.80);
+    const roof = new THREE.Mesh(roofGeo, trimMat);
+    roof.position.y = sy * 0.38;
+    grp.add(roof);
+    return grp;
+  }
+
+  // manifold (stepped pipe rack & port header)
+  const rackGeo = new THREE.BoxGeometry(w * 0.86, Math.max(0.20, sy * 0.44), d * 0.66);
+  const rack = addSemanticPickable(grp, pickList, new THREE.Mesh(rackGeo, hullMat), ent, 'manifold_frame');
+  rack.position.y = -sy * 0.05;
+  addCrispBevelEdges(THREE, grp, rackGeo, edgeColor, edgeOp);
+  const pipeR = Math.max(0.05, Math.min(w, d) * 0.08);
+  const pipeGeo = new THREE.CylinderGeometry(pipeR, pipeR, w * 0.90, 12);
+  pipeGeo.rotateZ(Math.PI / 2);
+  for (const pz of [-d * 0.18, 0, d * 0.18]) {
+    const pMesh = addSemanticPickable(grp, pickList, new THREE.Mesh(pipeGeo, pz === 0 ? trimMat : steelMat), ent, 'corridor_pipe');
+    pMesh.position.set(0, sy * 0.26, pz);
+  }
+  return grp;
+}
+
 function buildSemanticLODAssembly(THREE, modelKind, sx, sy, sz, accentHex, bodyColor, opacity, active, isSel, isHov, focusScale, ent, zoomTier, pickList) {
   const isMacro = zoomTier === 'MACRO';
   const macroPick = (active && isMacro) ? pickList : null;
   const detailPick = (active && !isMacro) ? pickList : null;
-  const macroNode = buildPrismLODMesh(THREE, sx, sy, sz, accentHex, bodyColor, opacity, active, isSel, isHov, focusScale, ent, macroPick);
+  const macroNode = (modelKind === 'vessel' || modelKind === 'skid' || modelKind === 'manifold' || modelKind === 'station')
+    ? buildIndustrialFacilityModel(THREE, modelKind, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, macroPick || detailPick)
+    : buildPrismLODMesh(THREE, sx, sy, sz, accentHex, bodyColor, opacity, active, isSel, isHov, focusScale, ent, macroPick);
   let detailNode = macroNode;
   if (modelKind === 'equipment') {
     detailNode = buildEquipmentModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
@@ -3704,6 +4084,8 @@ function buildSemanticLODAssembly(THREE, modelKind, sx, sy, sz, accentHex, bodyC
     detailNode = buildComplianceModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
   } else if (modelKind === 'gate') {
     detailNode = buildGateArchModel(THREE, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
+  } else if (modelKind === 'vessel' || modelKind === 'skid' || modelKind === 'manifold' || modelKind === 'station') {
+    detailNode = buildIndustrialFacilityModel(THREE, modelKind, sx, sy, sz, accentHex, opacity, active, isSel, isHov, focusScale, ent, detailPick);
   } else if (active && !isMacro) {
     // Generic prism remains pickable at MESO/MICRO too
     for (const ch of macroNode.children) {
@@ -3990,6 +4372,7 @@ function syncWebGLScene(entityCenters, effectiveChain) {
   }
 
   for (const ent of (state.scene.entities || [])) {
+    if (!isEntityVisibleInDisclosure(ent)) continue;
     const active = state.activeLayers.has(ent.layer);
     const center = entityCenters.get(ent.id) || entityWorldPos(ent);
     const sx = Math.max(0.25, Number(ent.size && ent.size[0]) || 1);
@@ -4013,7 +4396,7 @@ function syncWebGLScene(entityCenters, effectiveChain) {
 
     const isChamber = String(ent.id || '').includes('chamber') || String(ent.id || '').includes('chassis');
     const bodyColor = isBlueprint ? 0x070b12 : (isChamber ? 0x0d131f : 0x121b2b);
-    const modelKind = isChamber ? 'prism' : classifySemanticEntityModel(ent);
+    const modelKind = (disclosureState.level <= 2 && isChamber) ? classifyIndustrialAssemblyModel(ent) : (isChamber ? 'prism' : classifyIndustrialAssemblyModel(ent));
 
     const group = new THREE.Group();
     group.position.set(center[0], center[1], center[2]);
@@ -4023,8 +4406,8 @@ function syncWebGLScene(entityCenters, effectiveChain) {
     );
     group.add(lodObj);
 
-    // V40: Restrained Focal Rim Contrast on selected and P0 HOLD entities (zero neon slop)
-    if (active && (isSel || isHoldEnt)) {
+    // V40/V47: Restrained Focal Rim Contrast on selected and active exception entities (ISA-101 muted discipline)
+    if (active && (isSel || isActionableExceptionEntity(ent))) {
       const rimGeo = new THREE.BoxGeometry(sx + 0.14, sy + 0.12, sz + 0.14);
       const rimHex = isSel ? 0xeef6fc : (String(ent.status || '').toUpperCase().includes('DISPUT') ? 0xef4444 : 0xf59e0b);
       addCrispBevelEdges(THREE, group, rimGeo, rimHex, isSel ? 0.94 : 0.56);
@@ -4057,39 +4440,34 @@ function syncWebGLScene(entityCenters, effectiveChain) {
   }
 
   for (const fil of (state.scene.filaments || [])) {
+    if (!isFilamentVisibleInDisclosure(fil, effectiveChain)) continue;
     const aPos = entityCenters.get(fil.from_id);
     const bPos = entityCenters.get(fil.to_id);
     if (!aPos || !bPos) continue;
     const fromEnt = state.entityById.get(fil.from_id);
     const toEnt = state.entityById.get(fil.to_id);
+    if (!isEntityVisibleInDisclosure(fromEnt) || !isEntityVisibleInDisclosure(toEnt)) continue;
     const active = fromEnt && toEnt && state.activeLayers.has(fromEnt.layer) && state.activeLayers.has(toEnt.layer);
-    const fHex = (isReaCompareDelta(fil) || String(fil.hold_state || '') === 'HOLD' || isCandidateHypothesis(fil))
+    const isExceptionEdge = isReaCompareDelta(fil) || isCandidateHypothesis(fil) || String(fil.kind || '').includes('DISCREPANCY');
+    const fHex = isExceptionEdge
       ? 0xf59e0b
       : fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT'
-        ? 0x64748b
-        : 0x38bdf8;
-    const fOp = active ? ((state.selectedId === fil.id || effectiveChain.has(fil.id)) ? 0.96 : 0.55) : 0.08;
+        ? 0x2dd4bf
+        : (String(fil.kind || '').includes('PROVENANCE') ? 0x64748b : 0x38bdf8);
+    const inFocus = state.selectedId === fil.id || effectiveChain.has(fil.id);
+    const fOp = active ? (inFocus ? 0.94 : (hasFocusChain ? 0.14 : 0.46)) : 0.08;
     let pts;
-    if (v40.edgeBundles && typeof THREE.CubicBezierCurve3 === 'function') {
-      // V40 Wallinger-style corridor bundling: pull interior control points toward shared layer highway trunk
-      const midX = (aPos[0] + bPos[0]) * 0.5;
-      const trunkY = Math.max(aPos[1], bPos[1]) + (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' ? -0.35 : 0.95);
-      const trunkZ = (aPos[2] + bPos[2]) * 0.25;
-      const curve = new THREE.CubicBezierCurve3(
-        new THREE.Vector3(aPos[0], aPos[1], aPos[2]),
-        new THREE.Vector3(aPos[0] * 0.35 + midX * 0.65, trunkY, aPos[2] * 0.28 + trunkZ * 0.72),
-        new THREE.Vector3(bPos[0] * 0.35 + midX * 0.65, trunkY, bPos[2] * 0.28 + trunkZ * 0.72),
-        new THREE.Vector3(bPos[0], bPos[1], bPos[2])
-      );
-      pts = curve.getPoints(22);
-      if (active && typeof curve.getPoint === 'function' && typeof curve.getTangent === 'function') {
-        const tickP = curve.getPoint(0.54);
-        const tickT = curve.getTangent(0.54);
-        const tickS = new THREE.Vector3(-tickT.z, 0, tickT.x).normalize();
+    if (disclosureState.routingStyle === 'ORTHOGONAL_SHARED_CORRIDORS' || v40.edgeBundles) {
+      const ortho = computeOrthogonalCorridorPoints(aPos, bPos, fil);
+      pts = ortho.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      if (active && pts.length >= 4) {
+        const pMid = pts[2].clone().lerp(pts[4], 0.5);
+        const dir = pts[4].clone().sub(pts[2]).normalize();
+        const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
         const tGeo = new THREE.BufferGeometry().setFromPoints([
-          tickP.clone().addScaledVector(tickT, -0.18).addScaledVector(tickS, 0.11),
-          tickP.clone().addScaledVector(tickT, 0.10),
-          tickP.clone().addScaledVector(tickT, -0.18).addScaledVector(tickS, -0.11)
+          pMid.clone().addScaledVector(dir, -0.18).addScaledVector(side, 0.12),
+          pMid.clone().addScaledVector(dir, 0.12),
+          pMid.clone().addScaledVector(dir, -0.18).addScaledVector(side, -0.12)
         ]);
         webglState.filamentGroup.add(new THREE.Line(tGeo, new THREE.LineBasicMaterial({ color: fHex, transparent: true, opacity: fOp })));
       }
@@ -4115,8 +4493,9 @@ function syncWebGLScene(entityCenters, effectiveChain) {
 
 function updateWebGLCamera() {
   if (!webglState.ready || !webglState.camera) return;
-  const w = Math.max(1, window.innerWidth);
-  const h = Math.max(1, window.innerHeight);
+  const vp = getCanvasViewportSize();
+  const w = Math.max(1, vp.w);
+  const h = Math.max(1, vp.h);
   const baseScale = Math.min(w, h) / 26.5;
   const scale = Math.max(1, baseScale * state.zoom);
   const halfW = (w * 0.5) / scale;
@@ -4154,6 +4533,9 @@ function renderWebGL(entityCenters, effectiveChain) {
     updateWebGLCamera();
     webglState.renderer.render(webglState.scene, webglState.camera);
     updateRendererToggleUI();
+    if (webglOverlayCtx && typeof renderProjectedLabelsAndReticle === 'function') {
+      renderProjectedLabelsAndReticle(webglOverlayCtx, entityCenters, effectiveChain, true);
+    }
     return true;
   } catch (err) {
     fallbackToCanvas2D(err && err.message ? err.message : 'WEBGL_RENDER_FAILED');
@@ -4222,10 +4604,12 @@ function webglRaycastPick(clientX, clientY) {
     querySpatialBvh(webglState.bvhRoot, webglState.raycaster.ray, filtered);
     if (filtered.length) candidates = filtered;
   }
-  const hits = webglState.raycaster.intersectObjects(candidates, false);
+  const hits = webglState.raycaster.intersectObjects(candidates, true);
   if (hits.length && hits[0].object && hits[0].object.userData) {
+    state.hoverPart = hits[0].object.userData.partName || null;
     return hits[0].object.userData.obj || null;
   }
+  state.hoverPart = null;
   return null;
 }
 
@@ -4547,6 +4931,10 @@ function render() {
       return;
     }
   }
+  if (webglOverlayCtx && webglOverlayCanvas) {
+    const vpOv = getCanvasViewportSize();
+    webglOverlayCtx.clearRect(0, 0, vpOv.w, vpOv.h);
+  }
   // V41: Canvas2D fallback for Schauberger Vortex Flow
   const v41C2d = window.v41VortexState ? window.v41VortexState : { enabled: false, payload: null };
   if (v41C2d.enabled && v41C2d.payload && Array.isArray(v41C2d.payload.vortex_nodes)) {
@@ -4561,6 +4949,7 @@ function render() {
   const items = [];
 
   for (const ent of state.scene.entities) {
+    if (!isEntityVisibleInDisclosure(ent)) continue;
     const active = state.activeLayers.has(ent.layer);
     const center = entityCenters.get(ent.id);
     const verts = boxVertices(center, ent.size).map(projectPoint);
@@ -4591,20 +4980,18 @@ function render() {
 
   const filamentHits = [];
   for (const fil of state.scene.filaments) {
+    if (!isFilamentVisibleInDisclosure(fil, effectiveChain)) continue;
     const aPos = entityCenters.get(fil.from_id);
     const bPos = entityCenters.get(fil.to_id);
     if (!aPos || !bPos) continue;
     const fromEnt = state.entityById.get(fil.from_id);
     const toEnt = state.entityById.get(fil.to_id);
+    if (!isEntityVisibleInDisclosure(fromEnt) || !isEntityVisibleInDisclosure(toEnt)) continue;
     const active = state.activeLayers.has(fromEnt.layer) && state.activeLayers.has(toEnt.layer);
-    const mid = [
-      (aPos[0] + bPos[0]) * 0.5,
-      Math.max(aPos[1], bPos[1]) + (fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT' ? -0.45 : 0.72),
-      (aPos[2] + bPos[2]) * 0.5
-    ];
-    const pA = projectPoint(aPos);
-    const pM = projectPoint(mid);
-    const pB = projectPoint(bPos);
+    const orthoPts = computeOrthogonalCorridorPoints(aPos, bPos, fil).map(projectPoint);
+    const pA = orthoPts[0];
+    const pM = orthoPts[3] || projectPoint(aPos);
+    const pB = orthoPts[orthoPts.length - 1];
     const isSel = state.selectedId === fil.id;
     const inChain = effectiveChain.has(fil.id);
     const isHov = state.hoverId === fil.id;
@@ -4613,6 +5000,7 @@ function render() {
       kind: 'filament',
       depth: (pA.depth + pM.depth + pB.depth) / 3 - 0.15,
       fil,
+      orthoPts,
       pA,
       pM,
       pB,
@@ -4660,38 +5048,29 @@ function render() {
         hitTargets.push({ kind: 'entity', id: ent.id, label: ent.label, obj: ent, pts, depth: item.depth });
       }
     } else {
-      const { fil, pA, pM, pB, active, isSel, inChain, isHov, isQuar } = item;
+      const { fil, orthoPts, pA, pM, pB, active, isSel, inChain, isHov, isQuar } = item;
       const candFil = isCandidateHypothesis(fil);
-      const v40C2d = window.v40VisualState ? window.v40VisualState : { edgeBundles: true };
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(pA.x, pA.y);
-      if (v40C2d.edgeBundles) {
-        const mx2d = (pA.x + pB.x) * 0.5;
-        const my2d = Math.min(pA.y, pB.y) - 18;
-        ctx.bezierCurveTo(
-          pA.x * 0.35 + mx2d * 0.65, my2d,
-          pB.x * 0.35 + mx2d * 0.65, my2d,
-          pB.x, pB.y
-        );
-      } else {
-        ctx.quadraticCurveTo(pM.x, pM.y, pB.x, pB.y);
+      ctx.moveTo(orthoPts[0].x, orthoPts[0].y);
+      for (let oi = 1; oi < orthoPts.length; oi++) {
+        ctx.lineTo(orthoPts[oi].x, orthoPts[oi].y);
       }
       const color = isReaCompareDelta(fil)
         ? '#f2a488'
         : candFil
-          ? '#e6b873'
+          ? '#F59E0B'
           : fil.kind === 'PROVENANCE_FILAMENT'
-            ? '#6dc7d1'
+            ? '#64748B'
             : fil.kind === 'ADAPTER_COUPLING_FILAMENT' || fil.kind === 'CSV_SNAPSHOT_FILAMENT'
-              ? '#6cd1c9'
+              ? '#2DD4BF'
               : fil.kind === 'RECONSTRUCTED_ENTITY_FILAMENT' || fil.kind === 'CROSS_CSV_LINK_FILAMENT'
-                ? '#deb973'
+                ? '#94A3B8'
                 : fil.kind === 'RECEIVABLE_RECONCILIATION_FILAMENT'
-                  ? '#68a9ea'
+                  ? '#2DD4BF'
                   : fil.kind === 'SURFACE_INSPECTION_CONDUIT'
-                    ? '#6cd9d0'
-                    : '#b49be8';
+                    ? '#38BDF8'
+                    : '#64748B';
       const dimChain = hasFocusChain && !inChain && !isHov;
       const dimQuar = quarantineFocus && !isQuar && !isSel && !isHov;
       const dimAlpha = state.teardownStage === 'ISOLATED_CHAIN' ? 0.04 : 0.06;
@@ -4802,22 +5181,41 @@ function render() {
     }
   }
 
+  renderProjectedLabelsAndReticle(ctx, entityCenters, effectiveChain, false);
+
+  state.hitTargets = hitTargets;
+  state.filamentHits = filamentHits;
+  renderSliceInset(entityCenters, effectiveChain);
+}
+
+function renderProjectedLabelsAndReticle(lctx, entityCenters, effectiveChain, clearFirst) {
+  if (!lctx || !state.scene) return;
+  const vp = getCanvasViewportSize();
+  const vw = vp.w;
+  const vh = vp.h;
+  if (clearFirst) {
+    lctx.clearRect(0, 0, vw, vh);
+  }
+  const hasFocusChain = effectiveChain && effectiveChain.size > 0;
+  const quarantineFocus = state.teardownStage === 'HOLD_QUARANTINE';
+
   // V38 CERN Phoenix-style 3D label collision culling & priority leader ticks
   const zoomTier = state.zoom < 0.78 ? 'MACRO' : (state.zoom < 1.38 ? 'MESO' : 'MICRO');
   const ztBadge = document.getElementById('zoom-tier-badge');
   if (ztBadge) ztBadge.textContent = `SCALE: ${zoomTier} (${state.zoom.toFixed(2)}x)`;
   const placedLabelBoxes = [];
 
-  // Crisp decluttered labels for landmarks, findings, receivables, and adapters
-  ctx.save();
-  ctx.font = '9.5px ui-monospace, Menlo, monospace';
+  // Crisp decluttered labels prioritized by business clarity and disclosure level
+  lctx.save();
+  const discLvl = state.workspace === 'rea' ? 3 : (Number(disclosureState.level) || 1);
+  lctx.font = discLvl === 1 ? '12px ui-monospace, Menlo, monospace' : '11px ui-monospace, Menlo, monospace';
   const labelCandidates = [];
   for (const ent of state.scene.entities) {
     if (!state.activeLayers.has(ent.layer)) continue;
+    if (!isEntityVisibleInDisclosure(ent)) continue;
     const isSelEnt = state.selectedId === ent.id;
     const isHovEnt = state.hoverId === ent.id;
-    const isP0Hold = isHoldQuarantineEntity(ent) || ent.id === 'gate:emet_claim_lattice' ||
-      String(ent.hold_state || '').toUpperCase() === 'HOLD';
+    const isP0Hold = isActionableExceptionEntity(ent) || ent.id === 'gate:emet_claim_lattice';
     const isKey = ent.id.startsWith('audit:finding:') ||
       ent.id.startsWith('audit:receivable:') ||
       ent.id.startsWith('audit:xcsv:') ||
@@ -4837,11 +5235,14 @@ function render() {
       ent.id === 'gate:stale_artifact_guard' ||
       ent.id === 'gate:resum_latch' ||
       ent.id === 'gate:emet_claim_lattice' ||
+      ent.id === 'audit:core_frame' ||
+      ent.id === 'audit:receivable_chamber' ||
       ent.id === 'intake:chassis' ||
       ent.id === 'surface:seer_lens' ||
       ent.id === 'surface:rea_lens';
     if (!isKey && !isSelEnt && !isHovEnt) continue;
-    const isMacroLandmark = isSelEnt || isHovEnt || isP0Hold || ent.id.startsWith('audit:finding:') || ent.id.startsWith('audit:receivable:') ||
+    const isMacroLandmark = isSelEnt || isHovEnt || isActionableExceptionEntity(ent) ||
+      ent.id === 'audit:core_frame' || ent.id === 'audit:receivable_chamber' ||
       ent.id === 'gate:emet_claim_lattice' || ent.id === 'intake:chassis' ||
       ent.id === 'surface:seer_lens' || ent.id === 'surface:rea_lens';
     if (zoomTier === 'MACRO' && !isMacroLandmark) continue;
@@ -4851,7 +5252,9 @@ function render() {
     const liftY = isSelEnt ? 22 : (isHovEnt ? 20 : (isP0Hold ? 16 : 12));
     const p = { x: anchor.x, y: anchor.y - liftY };
     let text = '';
-    if (ent.id.startsWith('audit:finding:')) {
+    if (discLvl <= 2) {
+      text = ownerDisplayLabelFor(ent, discLvl);
+    } else if (ent.id.startsWith('audit:finding:')) {
       text = `${ent.inspector.subject} $${ent.inspector.exposure_usd}`;
     } else if (ent.id.startsWith('audit:receivable:')) {
       text = `${ent.inspector.invoice_id} $${ent.inspector.outstanding_usd} [${ent.inspector.aging_state}]`;
@@ -4901,13 +5304,18 @@ function render() {
       text = ent.label || ent.id;
     }
     text = sanitizeVisibleGateText(text);
+    if (text.length > 36) text = text.slice(0, 34) + '…';
+    const isConnected = Boolean(effectiveChain && effectiveChain.has(ent.id));
+    // Priority: 1. selected, 2. critical actionable exception, 3. primary process area, 4. connected, 5. secondary
     const prio = isHovEnt
-      ? 125
+      ? 130
       : isSelEnt
-        ? 120
-        : isP0Hold
-          ? 95
-          : (ent.id.startsWith('audit:finding:') ? 85 : (ent.id.startsWith('audit:receivable:') ? 75 : (isMacroLandmark ? 65 : 30)));
+        ? 125
+        : isActionableExceptionEntity(ent)
+          ? 105
+          : (ent.id === 'audit:core_frame' || ent.id === 'audit:receivable_chamber' || ent.id === 'intake:chassis' || ent.id === 'gate:emet_claim_lattice' || ent.id === 'surface:seer_lens')
+            ? 90
+            : (isConnected ? 75 : (isMacroLandmark ? 65 : 30));
     labelCandidates.push({ ent, p, anchor, text, prio, isSelEnt, isHovEnt, isP0Hold });
   }
   const MAX_KEEP_DET_LABELS = 6;
@@ -4921,32 +5329,40 @@ function render() {
   const keepDetAllowedIds = new Set(keepDetLabels.slice(0, MAX_KEEP_DET_LABELS).map(lc => lc.ent.id));
   const keepDetSuppressed = keepDetLabels.slice(MAX_KEEP_DET_LABELS);
 
-  const labelPadX = zoomTier === 'MICRO' ? 2 : (zoomTier === 'MESO' ? 5 : 8);
-  const labelPadY = zoomTier === 'MICRO' ? 1 : (zoomTier === 'MESO' ? 3 : 5);
+  const labelPadX = zoomTier === 'MICRO' ? 4 : (zoomTier === 'MESO' ? 6 : 9);
+  const labelPadY = zoomTier === 'MICRO' ? 2 : (zoomTier === 'MESO' ? 4 : 6);
+  const labelBudget = discLvl === 1 ? 8 : (discLvl === 2 ? 16 : 40);
+  const vpMargin = 14;
   let labelsShown = 0;
   let labelsCulled = 0;
 
   labelCandidates.sort((a, b) => b.prio - a.prio || a.ent.id.localeCompare(b.ent.id));
   for (const lc of labelCandidates) {
     const { ent, p, anchor, text, isSelEnt, isHovEnt, isP0Hold } = lc;
+    if (!isSelEnt && !isHovEnt && labelsShown >= labelBudget) {
+      labelsCulled += 1;
+      continue;
+    }
     const isKeepDet = ent.id.startsWith('audit:hypothesis:amelioration:keep_deterministic:');
     if (isKeepDet && !isSelEnt && !isHovEnt && !keepDetAllowedIds.has(ent.id)) {
       labelsCulled += 1;
       continue;
     }
-    const tw = ctx.measureText(text).width;
+    const tw = lctx.measureText(text).width;
     let labelY = p.y;
     const lx = p.x - tw * 0.5;
     let box = {
       l: lx - 3 - labelPadX,
       r: lx + tw + 3 + labelPadX,
-      t: labelY - 11 - labelPadY,
-      b: labelY + 3 + labelPadY
+      t: labelY - 13 - labelPadY,
+      b: labelY + 4 + labelPadY
     };
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    // Clip off-screen projected anchors before collision registration and shown counts
+    // Clip off-screen or margin-violating projected anchors before collision registration
     if (box.r < 0 || box.l > vw || box.b < 0 || box.t > vh) {
+      labelsCulled += 1;
+      continue;
+    }
+    if (box.l < vpMargin || box.r > vw - vpMargin || box.t < vpMargin || box.b > vh - vpMargin) {
       labelsCulled += 1;
       continue;
     }
@@ -4954,13 +5370,12 @@ function render() {
       (b) => !(candidate.r < b.l || candidate.l > b.r || candidate.b < b.t || candidate.t > b.b)
     );
     if (isSelEnt && hitsPlaced(box)) {
-      // Hover has priority (prio 125 > 120); cleanly offset selected label so adjacent labels never overlap
-      for (const dy of [-16, 16, -32, 32]) {
+      for (const dy of [-18, 18, -36, 36]) {
         const nextY = p.y + dy;
         const shifted = {
           l: box.l,
           r: box.r,
-          t: nextY - 11 - labelPadY,
+          t: nextY - 12 - labelPadY,
           b: nextY + 3 + labelPadY
         };
         if (shifted.t >= 0 && shifted.b <= vh && !hitsPlaced(shifted)) {
@@ -4979,34 +5394,33 @@ function render() {
     labelsShown += 1;
     const inChain = !hasFocusChain || effectiveChain.has(ent.id) || isHovEnt;
     const inQuar = !quarantineFocus || isHoldQuarantineEntity(ent) || isSelEnt || isHovEnt;
-    ctx.globalAlpha = (inChain && inQuar) ? 0.96 : 0.24;
+    lctx.globalAlpha = (inChain && inQuar) ? 0.96 : 0.24;
 
-    // Phoenix-style crisp leader tick from entity anchor to label backdrop
     if (Math.hypot(p.x - anchor.x, labelY - anchor.y) > 4) {
-      ctx.strokeStyle = isSelEnt ? '#38BDF8' : (isHovEnt ? '#e4ecf3' : (isP0Hold ? '#F59E0B' : '#475569'));
-      ctx.lineWidth = isSelEnt || isHovEnt ? 1.2 : 0.8;
-      ctx.beginPath();
-      ctx.moveTo(anchor.x, anchor.y);
-      ctx.lineTo(p.x, labelY + 2);
-      ctx.stroke();
+      lctx.strokeStyle = isSelEnt ? '#38BDF8' : (isHovEnt ? '#e4ecf3' : (isP0Hold ? '#F59E0B' : '#475569'));
+      lctx.lineWidth = isSelEnt || isHovEnt ? 1.2 : 0.8;
+      lctx.beginPath();
+      lctx.moveTo(anchor.x, anchor.y);
+      lctx.lineTo(p.x, labelY + 2);
+      lctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(7, 11, 18, 0.88)';
-    ctx.fillRect(lx - 3, labelY - 10, tw + 6, 13);
+    lctx.fillStyle = 'rgba(7, 11, 18, 0.88)';
+    lctx.fillRect(lx - 3, labelY - 11, tw + 6, 14);
     if (isSelEnt || isHovEnt || isP0Hold) {
-      ctx.strokeStyle = isSelEnt ? '#38BDF8' : (isHovEnt ? '#e4ecf3' : '#F59E0B');
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(lx - 3, labelY - 10, tw + 6, 13);
+      lctx.strokeStyle = isSelEnt ? '#38BDF8' : (isHovEnt ? '#e4ecf3' : '#F59E0B');
+      lctx.lineWidth = 0.8;
+      lctx.strokeRect(lx - 3, labelY - 11, tw + 6, 14);
     }
 
-    ctx.fillStyle = isSelEnt || isHovEnt
+    lctx.fillStyle = isSelEnt || isHovEnt
       ? '#ffffff'
       : isKeepDet
         ? '#38BDF8'
         : ent.inspector && ent.inspector.coupling_state === 'NOT_CONNECTED'
-          ? '#9aa8b6'
+          ? '#a6b6c7'
           : '#dce8f4';
-    ctx.fillText(text, lx, labelY);
+    lctx.fillText(text, lx, labelY);
   }
   state.lastLabelStats = { shown: labelsShown, culled: labelsCulled, tier: zoomTier };
   if (keepDetSuppressed.length > 0) {
@@ -5015,33 +5429,28 @@ function render() {
     const cx = sx / keepDetSuppressed.length;
     const cy = sy / keepDetSuppressed.length;
     const summaryText = `+${keepDetSuppressed.length} KEEP_DETERMINISTIC [HYP · HOLD]`;
-    const stw = ctx.measureText(summaryText).width;
-    const slx = Math.max(12, Math.min(window.innerWidth - stw - 16, cx - stw * 0.5));
-    const sly = Math.max(66, Math.min(window.innerHeight - 66, cy));
-    ctx.globalAlpha = 0.92;
-    ctx.fillStyle = 'rgba(7, 11, 18, 0.92)';
-    ctx.fillRect(slx - 5, sly - 11, stw + 10, 15);
-    ctx.strokeStyle = '#38BDF8';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 2]);
-    ctx.strokeRect(slx - 5, sly - 11, stw + 10, 15);
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#7dd3fc';
-    ctx.fillText(summaryText, slx, sly);
+    const stw = lctx.measureText(summaryText).width;
+    const slx = Math.max(12, Math.min(vw - stw - 16, cx - stw * 0.5));
+    const sly = Math.max(66, Math.min(vh - 66, cy));
+    lctx.globalAlpha = 0.92;
+    lctx.fillStyle = 'rgba(7, 11, 18, 0.92)';
+    lctx.fillRect(slx - 5, sly - 12, stw + 10, 16);
+    lctx.strokeStyle = '#38BDF8';
+    lctx.lineWidth = 1;
+    lctx.setLineDash([4, 2]);
+    lctx.strokeRect(slx - 5, sly - 12, stw + 10, 16);
+    lctx.setLineDash([]);
+    lctx.fillStyle = '#7dd3fc';
+    lctx.fillText(summaryText, slx, sly);
   }
-  ctx.restore();
+  lctx.restore();
 
-  // Distinct architectural focus reticle on selected entity
   if (state.selectedId && state.entityById.has(state.selectedId)) {
     const selEnt = state.entityById.get(state.selectedId);
     if (state.activeLayers.has(selEnt.layer)) {
-      drawFocusReticle(selEnt, entityCenters.get(selEnt.id));
+      drawFocusReticle(selEnt, entityCenters.get(selEnt.id), lctx);
     }
   }
-
-  state.hitTargets = hitTargets;
-  state.filamentHits = filamentHits;
-  renderSliceInset(entityCenters, effectiveChain);
 }
 
 function renderSliceInset(entityCenters, effectiveChain) {
@@ -5747,6 +6156,11 @@ function selectById(selectionId, focusCamera) {
   }
 
   state.selectedId = obj.id;
+  if (state.workspace === 'dispater' && disclosureState.level === 1) {
+    setDisclosureLevel(2);
+  }
+  const retBtn = document.getElementById('btn-return-overview');
+  if (retBtn) retBtn.classList.add('visible');
   if (typeof rtkDispatchSelectFinding === 'function') {
     rtkDispatchSelectFinding(obj.id);
   }
@@ -5851,9 +6265,13 @@ function openInspector(obj, searchEntry) {
     return;
   }
   drawer.classList.add('open');
-  title.textContent = sanitizeVisibleGateText(obj.label || obj.id);
+  title.textContent = disclosureState.level <= 2
+    ? ownerDisplayLabelFor(obj, disclosureState.level)
+    : sanitizeVisibleGateText(obj.label || obj.id);
 
   const info = obj.inspector || {};
+  const ontoClass = ownerOntologyTag(obj);
+  const metaTwin = getEntityIndustrialMeta(obj);
   const holdState = String(obj.hold_state || 'HOLD');
   const isStale = holdState === 'STALE_UNQUALIFIED';
   const isUnconn = info.coupling_state === 'NOT_CONNECTED' || holdState === 'NOT_CONNECTED';
@@ -5872,8 +6290,19 @@ function openInspector(obj, searchEntry) {
     : isNonQual
       ? `STATE: ${holdState} · NOT QUALIFIED`
       : `STATE: ${holdState}`));
-  banner.append(el('span', obj.telemetry_class));
+  banner.append(el('span', ontoClass));
   body.append(banner);
+
+  const inspActions = el('div', null, 'v47-nav-group');
+  inspActions.style.marginBottom = '7px';
+  const backBtn = el('button', '← Return to Overview', 'v47-nav-btn');
+  backBtn.type = 'button';
+  backBtn.addEventListener('click', () => returnToBusinessOverview());
+  inspActions.append(backBtn);
+  if (metaTwin && metaTwin.assembly_family) {
+    inspActions.append(el('span', `AREA: ${metaTwin.assembly_family.replace(/_/g, ' ').toUpperCase()}`, 'v22-identity-pill'));
+  }
+  body.append(inspActions);
 
   const inspLensSig = el('div', formatLensSignatureText(), 'insp-lens-sig');
   inspLensSig.id = 'insp-lens-sig';
@@ -7905,7 +8334,9 @@ function updateHud() {
   const metrics = document.getElementById('live-metrics');
   metrics.replaceChildren();
 
+  const summaryPill = document.getElementById('v47-owner-summary-pill');
   if (s.schema === 'sax.os.rea_visual_scene.v1') {
+    if (summaryPill) summaryPill.textContent = `ENGINEERING SELF-REA · FINANCIAL: NOT_APPLICABLE · ZERO_EXEC`;
     const sep = s.observation_separation || {};
     const handoff = s.ai_handoff || {};
     const bundleCount = Array.isArray(handoff.source_bundles) ? handoff.source_bundles.length : 0;
@@ -7931,6 +8362,11 @@ function updateHud() {
     metrics.append(el('span', 'ZERO_EXEC · HOLD', 'stale-flag'));
   } else {
     const f = s.financial_summary;
+    const finAvail = (s.industrial_twin && s.industrial_twin.financial_availability) || {};
+    const recTag = finAvail.confirmed_recovery_usd || 'ZERO_CONFIRMED';
+    if (summaryPill) {
+      summaryPill.textContent = `EXPOSURE: $${f.identified_exposure_usd} · RECEIVABLES: $${f.outstanding_receivables_usd} · RECOVERY: $${f.confirmed_recovery_usd} (${recTag})`;
+    }
     const pairs = [
       ['EXP', `$${f.identified_exposure_usd}`],
       ['RECV', `$${f.outstanding_receivables_usd}`],
@@ -8011,8 +8447,34 @@ function updateHud() {
   updateObsidianControls();
 }
 
+function clearDatasetHydrationFailure() {
+  const banner = document.getElementById('dataset-recovery-banner');
+  if (banner) banner.classList.remove('visible');
+}
+
+function showDatasetHydrationFailure(datasetName, fetched) {
+  const banner = document.getElementById('dataset-recovery-banner');
+  const msgEl = document.getElementById('dataset-recovery-msg');
+  const detail = (fetched && fetched.payload && fetched.payload.error)
+    ? String(fetched.payload.error)
+    : `HTTP_${(fetched && fetched.status) || 'UNAVAILABLE'}`;
+  const statusTag = (fetched && fetched.status === 403) ? 'NOT_AUTHORIZED' : 'NOT_AVAILABLE';
+  setSceneStatus('error', `${statusTag}: ${datasetName}`);
+  if (msgEl) {
+    msgEl.textContent = `Financial data for "${datasetName}" is ${statusTag} (${detail}). Generic REA architecture is NOT substituted. Recovery and totals are NOT_CALCULATED (never treated as $0.00).`;
+  }
+  if (banner) banner.classList.add('visible');
+  const summaryPill = document.getElementById('v47-owner-summary-pill');
+  if (summaryPill) summaryPill.textContent = `EXPOSURE: NOT_CALCULATED · STATUS: ${statusTag}`;
+  document.getElementById('live-metrics').textContent = `${statusTag}: ${datasetName} · ${detail} · FINANCIAL_DATA=NOT_CALCULATED`;
+  state.scene = null;
+  state.dirty = true;
+  scheduleRender();
+}
+
 function applyScenePayload(payload, opts) {
   stopObsidianPlayback();
+  clearDatasetHydrationFailure();
   const options = opts || {};
   state.scene = payload;
   state.entityById = new Map((payload.entities || []).map(e => [e.id, e]));
@@ -8085,28 +8547,7 @@ async function loadDataset(dataset, opts) {
     return;
   }
   if (!fetched.ok) {
-    if (fetched.status === 422) {
-      // Stdlib-only sandbox fallback: render read-only generic structural scene without faking workbook totals
-      const fb = await fetchSceneJson('/api/sax-os/rea-scene?lens=generic', signal, seq);
-      if (fb.stale) return;
-      if (fb.ok && fb.payload) {
-        if (typeof refreshSecondaryPanelsV38_2 === 'function') {
-          refreshSecondaryPanelsV38_2();
-        }
-        applyScenePayload(fb.payload, {
-          statusLabel: `HOLD · FALLBACK (${dataset} · openpyxl/pypdf absent)`,
-          restoreSelectedId: options.restoreSelectedId || null,
-          restoreCamera: options.restoreCamera || null,
-          preset: state.activePreset || 'overview'
-        });
-        document.getElementById('live-metrics').textContent = 'HOLD: workbook engine absent · structural fallback active · RECOVERY=$0.00';
-        return;
-      }
-    }
-    setSceneStatus('error', 'ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status));
-    document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status);
-    state.dirty = true;
-    scheduleRender();
+    showDatasetHydrationFailure(dataset, fetched);
     return;
   }
   if (typeof refreshSecondaryPanelsV38_2 === 'function') {
@@ -8192,25 +8633,7 @@ async function loadScenario(scenarioId, opts) {
     return;
   }
   if (!fetched.ok) {
-    if (fetched.status === 422 && cfg.lens === 'dispater') {
-      const fb = await fetchSceneJson('/api/sax-os/rea-scene?lens=generic', signal, seq);
-      if (fb.stale) return;
-      if (fb.ok && fb.payload) {
-        if (typeof refreshSecondaryPanelsV38_2 === 'function') {
-          refreshSecondaryPanelsV38_2();
-        }
-        applyScenePayload(fb.payload, {
-          statusLabel: `HOLD · FALLBACK (${cfg.id} · openpyxl/pypdf absent)`,
-          restoreSelectedId: options.restoreSelectedId || null,
-          restoreCamera: options.restoreCamera || null,
-          preset: 'overview'
-        });
-        document.getElementById('live-metrics').textContent = 'HOLD: workbook engine absent · structural fallback active · RECOVERY=$0.00';
-        return;
-      }
-    }
-    setSceneStatus('error', 'ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status));
-    document.getElementById('live-metrics').textContent = 'HOLD / ERROR: ' + ((fetched.payload && fetched.payload.error) || fetched.status);
+    showDatasetHydrationFailure(cfg.id, fetched);
     return;
   }
   if (typeof refreshSecondaryPanelsV38_2 === 'function') {
@@ -8395,7 +8818,8 @@ if (webglCanvas) {
       scheduleRender();
     }
     if (hit) {
-      tooltip.textContent = `${sanitizeVisibleGateText(hit.label)} [${hit.telemetry_class}]`;
+      const partTag = state.hoverPart ? ` · ${state.hoverPart}` : '';
+      tooltip.textContent = `${sanitizeVisibleGateText(hit.label)} [${hit.telemetry_class}${partTag}]`;
       tooltip.style.left = (e.clientX + 12) + 'px';
       tooltip.style.top = (e.clientY + 12) + 'px';
       tooltip.style.display = 'block';
@@ -8543,6 +8967,7 @@ async function switchWorkspace(targetWs) {
     restoreCamera: mem.camera || null
   };
   if (nextWs === 'dispater') {
+    setDisclosureLevel(1);
     if (mem.scenario && SCENARIO_PRESETS[mem.scenario]) {
       await loadScenario(mem.scenario, restoreOpts);
     } else {
@@ -8550,6 +8975,7 @@ async function switchWorkspace(targetWs) {
     }
     return;
   }
+  setDisclosureLevel(3);
   if (mem.scenario && SCENARIO_PRESETS[mem.scenario]) {
     await loadScenario(mem.scenario, restoreOpts);
   } else if (mem.reaSource === 'rea:self_rea') {
@@ -9571,11 +9997,14 @@ const valexiiVisualState = window.__VALEXII_VISUAL_STATE__ = {
 
 function syncLayoutBoundaries() {
   const root = document.documentElement;
+  const topStack = document.getElementById('hud-top-stack');
   const topEl = document.getElementById('top-bar');
   const crumbEl = document.getElementById('breadcrumb-bar');
   const botEl = document.getElementById('bottom-bar');
-  if (topEl) root.style.setProperty('--topbar-h', Math.ceil(topEl.getBoundingClientRect().height) + 'px');
-  if (crumbEl) root.style.setProperty('--crumb-h', Math.ceil(crumbEl.getBoundingClientRect().height) + 'px');
+  const topH = topStack ? Math.ceil(topStack.getBoundingClientRect().height) : (topEl ? Math.ceil(topEl.getBoundingClientRect().height) : 46);
+  const crumbH = crumbEl ? Math.ceil(crumbEl.getBoundingClientRect().height) : 24;
+  root.style.setProperty('--topbar-h', Math.max(40, topH - crumbH) + 'px');
+  if (crumbEl) root.style.setProperty('--crumb-h', crumbH + 'px');
   if (botEl) root.style.setProperty('--bottombar-h', Math.ceil(botEl.getBoundingClientRect().height) + 'px');
 }
 let _v45HudManual = null;
@@ -9768,6 +10197,254 @@ function syncPonytailButtons() {
   if (bMm) bMm.setAttribute('aria-pressed', String(ponytailUiState.showMermaid));
 }
 
+const imperiumGraphState = {
+  cyInstance: null,
+  elkCache: null,
+  enginesPromise: null,
+  seq: 0
+};
+
+function loadVendorScriptOnce(src, globalCheck) {
+  if (globalCheck()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const existing = document.querySelector(`script[data-imperium-src="${src}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(globalCheck())), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const sc = document.createElement('script');
+    sc.src = src;
+    sc.defer = true;
+    sc.setAttribute('data-imperium-src', src);
+    sc.onload = () => resolve(Boolean(globalCheck()));
+    sc.onerror = () => resolve(false);
+    document.head.appendChild(sc);
+  });
+}
+
+function ensureImperiumGraphEngines() {
+  if (imperiumGraphState.enginesPromise) return imperiumGraphState.enginesPromise;
+  imperiumGraphState.enginesPromise = Promise.all([
+    import('/dispater-web/imperium-graph-engine.mjs').catch(() => null),
+    loadVendorScriptOnce('/vendor/cytoscape.min.js', () => typeof window.cytoscape === 'function'),
+    loadVendorScriptOnce('/vendor/elk.bundled.js', () => typeof window.ELK === 'function')
+  ]).then(([engineMod, cyOk, elkOk]) => {
+    if (engineMod && !imperiumGraphState.elkCache && typeof engineMod.createBoundedLayoutCache === 'function') {
+      imperiumGraphState.elkCache = engineMod.createBoundedLayoutCache({ maxEntries: 8 });
+    }
+    valexiiVisualState.renderer_availability.omnivision_elk = Boolean(engineMod && elkOk);
+    valexiiVisualState.renderer_availability.imperium_cytoscape = Boolean(engineMod && cyOk);
+    return { engineMod, cyOk, elkOk };
+  });
+  return imperiumGraphState.enginesPromise;
+}
+
+function disposeImperiumCyInstance() {
+  if (imperiumGraphState.cyInstance) {
+    try { imperiumGraphState.cyInstance.destroy(); } catch (_) {}
+    imperiumGraphState.cyInstance = null;
+  }
+}
+
+function imperiumStateColorHex(evState) {
+  if (evState === 'OBSERVED_DEFECT') return '#EF4444';
+  if (evState === 'OWNER_APPROVAL_REQUIRED') return '#F59E0B';
+  if (evState === 'PROPOSED_GHOST') return '#38BDF8';
+  if (evState === 'VERIFIED') return '#22C55E';
+  return '#8da0b5';
+}
+
+function renderImperiumGraphStage(parentEl, viewKey, filteredProj, engines) {
+  disposeImperiumCyInstance();
+  const shell = caplabEl('div', null, 'imp-graph-shell');
+  const toolbar = caplabEl('div', null, 'imp-graph-toolbar');
+  const tools = caplabEl('div', null, 'imp-graph-tools');
+  const statusPill = caplabEl('span', 'RENDERING...', 'imp-crosswalk-chip');
+  const btnFit = caplabEl('button', 'Fit View');
+  btnFit.type = 'button';
+  const btnZin = caplabEl('button', 'Zoom +');
+  btnZin.type = 'button';
+  const btnZout = caplabEl('button', 'Zoom -');
+  btnZout.type = 'button';
+  const btnClear = caplabEl('button', 'Clear Focus');
+  btnClear.type = 'button';
+  tools.append(btnFit, btnZin, btnZout, btnClear);
+  toolbar.append(tools, statusPill);
+  const canvasBox = caplabEl('div', null);
+  canvasBox.id = 'imp-graph-canvas';
+  canvasBox.setAttribute('aria-label', viewKey === 'omnivision_elk' ? 'OMNIVISION Hierarchical Graph' : 'IMPERIUM Interactive Graph');
+  const detailBox = caplabEl('div', 'Click any node to inspect evidence provenance, state, and neighborhood.', 'imp-graph-detail');
+  shell.append(toolbar, canvasBox, detailBox);
+  parentEl.appendChild(shell);
+
+  const nodeMap = new Map((filteredProj.nodes || []).map((n) => [String(n.id), n]));
+  const selectGraphNode = (nid) => {
+    const node = nodeMap.get(String(nid || ''));
+    if (!node) return;
+    valexiiVisualState.selected_entity_id = String(node.id);
+    syncCrosswalkSelected(String(node.id));
+    const badge = ponytailBadgeText(node);
+    const exp = node.exposure_usd ? ` · Exposure $${node.exposure_usd}` : '';
+    const src = node.source_anchor || node.sha256 || 'UNAVAILABLE';
+    detailBox.textContent = `${badge} ${node.label || node.id} · Layer: ${node.layer || '-'} · State: ${node.qualification_state || 'HOLD'}${exp} · Source: ${String(src).slice(0, 64)}`;
+  };
+
+  if (viewKey === 'imperium_cytoscape' && typeof window.cytoscape === 'function' && engines.engineMod) {
+    const elements = engines.engineMod.buildImperiumCytoscapeElements(filteredProj);
+    const cy = window.cytoscape({
+      container: canvasBox,
+      elements,
+      style: [
+        {
+          selector: 'node',
+          style: {
+            'background-color': '#0D131F',
+            'border-width': 2,
+            'border-color': (ele) => {
+              const raw = nodeMap.get(ele.id());
+              return imperiumStateColorHex(raw && raw.evidence_state);
+            },
+            'label': (ele) => String(ele.data('label') || ele.id()).slice(0, 26),
+            'color': '#e4ecf3',
+            'font-size': 10,
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'text-valign': 'bottom',
+            'text-margin-y': 4,
+            'width': 24,
+            'height': 24
+          }
+        },
+        {
+          selector: 'node:selected',
+          style: { 'border-width': 3, 'border-color': '#eef6fc', 'background-color': '#162032' }
+        },
+        {
+          selector: 'edge',
+          style: {
+            'width': 1.4,
+            'line-color': (ele) => ele.data('evidence_class') === 'inferred' ? '#F59E0B' : '#38BDF8',
+            'line-style': (ele) => ele.data('evidence_class') === 'inferred' ? 'dashed' : 'solid',
+            'target-arrow-shape': 'triangle',
+            'target-arrow-color': (ele) => ele.data('evidence_class') === 'inferred' ? '#F59E0B' : '#38BDF8',
+            'curve-style': 'bezier',
+            'opacity': 0.72
+          }
+        },
+        { selector: '.imp-dimmed', style: { 'opacity': 0.16 } }
+      ],
+      layout: { name: 'cose', animate: false, nodeRepulsion: 4500, idealEdgeLength: 68 }
+    });
+    imperiumGraphState.cyInstance = cy;
+    statusPill.textContent = `CYTOSCAPE ${window.cytoscape.version || '3.35.1'} · ${cy.nodes().length} nodes / ${cy.edges().length} edges`;
+    cy.on('tap', 'node', (evt) => {
+      const target = evt.target;
+      cy.elements().removeClass('imp-dimmed');
+      const hood = target.closedNeighborhood();
+      cy.elements().not(hood).addClass('imp-dimmed');
+      selectGraphNode(target.id());
+    });
+    btnFit.addEventListener('click', () => cy.fit(undefined, 24));
+    btnZin.addEventListener('click', () => cy.zoom({ level: Math.min(3.0, cy.zoom() * 1.25), renderedPosition: { x: canvasBox.clientWidth * 0.5, y: canvasBox.clientHeight * 0.5 } }));
+    btnZout.addEventListener('click', () => cy.zoom({ level: Math.max(0.25, cy.zoom() * 0.8), renderedPosition: { x: canvasBox.clientWidth * 0.5, y: canvasBox.clientHeight * 0.5 } }));
+    btnClear.addEventListener('click', () => {
+      cy.elements().removeClass('imp-dimmed');
+      cy.nodes().unselect();
+      cy.fit(undefined, 24);
+    });
+    return;
+  }
+
+  // OMNIVISION ELK hierarchical layout (or deterministic Canvas2D SVG fallback when vendor absent)
+  const runPromise = (engines.engineMod && typeof engines.engineMod.runOmnivisionLayout === 'function')
+    ? engines.engineMod.runOmnivisionLayout(filteredProj, {
+        ELK: (viewKey === 'omnivision_elk' && typeof window.ELK === 'function') ? window.ELK : undefined,
+        direction: 'RIGHT',
+        layoutCache: imperiumGraphState.elkCache
+      })
+    : Promise.resolve({ engine: 'CANVAS2D_FALLBACK', upstream_executed: false, nodes: [], width: 720, height: 360 });
+
+  runPromise.then((res) => {
+    canvasBox.replaceChildren();
+    const posNodes = Array.isArray(res.nodes) ? res.nodes : [];
+    const w = Math.max(640, Math.ceil((res.width || 640) + 48));
+    const h = Math.max(360, Math.ceil((res.height || 360) + 48));
+    let scale = 1;
+    const svg = impSvgEl('svg', {
+      viewBox: `0 0 ${w} ${h}`,
+      width: w,
+      height: h,
+      role: 'img',
+      'aria-label': 'Hierarchical Graph Layout'
+    });
+    svg.style.display = 'block';
+    const posById = new Map();
+    for (const pn of posNodes) posById.set(String(pn.id), pn);
+
+    // Draw edges between positioned leaf nodes
+    for (const ed of (filteredProj.edges || []).slice(0, 600)) {
+      const a = posById.get(String(ed.source));
+      const b = posById.get(String(ed.target));
+      if (!a || !b) continue;
+      svg.appendChild(impSvgEl('line', {
+        x1: a.x + a.width,
+        y1: a.y + a.height * 0.5,
+        x2: b.x,
+        y2: b.y + b.height * 0.5,
+        stroke: ed.evidence_class === 'inferred' ? '#F59E0B' : '#38BDF8',
+        'stroke-width': 1.2,
+        'stroke-opacity': 0.55,
+        'stroke-dasharray': ed.evidence_class === 'inferred' ? '4 3' : null
+      }));
+    }
+
+    // Draw compound groups and leaf nodes
+    for (const pn of posNodes) {
+      const raw = nodeMap.get(String(pn.id));
+      if (!raw) {
+        svg.appendChild(impSvgEl('rect', {
+          x: pn.x, y: pn.y, width: pn.width, height: pn.height, rx: 3,
+          fill: 'rgba(13,19,31,0.45)', stroke: '#273b54', 'stroke-width': 1
+        }));
+        continue;
+      }
+      const col = imperiumStateColorHex(raw.evidence_state);
+      const g = impSvgEl('g', { tabindex: '0', role: 'button', 'aria-label': String(raw.label || raw.id) });
+      g.style.cursor = 'pointer';
+      g.appendChild(impSvgEl('rect', {
+        x: pn.x, y: pn.y, width: pn.width, height: pn.height, rx: 2,
+        fill: '#0D131F', stroke: col, 'stroke-width': 1.5,
+        'stroke-dasharray': raw.evidence_state === 'PROPOSED_GHOST' ? '4 3' : null
+      }));
+      const lbl = impSvgEl('text', {
+        x: pn.x + 8, y: pn.y + pn.height * 0.5 + 4,
+        fill: '#e4ecf3', 'font-size': 10.5
+      });
+      lbl.textContent = String(raw.label || raw.id).slice(0, 28);
+      g.appendChild(lbl);
+      g.addEventListener('click', () => selectGraphNode(raw.id));
+      g.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectGraphNode(raw.id); }
+      });
+      svg.appendChild(g);
+    }
+    canvasBox.appendChild(svg);
+    statusPill.textContent = `${res.engine || 'CANVAS2D_FALLBACK'} · ${posNodes.length} items`;
+    const applyScale = (next) => {
+      scale = Math.max(0.4, Math.min(2.4, next));
+      svg.setAttribute('width', String(Math.round(w * scale)));
+      svg.setAttribute('height', String(Math.round(h * scale)));
+    };
+    btnFit.addEventListener('click', () => applyScale(Math.min(1, (canvasBox.clientWidth || 720) / w)));
+    btnZin.addEventListener('click', () => applyScale(scale * 1.2));
+    btnZout.addEventListener('click', () => applyScale(scale * 0.8));
+    btnClear.addEventListener('click', () => {
+      detailBox.textContent = 'Click any node to inspect evidence provenance, state, and neighborhood.';
+      applyScale(1);
+    });
+  });
+}
+
 function renderUnifiedView(viewKey) {
   valexiiVisualState.active_view = viewKey;
   valexiiVisualState.navigation_history.push(viewKey);
@@ -9779,6 +10456,7 @@ function renderUnifiedView(viewKey) {
   const panel = document.getElementById('imperium-view-panel');
   if (!panel) return;
   if (viewKey === 'canvas2d') {
+    disposeImperiumCyInstance();
     panel.classList.remove('open');
     return;
   }
@@ -9790,7 +10468,14 @@ function renderUnifiedView(viewKey) {
   const bodyEl = document.getElementById('imp-view-body');
   if (titleEl) titleEl.textContent = 'INTERACTIVE BUSINESS MAP: ' + viewKey.toUpperCase() + ' [' + ponytailUiState.mode.toUpperCase() + ' | READ-ONLY | FIN=NONE]';
   if (metaEl) metaEl.textContent = 'Loading shared projection state (no duplicate analysis)...';
-  loadProjectionForMode().then((data) => {
+  const reqSeq = ++imperiumGraphState.seq;
+  Promise.all([
+    loadProjectionForMode(),
+    (viewKey === 'omnivision_elk' || viewKey === 'imperium_cytoscape')
+      ? ensureImperiumGraphEngines()
+      : Promise.resolve({ engineMod: null, cyOk: false, elkOk: false })
+  ]).then(([data, engines]) => {
+    if (reqSeq !== imperiumGraphState.seq) return;
     if (!bodyEl || !metaEl) return;
     bodyEl.textContent = '';
     metaEl.textContent = '';
@@ -9804,13 +10489,23 @@ function renderUnifiedView(viewKey) {
       if (!ponytailUiState.showGhosts && n.evidence_state === 'PROPOSED_GHOST') return false;
       return !q || String(n.id || '').toLowerCase().includes(q) || String(n.label || '').toLowerCase().includes(q);
     });
-    metaEl.appendChild(caplabEl('div', 'OP_ID: ' + opId + ' | DIAG: ' + diag + ' | MODE: ' + ponytailUiState.mode + ' | NODES: ' + filteredNodes.length + '/' + nodes.length + ' | EDGES: ' + edges.length + ' | GHOST_DELTA: $' + (fin.ghost_financial_delta_usd || '0.00')));
+    const filteredIds = new Set(filteredNodes.map((n) => String(n.id)));
+    const filteredEdges = edges.filter((e) => filteredIds.has(String(e.source)) && filteredIds.has(String(e.target)));
+    metaEl.appendChild(caplabEl('div', 'OP_ID: ' + opId + ' | DIAG: ' + diag + ' | MODE: ' + ponytailUiState.mode + ' | NODES: ' + filteredNodes.length + '/' + nodes.length + ' | EDGES: ' + filteredEdges.length + ' | GHOST_DELTA: $' + (fin.ghost_financial_delta_usd || '0.00')));
     metaEl.appendChild(caplabEl('div', 'OBSERVED_EXPOSURE: $' + (fin.observed_exposure_usd || '0.00') + ' | CONFIRMED_RECOVERY: $0.00 | BROWSER: BROWSER_UNOBSERVED'));
+    if (viewKey === 'omnivision_elk' || viewKey === 'imperium_cytoscape') {
+      const filteredProj = {
+        groups: (data && Array.isArray(data.groups)) ? data.groups : [],
+        nodes: filteredNodes,
+        edges: filteredEdges
+      };
+      renderImperiumGraphStage(bodyEl, viewKey, filteredProj, engines);
+    }
     if (viewKey === 'table' || viewKey === 'omnivision_elk' || viewKey === 'imperium_cytoscape') {
       const tier0 = filteredNodes.filter((n) => Number(n.disclosure_tier) === 0);
       const tier1 = filteredNodes.filter((n) => Number(n.disclosure_tier) === 1);
       const tier2 = filteredNodes.filter((n) => Number(n.disclosure_tier) >= 2);
-      bodyEl.appendChild(buildPonytailDisclosureSection('Priority 0: Owner Authorization & Defects', tier0, true));
+      bodyEl.appendChild(buildPonytailDisclosureSection('Priority 0: Owner Authorization & Defects', tier0, viewKey === 'table'));
       bodyEl.appendChild(buildPonytailDisclosureSection('Tier 1: Expandable Evidence & Unknowns', tier1, false));
       bodyEl.appendChild(buildPonytailDisclosureSection('Tier 2: Dependency Branches & Proposed Ghosts', tier2, false));
     } else if (viewKey === 'timeline') {
@@ -10397,6 +11092,12 @@ const impClose = document.getElementById('imp-view-close');
 if (impClose) impClose.addEventListener('click', () => {
   renderUnifiedView('canvas2d');
   if (caplabBtn) caplabBtn.focus();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && valexiiVisualState.active_view !== 'canvas2d') {
+    renderUnifiedView('canvas2d');
+    if (caplabBtn) caplabBtn.focus();
+  }
 });
 const impFilter = document.getElementById('imp-view-filter');
 if (impFilter) impFilter.addEventListener('input', () => {
@@ -12123,6 +12824,115 @@ function fetchLatamResearchBridge(customNote) {
       return null;
     });
 }
+
+function returnToBusinessOverview() {
+  selectById(null, false);
+  closeCompetingDrawers(null);
+  if (typeof renderUnifiedView === 'function' && valexiiVisualState && valexiiVisualState.active_view !== 'canvas2d') {
+    renderUnifiedView('canvas2d');
+  }
+  if (state.workspace === 'rea') {
+    switchWorkspace('dispater');
+  } else {
+    setDisclosureLevel(1);
+    applyPreset('overview');
+  }
+  for (const b of document.querySelectorAll('#claritas-owner-nav [data-owner-nav]')) {
+    b.setAttribute('aria-pressed', String(b.getAttribute('data-owner-nav') === 'overview'));
+  }
+  disclosureState.activeOwnerNav = 'overview';
+}
+
+function handleClaritasOwnerNav(navKey) {
+  disclosureState.activeOwnerNav = navKey;
+  for (const b of document.querySelectorAll('#claritas-owner-nav [data-owner-nav]')) {
+    b.setAttribute('aria-pressed', String(b.getAttribute('data-owner-nav') === navKey));
+  }
+  if (navKey === 'overview') {
+    returnToBusinessOverview();
+    return;
+  }
+  if (navKey === 'finances') {
+    if (state.workspace === 'rea') switchWorkspace('dispater');
+    setDisclosureLevel(2);
+    if (typeof openOwnerFlowInspector === 'function') openOwnerFlowInspector();
+    if (state.entityById && state.entityById.has('audit:core_frame')) selectById('audit:core_frame', true);
+    return;
+  }
+  if (navKey === 'operations') {
+    if (state.workspace === 'rea') switchWorkspace('dispater');
+    setDisclosureLevel(2);
+    applyPreset('intake_lock');
+    setContextNavOpen(true);
+    return;
+  }
+  if (navKey === 'history') {
+    if (typeof setObsidianViewMode === 'function') setObsidianViewMode('4D');
+    const replayBtn = document.getElementById('imp-v17-replay-btn');
+    if (typeof renderUnifiedView === 'function') {
+      renderUnifiedView('table');
+      setTimeout(() => { if (replayBtn) replayBtn.click(); }, 60);
+    }
+    return;
+  }
+  if (navKey === 'evidence') {
+    setDisclosureLevel(2);
+    if (state.entityById && state.entityById.has('intake:chassis')) selectById('intake:chassis', true);
+    return;
+  }
+  if (navKey === 'improvements') {
+    if (typeof renderUnifiedView === 'function') {
+      renderUnifiedView('table');
+      setTimeout(() => {
+        const gBtn = document.getElementById('imp-v17-ghosts-btn');
+        if (gBtn) gBtn.click();
+      }, 60);
+    }
+    return;
+  }
+  if (navKey === 'intelligence') {
+    const briefBtn = document.getElementById('btn-monday-brief');
+    if (briefBtn) briefBtn.click();
+    return;
+  }
+  if (navKey === 'ask_xaeli') {
+    const xBtn = document.getElementById('xaeli-orb-btn');
+    if (xBtn) xBtn.click();
+  }
+}
+
+(function wireIndustrialTwinV47() {
+  for (const btn of document.querySelectorAll('#disclosure-level-group [data-disclosure-level]')) {
+    btn.addEventListener('click', () => {
+      const lvl = Number(btn.getAttribute('data-disclosure-level')) || 1;
+      setDisclosureLevel(lvl);
+      if (lvl === 3 && state.workspace !== 'rea') {
+        // Keep active dataset in Level 3 engineering inspection without forcing workspace switch
+        state.dirty = true;
+        scheduleRender();
+      }
+    });
+  }
+  for (const navBtn of document.querySelectorAll('#claritas-owner-nav [data-owner-nav]')) {
+    navBtn.addEventListener('click', () => {
+      handleClaritasOwnerNav(navBtn.getAttribute('data-owner-nav') || 'overview');
+    });
+  }
+  const retBtn = document.getElementById('btn-return-overview');
+  if (retBtn) retBtn.addEventListener('click', () => returnToBusinessOverview());
+  const retryBtn = document.getElementById('btn-recovery-retry');
+  if (retryBtn) retryBtn.addEventListener('click', () => {
+    if (state.scenario) loadScenario(state.scenario);
+    else loadDataset(state.dataset || 'mesa_october');
+  });
+  const recIntakeBtn = document.getElementById('btn-recovery-intake');
+  if (recIntakeBtn) recIntakeBtn.addEventListener('click', () => {
+    const intakeBtn = document.getElementById('btn-intake');
+    if (intakeBtn) intakeBtn.click();
+  });
+  setDisclosureLevel(1);
+  syncLayoutBoundaries();
+})();
 
 (function wireImplosionV41() {
   const vortexBtn = document.getElementById('btn-toggle-vortex-flow');

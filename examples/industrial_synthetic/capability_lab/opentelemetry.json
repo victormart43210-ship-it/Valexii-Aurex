@@ -1,0 +1,70 @@
+{
+  "allowed_data": "BOUNDED_LOCAL_OPERATION_SPANS_NO_SECRETS_NO_PROMPTS",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "OpenTelemetry",
+  "elapsed_ms": 741.3,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "Shared Intelligence",
+  "id": "opentelemetry",
+  "independent_review": "HOLD",
+  "layer": "surface",
+  "license_notes": "Core Apache-2.0. Existing aurex/tracing.py is stdlib-only correlation context, NOT OpenTelemetry SDK.",
+  "license_spdx": "Apache-2.0",
+  "limits": [
+    "In-memory local collector only; zero network export or prompt/secret capture."
+  ],
+  "negative_checks": [],
+  "observed": {
+    "network_exporter": false,
+    "span_count": 2,
+    "spans": [
+      {
+        "name": "synthetic.ok",
+        "status": "OK"
+      },
+      {
+        "name": "synthetic.fail",
+        "status": "ERROR"
+      }
+    ]
+  },
+  "order": 9,
+  "product": "VALEXII",
+  "reason": "Captured 2 local in-memory span(s) via opentelemetry-sdk 1.46.2.",
+  "result_sha256": "4fb57e3781ce96acafa8152e991d1bcffcc2490111a2332f4859042125db43b2",
+  "runtime_budget": {
+    "max_spans": 64,
+    "max_threads": 1,
+    "network_exporter": false
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "ACTIVE_LOCAL",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED (opentelemetry-api, opentelemetry-sdk)"
+  ],
+  "upstream_executed": true,
+  "upstream_ref": "https://github.com/open-telemetry/opentelemetry-python",
+  "upstream_version": "1.46.2",
+  "workflow": {
+    "changed": "Captured 2 local in-memory span(s) via opentelemetry-sdk 1.46.2.",
+    "next": "Independent Claude adversarial review before mainline integration.",
+    "now": "OpenTelemetry evaluated with status ACTIVE_LOCAL.",
+    "proof": "upstream_executed=True; version=1.46.2",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "allowed_data": "SYNTHETIC_AND_AUTHORIZED_STATIC_SOURCE_ONLY",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "Tree-sitter",
+  "elapsed_ms": 19.07,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "REA Structural",
+  "id": "tree-sitter",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "Core MIT; grammar packages require separate license verification.",
+  "license_spdx": "MIT",
+  "limits": [
+    "Static syntax parse only; no dynamic call edges or execution."
+  ],
+  "negative_checks": [],
+  "observed": {
+    "has_error": false,
+    "language": "python",
+    "node_counts": {
+      "classes": 1,
+      "errors": 0,
+      "functions": 1,
+      "imports": 1
+    },
+    "source_sha256": "b482209dd40991ca54301da30189142e8b781fbb46ba4a3085d52988ee7ac36f"
+  },
+  "order": 1,
+  "product": "VALEXII",
+  "reason": "Parsed python source with upstream tree-sitter 0.27.0.",
+  "result_sha256": "190f258d38c48a01b081a54430483126ddf70f149f32623e44950e035c66cd34",
+  "runtime_budget": {
+    "max_bytes": 262144,
+    "max_threads": 1,
+    "timeout_s": 5.0
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "ACTIVE_LOCAL",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED (grammar packages)"
+  ],
+  "upstream_executed": true,
+  "upstream_ref": "https://github.com/tree-sitter/py-tree-sitter",
+  "upstream_version": "0.27.0",
+  "workflow": {
+    "changed": "Parsed python source with upstream tree-sitter 0.27.0.",
+    "next": "Independent Claude adversarial review before mainline integration.",
+    "now": "Tree-sitter evaluated with status ACTIVE_LOCAL.",
+    "proof": "upstream_executed=True; version=0.27.0",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

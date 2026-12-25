@@ -1,0 +1,246 @@
+{
+  "active_local_count": 5,
+  "avail_ram_mib_at_seal": 666,
+  "bundle_sha256": "15483b1347924e7bd1f32f6ecdf6b5eae80eaf47e17827434386ba858b6b5862",
+  "capabilities": [
+    {
+      "display_name": "Tree-sitter",
+      "group": "REA Structural",
+      "id": "tree-sitter",
+      "layer": "audit",
+      "license_spdx": "MIT",
+      "order": 1,
+      "product": "VALEXII",
+      "reason": "Parsed python source with upstream tree-sitter 0.27.0.",
+      "result_sha256": "190f258d38c48a01b081a54430483126ddf70f149f32623e44950e035c66cd34",
+      "status": "ACTIVE_LOCAL",
+      "upstream_executed": true,
+      "upstream_version": "0.27.0",
+      "workflow": {
+        "changed": "Parsed python source with upstream tree-sitter 0.27.0.",
+        "next": "Independent Claude adversarial review before mainline integration.",
+        "now": "Tree-sitter evaluated with status ACTIVE_LOCAL.",
+        "proof": "upstream_executed=True; version=0.27.0",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "NetworkX",
+      "group": "Shared Intelligence",
+      "id": "networkx",
+      "layer": "audit",
+      "license_spdx": "BSD-3-Clause",
+      "order": 2,
+      "product": "VALEXII",
+      "reason": "Verified directed topology via upstream networkx 3.7: 6 nodes, 5 edges, 1 cycle(s).",
+      "result_sha256": "1aebe26328885e86faab0b18fb4acbdf60863993a2d3f4fa3ba23cb8d719e718",
+      "status": "ACTIVE_LOCAL",
+      "upstream_executed": true,
+      "upstream_version": "3.7",
+      "workflow": {
+        "changed": "Components=2, shortest path A->D=['A', 'B', 'D'], cycles=[['C', 'E']].",
+        "next": "Independent Claude adversarial review; wire Self-REA dependency graph projection.",
+        "now": "NetworkX 3.7 verified real directed graph operations (6N/5E).",
+        "proof": "networkx==3.7 (BSD-3-Clause); path_state=PATH_FOUND; isolated=['Z']",
+        "why": "Stable evidence IDs and bounded DiGraph topology prevent fabricated semantic edges."
+      }
+    },
+    {
+      "display_name": "DuckDB",
+      "group": "DISPATER Analysis",
+      "id": "duckdb",
+      "layer": "audit",
+      "license_spdx": "MIT",
+      "order": 3,
+      "product": "DISPATER",
+      "reason": "Executed locked in-memory integer-cent template discrepancies_nonzero_v1 via duckdb 1.5.6.",
+      "result_sha256": "be2c2816f828e24045e3e9f7c6ab72e841e725f6bdd8b95c92114ab49a3df58b",
+      "status": "ACTIVE_LOCAL",
+      "upstream_executed": true,
+      "upstream_version": "1.5.6",
+      "workflow": {
+        "changed": "Executed locked in-memory integer-cent template discrepancies_nonzero_v1 via duckdb 1.5.6.",
+        "next": "Independent Claude adversarial review before mainline integration.",
+        "now": "DuckDB evaluated with status ACTIVE_LOCAL.",
+        "proof": "upstream_executed=True; version=1.5.6",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "Z3 Solver",
+      "group": "DISPATER Analysis",
+      "id": "z3",
+      "layer": "gate",
+      "license_spdx": "MIT",
+      "order": 4,
+      "product": "DISPATER",
+      "reason": "UPSTREAM_RUNTIME_ABSENT: z3-solver module not installed; no Python boolean substitute reported as Z3.",
+      "result_sha256": "058b72f0f09b4f04fcf7f8a2df8d128f945b5f6dafcc1a2f9334372a769b60e4",
+      "status": "HOLD",
+      "upstream_executed": false,
+      "upstream_version": "ABSENT",
+      "workflow": {
+        "changed": "UPSTREAM_RUNTIME_ABSENT: z3-solver module not installed; no Python boolean substitute reported as Z3.",
+        "next": "Install pinned z3-solver wheel in isolated venv with hash lock; verify SAT/UNSAT/UNKNOWN->HOLD.",
+        "now": "Z3 Solver evaluated with status HOLD.",
+        "proof": "upstream_executed=False; version=ABSENT",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "HiGHS",
+      "group": "DISPATER Analysis",
+      "id": "highs",
+      "layer": "audit",
+      "license_spdx": "MIT",
+      "order": 5,
+      "product": "DISPATER",
+      "reason": "UPSTREAM_RUNTIME_ABSENT: neither highspy nor scipy.optimize (HiGHS backend) is installed.",
+      "result_sha256": "33035f909015fb76631552fd5694ab1466cb9298ee45b3e34a2a81bf919c8876",
+      "status": "HOLD",
+      "upstream_executed": false,
+      "upstream_version": "ABSENT",
+      "workflow": {
+        "changed": "UPSTREAM_RUNTIME_ABSENT: neither highspy nor scipy.optimize (HiGHS backend) is installed.",
+        "next": "Install pinned highspy wheel in isolated venv with hash lock; verify feasible & infeasible cases.",
+        "now": "HiGHS evaluated with status HOLD.",
+        "proof": "upstream_executed=False; version=ABSENT",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "Tesseract OCR",
+      "group": "DISPATER Analysis",
+      "id": "tesseract",
+      "layer": "intake",
+      "license_spdx": "Apache-2.0",
+      "order": 6,
+      "product": "DISPATER",
+      "reason": "Verified synthetic invoice OCR via tesseract 5.5.0: id=['INV-2026-0412'], amounts=['18375.25', '725.00'], mean_conf=95.27.",
+      "result_sha256": "9cffdfe13a09b320e8b4d269e9ffcfe4d4d12f1cd41e3f17d9048f60fdfe5ba1",
+      "status": "ACTIVE_LOCAL",
+      "upstream_executed": true,
+      "upstream_version": "tesseract 5.5.0",
+      "workflow": {
+        "changed": "Matched invoice ID ['INV-2026-0412'] and exact Decimal amounts ['18375.25', '725.00'].",
+        "next": "Independent Claude adversarial review; never ingest customer scans without authorization.",
+        "now": "Tesseract (tesseract 5.5.0) extracted 19 word(s) at mean confidence 95.27.",
+        "proof": "image_sha256=42abaa6530f4e89a...; id_match=True; amounts_match=True",
+        "why": "Low-confidence OCR digits must quarantine rather than trigger silent financial inference."
+      }
+    },
+    {
+      "display_name": "scikit-learn",
+      "group": "Shared Intelligence",
+      "id": "scikit-learn",
+      "layer": "audit",
+      "license_spdx": "BSD-3-Clause",
+      "order": 7,
+      "product": "VALEXII",
+      "reason": "UPSTREAM_RUNTIME_ABSENT: scikit-learn not installed (heavy NumPy/SciPy dep deferred on low-RAM Chromebook).",
+      "result_sha256": "a2886f201f0ffd02b1834eaf842d2ba24a55a390d1ec29c41c73cf0809166dea",
+      "status": "HOLD",
+      "upstream_executed": false,
+      "upstream_version": "ABSENT",
+      "workflow": {
+        "changed": "UPSTREAM_RUNTIME_ABSENT: scikit-learn not installed (heavy NumPy/SciPy dep deferred on low-RAM Chromebook).",
+        "next": "On Dell with >=4 GiB RAM, install pinned scikit-learn wheel in isolated venv; run metrics-only verification (no fit/train).",
+        "now": "scikit-learn evaluated with status HOLD.",
+        "proof": "upstream_executed=False; version=ABSENT",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "Capstone",
+      "group": "REA Structural",
+      "id": "capstone",
+      "layer": "audit",
+      "license_spdx": "BSD-3-Clause",
+      "order": 8,
+      "product": "MEDAURUS",
+      "reason": "UPSTREAM_RUNTIME_ABSENT: capstone module not installed; no byte execution performed.",
+      "result_sha256": "197832c77e6717fdee550700c92adfaa621aa890062be16c4b76bb82591c3f46",
+      "status": "HOLD",
+      "upstream_executed": false,
+      "upstream_version": "ABSENT",
+      "workflow": {
+        "changed": "UPSTREAM_RUNTIME_ABSENT: capstone module not installed; no byte execution performed.",
+        "next": "Install pinned capstone wheel in isolated venv with hash lock; verify static-only disassembly without executing bytes.",
+        "now": "Capstone evaluated with status HOLD.",
+        "proof": "upstream_executed=False; version=ABSENT",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "OpenTelemetry",
+      "group": "Shared Intelligence",
+      "id": "opentelemetry",
+      "layer": "surface",
+      "license_spdx": "Apache-2.0",
+      "order": 9,
+      "product": "VALEXII",
+      "reason": "Captured 2 local in-memory span(s) via opentelemetry-sdk 1.46.2.",
+      "result_sha256": "4fb57e3781ce96acafa8152e991d1bcffcc2490111a2332f4859042125db43b2",
+      "status": "ACTIVE_LOCAL",
+      "upstream_executed": true,
+      "upstream_version": "1.46.2",
+      "workflow": {
+        "changed": "Captured 2 local in-memory span(s) via opentelemetry-sdk 1.46.2.",
+        "next": "Independent Claude adversarial review before mainline integration.",
+        "now": "OpenTelemetry evaluated with status ACTIVE_LOCAL.",
+        "proof": "upstream_executed=True; version=1.46.2",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    },
+    {
+      "display_name": "Joern",
+      "group": "REA Structural",
+      "id": "joern",
+      "layer": "audit",
+      "license_spdx": "Apache-2.0",
+      "order": 10,
+      "product": "VALEXII",
+      "reason": "RESOURCE_HOLD: avail_ram_mib below required 2048 MiB; UPSTREAM_RUNTIME_ABSENT: joern binary not installed. Zero JVM/Docker launch; no substitute fabricated graph reported as Joern.",
+      "result_sha256": "6212d0d406eae2ced63895e6744c1828e2d498eb8d3794bd6e5dda95e9f29825",
+      "status": "HOLD",
+      "upstream_executed": false,
+      "upstream_version": "ABSENT",
+      "workflow": {
+        "changed": "RESOURCE_HOLD: avail_ram_mib below required 2048 MiB; UPSTREAM_RUNTIME_ABSENT: joern binary not installed. Zero JVM/Docker launch; no substitute fabricated graph reported as Joern.",
+        "next": "On Dell with >=4 GiB free RAM and >=2 GiB free disk, install pinned Joern release outside Git repo, verify LICENSE/NOTICE, run isolated local-only worker on tiny synthetic fixture and return sealed JSON receipt.",
+        "now": "Joern evaluated with status HOLD.",
+        "proof": "upstream_executed=False; version=ABSENT",
+        "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+      }
+    }
+  ],
+  "elapsed_ms": 8382.1,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "hold_count": 5,
+  "independent_review": "HOLD",
+  "peak_rss_mib": 81.23,
+  "python_version": "3.13.5",
+  "schema": "valexii.sax_os.capability_status.v1",
+  "status_counts": {
+    "ACTIVE_LOCAL": 5,
+    "DISCOVERED": 0,
+    "HOLD": 5,
+    "UI_WIRED": 0,
+    "VERIFIED_LOCAL": 0
+  },
+  "total_capabilities": 10
+}

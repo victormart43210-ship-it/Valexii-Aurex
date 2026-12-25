@@ -22,18 +22,189 @@ from decimal import ROUND_HALF_UP, Decimal, DecimalException, InvalidOperation, 
 from typing import Any
 from xml.etree import ElementTree as ET
 
-import openpyxl  # type: ignore[import-untyped]
-from openpyxl.formula.tokenizer import Tokenizer  # type: ignore[import-untyped]
-from openpyxl.formula.translate import Translator  # type: ignore[import-untyped]
-from openpyxl.utils import column_index_from_string, get_column_letter  # type: ignore[import-untyped]
-from openpyxl.worksheet.cell_range import CellRange  # type: ignore[import-untyped]
+try:
+    import openpyxl  # type: ignore[import-untyped]
+    from openpyxl.formula.tokenizer import Tokenizer  # type: ignore[import-untyped]
+    from openpyxl.formula.translate import Translator  # type: ignore[import-untyped]
+    from openpyxl.utils import column_index_from_string, get_column_letter  # type: ignore[import-untyped]
+    from openpyxl.worksheet.cell_range import CellRange  # type: ignore[import-untyped]
+    _HAS_OPENPYXL = True
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only OOXML fallback
+    openpyxl = None  # type: ignore[assignment]
+    _HAS_OPENPYXL = False
+
+    def column_index_from_string(col: str) -> int:
+        idx = 0
+        for ch in col.strip().upper():
+            if not ("A" <= ch <= "Z"):
+                raise ValueError(f"Invalid column letters: {col!r}")
+            idx = idx * 26 + (ord(ch) - ord("A") + 1)
+        if idx <= 0:
+            raise ValueError(f"Invalid column letters: {col!r}")
+        return idx
+
+    def get_column_letter(col_idx: int) -> str:
+        if col_idx <= 0:
+            raise ValueError(f"Invalid column index: {col_idx!r}")
+        chars: list[str] = []
+        n = col_idx
+        while n > 0:
+            n, rem = divmod(n - 1, 26)
+            chars.append(chr(ord("A") + rem))
+        return "".join(reversed(chars))
+
+    class CellRange:  # type: ignore[no-redef]
+        def __init__(self, range_string: str) -> None:
+            parts = str(range_string or "").strip().split(":")
+            if len(parts) != 2:
+                raise ValueError(f"Invalid cell range: {range_string!r}")
+            m1 = re.fullmatch(r"\$?([A-Za-z]{1,3})\$?([1-9][0-9]{0,6})", parts[0].strip())
+            m2 = re.fullmatch(r"\$?([A-Za-z]{1,3})\$?([1-9][0-9]{0,6})", parts[1].strip())
+            if not m1 or not m2:
+                raise ValueError(f"Invalid cell range: {range_string!r}")
+            c1, r1 = column_index_from_string(m1.group(1)), int(m1.group(2))
+            c2, r2 = column_index_from_string(m2.group(1)), int(m2.group(2))
+            self.min_col, self.max_col = min(c1, c2), max(c1, c2)
+            self.min_row, self.max_row = min(r1, r2), max(r1, r2)
+
+        def __contains__(self, coord: object) -> bool:
+            if not isinstance(coord, str):
+                return False
+            m = re.fullmatch(r"\$?([A-Za-z]{1,3})\$?([1-9][0-9]{0,6})", coord.strip())
+            if not m:
+                return False
+            c, r = column_index_from_string(m.group(1)), int(m.group(2))
+            return self.min_col <= c <= self.max_col and self.min_row <= r <= self.max_row
+
+    class _StdlibTok:
+        __slots__ = ("value", "type", "subtype")
+
+        def __init__(self, value: str, tok_type: str, subtype: str = "") -> None:
+            self.value = value
+            self.type = tok_type
+            self.subtype = subtype
+
+    class Tokenizer:  # type: ignore[no-redef]
+        """Deterministic bounded Excel formula tokenizer for stdlib-only environments."""
+
+        def __init__(self, formula: str) -> None:
+            s = str(formula or "").strip()
+            if s.startswith("="):
+                s = s[1:]
+            self.items: list[_StdlibTok] = []
+            i = 0
+            n = len(s)
+            prev_is_val = False
+            func_depth = 0
+            paren_stack: list[str] = []
+            while i < n:
+                ch = s[i]
+                if ch.isspace():
+                    i += 1
+                    continue
+                if ch == '"':
+                    raise ValueError("String literal in numeric formula requires openpyxl")
+                if ch in ("+", "-") and not prev_is_val:
+                    self.items.append(_StdlibTok(ch, "OPERATOR-PREFIX", ""))
+                    i += 1
+                    prev_is_val = False
+                    continue
+                if ch in ("+", "-", "*", "/"):
+                    self.items.append(_StdlibTok(ch, "OPERATOR-INFIX", ""))
+                    i += 1
+                    prev_is_val = False
+                    continue
+                if ch == ",":
+                    self.items.append(_StdlibTok(",", "SEP", "ARG"))
+                    i += 1
+                    prev_is_val = False
+                    continue
+                if ch == "(":
+                    paren_stack.append("PAREN")
+                    self.items.append(_StdlibTok("(", "PAREN", "OPEN"))
+                    i += 1
+                    prev_is_val = False
+                    continue
+                if ch == ")":
+                    kind = paren_stack.pop() if paren_stack else "PAREN"
+                    if kind == "FUNC":
+                        func_depth = max(0, func_depth - 1)
+                        self.items.append(_StdlibTok(")", "FUNC", "CLOSE"))
+                    else:
+                        self.items.append(_StdlibTok(")", "PAREN", "CLOSE"))
+                    i += 1
+                    prev_is_val = True
+                    continue
+                if ch == "#":
+                    m_err = re.match(r"#[A-Za-z0-9/!?]+!?", s[i:])
+                    if not m_err:
+                        raise ValueError("Malformed error token")
+                    self.items.append(_StdlibTok(m_err.group(0), "OPERAND", "ERROR"))
+                    i += len(m_err.group(0))
+                    prev_is_val = True
+                    continue
+                if ch.isdigit() or ch == ".":
+                    m_num = re.match(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", s[i:])
+                    if not m_num:
+                        raise ValueError("Malformed numeric token")
+                    self.items.append(_StdlibTok(m_num.group(0), "OPERAND", "NUMBER"))
+                    i += len(m_num.group(0))
+                    prev_is_val = True
+                    continue
+                m_func = re.match(r"([A-Za-z_][A-Za-z0-9_.]*)\(", s[i:])
+                if m_func:
+                    paren_stack.append("FUNC")
+                    func_depth += 1
+                    self.items.append(_StdlibTok(m_func.group(0), "FUNC", "OPEN"))
+                    i += len(m_func.group(0))
+                    prev_is_val = False
+                    continue
+                m_ref = re.match(
+                    r"(?:(?:'[^']+'|[A-Za-z0-9_. -]+)!)?\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6}(?::\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6})?|[A-Za-z_][A-Za-z0-9_.]*",
+                    s[i:],
+                )
+                if m_ref:
+                    self.items.append(_StdlibTok(m_ref.group(0).strip(), "OPERAND", "RANGE"))
+                    i += len(m_ref.group(0))
+                    prev_is_val = True
+                    continue
+                raise ValueError(f"Unsupported formula character at index {i}")
+
+    class Translator:  # type: ignore[no-redef]
+        def __init__(self, formula: str, origin: str) -> None:
+            self.formula = formula
+            self.origin = origin
+
+        def translate_formula(self, dest: str) -> str:
+            oc, orow = _split_coord(_norm_addr(self.origin))
+            dc, drow = _split_coord(_norm_addr(dest))
+            dc_off = column_index_from_string(dc) - column_index_from_string(oc)
+            dr_off = drow - orow
+
+            def _shift(match: re.Match[str]) -> str:
+                prefix = match.group(1) or ""
+                c_abs = match.group(2) == "$"
+                c_str = match.group(3)
+                r_abs = match.group(4) == "$"
+                r_num = int(match.group(5))
+                new_c = c_str if c_abs else get_column_letter(column_index_from_string(c_str) + dc_off)
+                new_r = r_num if r_abs else (r_num + dr_off)
+                if new_r <= 0:
+                    raise ValueError("Translated row out of bounds")
+                return f"{prefix}{'$' if c_abs else ''}{new_c}{'$' if r_abs else ''}{new_r}"
+
+            return re.sub(
+                r"((?:(?:'[^']+'|[A-Za-z0-9_.-]+)!)? )?(\$?)([A-Za-z]{1,3})(\$?)([1-9][0-9]{0,6})".replace(" ", ""),
+                _shift,
+                self.formula,
+            )
 
 from aurex.dispater_ingest import FIELDS, REQUIRED, TABLES, IngestError, _cell
 
 MAIN_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 PKG_REL_NS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
-XLSX_PROCESSOR = f"openpyxl@{openpyxl.__version__}"
+XLSX_PROCESSOR = f"openpyxl@{openpyxl.__version__}" if openpyxl is not None else "stdlib_ooxml_readonly"
 
 MAX_ZIP_ENTRIES = 512
 MAX_UNCOMPRESSED_BYTES = 4_000_000
@@ -640,14 +811,15 @@ def inspect_xlsx_workbook(raw: bytes, source_sha256: str = "") -> dict[str, Any]
     if "xl/workbook.xml" not in entries:
         raise IngestError("xlsx is missing xl/workbook.xml")
 
-    # Confirm openpyxl can also open the workbook read-only without macros.
-    try:
-        wb_openpyxl = openpyxl.load_workbook(
-            io.BytesIO(bytes(raw)), read_only=True, data_only=False, keep_vba=False, keep_links=False
-        )
-        wb_openpyxl.close()
-    except Exception as exc:
-        raise IngestError("malformed spreadsheet rejected") from exc
+    # Confirm openpyxl can also open the workbook read-only without macros when installed.
+    if openpyxl is not None:
+        try:
+            wb_openpyxl = openpyxl.load_workbook(
+                io.BytesIO(bytes(raw)), read_only=True, data_only=False, keep_vba=False, keep_links=False
+            )
+            wb_openpyxl.close()
+        except Exception as exc:
+            raise IngestError("malformed spreadsheet rejected") from exc
 
     wb_root = _parse_xml_bytes(entries["xl/workbook.xml"])
     rels_bytes = entries.get("xl/_rels/workbook.xml.rels")

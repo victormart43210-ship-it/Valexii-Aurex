@@ -1,0 +1,74 @@
+{
+  "allowed_data": "SYNTHETIC_POLICY_RULE_SETS_ONLY",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "Z3 Solver",
+  "elapsed_ms": 0.23,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "DISPATER Analysis",
+  "id": "z3",
+  "independent_review": "HOLD",
+  "layer": "gate",
+  "license_notes": "Core MIT; z3-solver wheel bundles native C++ libz3.",
+  "license_spdx": "MIT",
+  "limits": [
+    "z3-solver wheel not installed in authorized offline venv.",
+    "Solver output is formal consistency check only, never legal compliance or authority."
+  ],
+  "negative_checks": [
+    {
+      "case": "unsat_conflict_core",
+      "detail": "Upstream z3-solver runtime absent; UNSAT core check NOT_RUN.",
+      "passed": null,
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "timeout_bounds_enforced",
+      "detail": "Upstream z3-solver runtime absent; Python guard enforces 1..5000 ms.",
+      "passed": null,
+      "status": "NOT_RUN"
+    }
+  ],
+  "observed": {
+    "can_grant_authority": false,
+    "timeout_ms": 1000,
+    "unknown_maps_to": "HOLD"
+  },
+  "order": 4,
+  "product": "DISPATER",
+  "reason": "UPSTREAM_RUNTIME_ABSENT: z3-solver module not installed; no Python boolean substitute reported as Z3.",
+  "result_sha256": "058b72f0f09b4f04fcf7f8a2df8d128f945b5f6dafcc1a2f9334372a769b60e4",
+  "runtime_budget": {
+    "max_threads": 1,
+    "timeout_ms": 5000
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "HOLD",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED"
+  ],
+  "upstream_executed": false,
+  "upstream_ref": "https://github.com/Z3Prover/z3",
+  "upstream_version": "ABSENT",
+  "workflow": {
+    "changed": "UPSTREAM_RUNTIME_ABSENT: z3-solver module not installed; no Python boolean substitute reported as Z3.",
+    "next": "Install pinned z3-solver wheel in isolated venv with hash lock; verify SAT/UNSAT/UNKNOWN->HOLD.",
+    "now": "Z3 Solver evaluated with status HOLD.",
+    "proof": "upstream_executed=False; version=ABSENT",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

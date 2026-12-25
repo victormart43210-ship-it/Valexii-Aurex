@@ -1,0 +1,74 @@
+{
+  "allowed_data": "SYNTHETIC_LABELED_EVAL_METRICS_NO_TRAINING",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "scikit-learn",
+  "elapsed_ms": 3.9,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "Shared Intelligence",
+  "id": "scikit-learn",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "Core BSD-3-Clause; NumPy/SciPy transitive deps are heavy on low-RAM Chromebook.",
+  "license_spdx": "BSD-3-Clause",
+  "limits": [
+    "Deferred from Chromebook to avoid heavy NumPy/SciPy footprint.",
+    "Metrics-only contract; MODEL_TRAINING=NOT_AUTHORIZED."
+  ],
+  "negative_checks": [
+    {
+      "case": "empty_and_mismatched_labels_rejected",
+      "detail": "Upstream scikit-learn runtime absent; Python label guard tested separately.",
+      "passed": null,
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "invalid_label_type_rejected",
+      "detail": "Upstream scikit-learn runtime absent; type guard tested separately.",
+      "passed": null,
+      "status": "NOT_RUN"
+    }
+  ],
+  "observed": {
+    "sample_count": 6,
+    "training_performed": false
+  },
+  "order": 7,
+  "product": "VALEXII",
+  "reason": "UPSTREAM_RUNTIME_ABSENT: scikit-learn not installed (heavy NumPy/SciPy dep deferred on low-RAM Chromebook).",
+  "result_sha256": "a2886f201f0ffd02b1834eaf842d2ba24a55a390d1ec29c41c73cf0809166dea",
+  "runtime_budget": {
+    "max_samples": 10000,
+    "max_threads": 1,
+    "timeout_s": 5.0
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "HOLD",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED (numpy, scipy, joblib, threadpoolctl)"
+  ],
+  "upstream_executed": false,
+  "upstream_ref": "https://github.com/scikit-learn/scikit-learn",
+  "upstream_version": "ABSENT",
+  "workflow": {
+    "changed": "UPSTREAM_RUNTIME_ABSENT: scikit-learn not installed (heavy NumPy/SciPy dep deferred on low-RAM Chromebook).",
+    "next": "On Dell with >=4 GiB RAM, install pinned scikit-learn wheel in isolated venv; run metrics-only verification (no fit/train).",
+    "now": "scikit-learn evaluated with status HOLD.",
+    "proof": "upstream_executed=False; version=ABSENT",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

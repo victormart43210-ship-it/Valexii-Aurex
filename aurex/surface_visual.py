@@ -2192,6 +2192,145 @@ def _build_event_explanation(event: Mapping[str, Any]) -> dict[str, Any]:
     return explain_qualification_event(event)
 
 
+def _build_industrial_twin_metadata(
+    *,
+    dataset: str,
+    entities: Sequence[Mapping[str, Any]],
+    filaments: Sequence[Mapping[str, Any]],
+    summary: Mapping[str, Any],
+    wb_intel: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Map observed scene entities and flows into industrial digital-twin assemblies."""
+    entity_meta: dict[str, dict[str, Any]] = {}
+    area_counts: Counter[str] = Counter()
+    for ent in entities:
+        eid = str(ent.get("id") or "")
+        insp = ent.get("inspector") if isinstance(ent.get("inspector"), Mapping) else {}
+        tclass = str(ent.get("telemetry_class") or "")
+        if eid.startswith("intake:equipment:"):
+            family = "fleet_equipment"
+            ontology = "PHYSICAL_ASSET"
+            level = "LEVEL_2_OPERATIONAL_INSPECTION"
+            owner_lbl = f"Equipment {insp.get('asset_id') or eid.split(':')[-1]}"
+        elif eid.startswith("intake:employee:"):
+            family = "payroll_workforce"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_2_OPERATIONAL_INSPECTION"
+            owner_lbl = f"Crew {insp.get('employee_id') or eid.split(':')[-1]}"
+        elif eid.startswith("audit:receivable:") or eid == "audit:receivable_chamber":
+            family = "revenue_collections"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_1_BUSINESS_OVERVIEW" if eid == "audit:receivable_chamber" else "LEVEL_2_OPERATIONAL_INSPECTION"
+            owner_lbl = (
+                f"Collections & Receivables (${summary.get('outstanding_receivables_usd', '0.00')})"
+                if eid == "audit:receivable_chamber"
+                else f"Invoice {insp.get('invoice_id') or eid.split(':')[-1]} (${insp.get('outstanding_usd', '0.00')})"
+            )
+        elif eid == "audit:core_frame":
+            family = "cash_accounts"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_1_BUSINESS_OVERVIEW"
+            owner_lbl = f"Cash & Billing Exposure (${summary.get('identified_exposure_usd', '0.00')})"
+        elif eid.startswith("audit:finding:"):
+            code = str(insp.get("code") or "")
+            family = "expenses_procurement" if "DUPLICATE" in code or "VENDOR" in code else "operations_execution"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_2_OPERATIONAL_INSPECTION"
+            owner_lbl = f"{insp.get('subject') or 'Finding'} (${insp.get('exposure_usd', '0.00')})"
+        elif eid == "intake:chassis":
+            family = "records_evidence"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_1_BUSINESS_OVERVIEW"
+            owner_lbl = f"Source Records ({dataset.replace('_', ' ').title()})"
+        elif eid == "gate:emet_claim_lattice":
+            family = "risk_assurance"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_1_BUSINESS_OVERVIEW"
+            owner_lbl = "Assurance & Review Gate (Hold)"
+        elif eid.startswith("audit:hypothesis:") or eid.startswith("intake:ast:") or eid.startswith("intake:famix:"):
+            family = "business_improvements" if "amelioration" in eid else "records_evidence"
+            ontology = "HYPOTHESIS" if "hypothesis" in eid else "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_3_ENGINEERING_INSPECTION"
+            owner_lbl = str(ent.get("label") or eid)
+        elif eid.startswith("gate:stop:") or eid in ("gate:resum_latch", "gate:stale_artifact_guard", "intake:zip_xml_seal", "intake:sha256_stamp"):
+            family = "risk_assurance"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_3_ENGINEERING_INSPECTION"
+            owner_lbl = str(ent.get("label") or eid)
+        elif eid.startswith("adapter:"):
+            family = "expenses_procurement" if "financial" in eid else ("fleet_equipment" if "maintenance" in eid else "operations_execution")
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_2_OPERATIONAL_INSPECTION"
+            owner_lbl = str(insp.get("label") or ent.get("label") or eid)
+        elif eid == "surface:seer_lens":
+            family = "business_improvements"
+            ontology = "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_1_BUSINESS_OVERVIEW"
+            owner_lbl = "Owner Review Console (Read-Only)"
+        else:
+            family = "records_evidence"
+            ontology = "UNKNOWN" if "UNKNOWN" in tclass else "CONCEPTUAL_BUSINESS_ASSEMBLY"
+            level = "LEVEL_2_OPERATIONAL_INSPECTION"
+            owner_lbl = str(ent.get("label") or eid)
+
+        area_counts[family] += 1
+        entity_meta[eid] = {
+            "assembly_family": family,
+            "ontology_class": ontology,
+            "disclosure_level": level,
+            "owner_label": owner_lbl,
+        }
+
+    corridors: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for fil in filaments:
+        fid = str(fil.get("from_id") or "")
+        tid = str(fil.get("to_id") or "")
+        src_fam = entity_meta.get(fid, {}).get("assembly_family", "records_evidence")
+        dst_fam = entity_meta.get(tid, {}).get("assembly_family", "risk_assurance")
+        kind = str(fil.get("kind") or "")
+        if "RECEIVABLE" in kind or "FINDING" in kind:
+            channel = "financial"
+        elif "ADAPTER" in kind or "RECONSTRUCTED" in kind:
+            channel = "operational"
+        elif "PROVENANCE" in kind or "CSV" in kind:
+            channel = "informational"
+        else:
+            channel = "engineering"
+        tclass = str(fil.get("telemetry_class") or "DERIVED_RELATIONSHIP")
+        rel_class = (
+            "HYPOTHESIS"
+            if "HYPOTHESIS" in tclass
+            else ("OBSERVED_RELATIONSHIP" if "OBSERVED" in tclass else "DERIVED_RELATIONSHIP")
+        )
+        key = (src_fam, dst_fam, channel)
+        if key not in corridors:
+            corridors[key] = {
+                "corridor_id": f"corridor:{src_fam}->{dst_fam}:{channel}",
+                "source_family": src_fam,
+                "target_family": dst_fam,
+                "flow_channel": channel,
+                "relationship_class": rel_class,
+                "edge_count": 0,
+            }
+        corridors[key]["edge_count"] += 1
+
+    wb_proc = str(wb_intel.get("processor") or "")
+    return {
+        "schema": "valexii.dispater.industrial_twin_metadata.v1",
+        "dataset": dataset,
+        "workbook_processor": wb_proc,
+        "financial_availability": {
+            "identified_exposure_usd": "CALCULATED_ADVISORY" if Decimal(str(summary.get("identified_exposure_usd", "0.00"))) >= 0 else "NOT_CALCULATED",
+            "confirmed_recovery_usd": "ZERO_CONFIRMED",
+            "automated_execution": "NOT_AUTHORIZED",
+            "pdf_extraction": "NOT_AVAILABLE" if "stdlib" in wb_proc else "AVAILABLE",
+        },
+        "area_entity_counts": dict(sorted(area_counts.items())),
+        "entity_classifications": entity_meta,
+        "aggregated_corridors": [corridors[k] for k in sorted(corridors)],
+    }
+
+
 def build_scene_graph(
     dataset: str,
     assessment: Mapping[str, Any],
@@ -3375,6 +3514,13 @@ def build_scene_graph(
         "entities": entities,
         "filaments": filaments,
         "transitions": transitions,
+        "industrial_twin": _build_industrial_twin_metadata(
+            dataset=dataset,
+            entities=entities,
+            filaments=filaments,
+            summary=summary,
+            wb_intel=wb_intel,
+        ),
     }
     scene["scene_sha256"] = digest(scene)
     return scene

@@ -1,0 +1,88 @@
+{
+  "allowed_data": "TINY_SYNTHETIC_STATIC_SOURCE_ONLY",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "Joern",
+  "elapsed_ms": 9.09,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "REA Structural",
+  "id": "joern",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "Upstream Apache-2.0; verify exact pinned release LICENSE/NOTICE before commercial distribution. JVM worker deferred from low-RAM Chromebook.",
+  "license_spdx": "Apache-2.0",
+  "limits": [
+    "Low-memory Chromebook host prohibits JVM/Docker launch.",
+    "Deferred to Dell workstation with >=4 GiB free RAM and pinned LICENSE/NOTICE verification.",
+    "Contract invariant: blocks JVM launch when avail RAM < 2048 MiB; never emits a fabricated CPG."
+  ],
+  "negative_checks": [
+    {
+      "case": "insufficient_ram_resource_hold",
+      "detail": "No JVM launch attempted; host RAM check evaluated without spawning Joern.",
+      "passed": null,
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "binary_absent_hold",
+      "detail": "Joern binary absent; CPG worker probe NOT_RUN.",
+      "passed": null,
+      "status": "NOT_RUN"
+    }
+  ],
+  "observed": {
+    "adapter_contract_schema": "valexii.sax_os.joern_cpg_boundary.v1",
+    "allowed_edge_types": [
+      "AST",
+      "CFG",
+      "CDG",
+      "REACHING_DEF"
+    ],
+    "binary_found": false,
+    "docker_launched": false,
+    "jvm_launched": false,
+    "ram_sufficient": false,
+    "required_ram_mib": 2048
+  },
+  "order": 10,
+  "product": "VALEXII",
+  "reason": "RESOURCE_HOLD: avail_ram_mib below required 2048 MiB; UPSTREAM_RUNTIME_ABSENT: joern binary not installed. Zero JVM/Docker launch; no substitute fabricated graph reported as Joern.",
+  "result_sha256": "6212d0d406eae2ced63895e6744c1828e2d498eb8d3794bd6e5dda95e9f29825",
+  "runtime_budget": {
+    "max_threads": 2,
+    "min_avail_ram_mib": 2048,
+    "timeout_s": 60.0
+  },
+  "runtime_metrics": {
+    "avail_ram_mib": 666
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "HOLD",
+  "transitive_licenses": [
+    "JVM + Scala ecosystem \u2014 verify pinned release NOTICE on Dell"
+  ],
+  "upstream_executed": false,
+  "upstream_ref": "https://github.com/joernio/joern",
+  "upstream_version": "ABSENT",
+  "workflow": {
+    "changed": "RESOURCE_HOLD: avail_ram_mib below required 2048 MiB; UPSTREAM_RUNTIME_ABSENT: joern binary not installed. Zero JVM/Docker launch; no substitute fabricated graph reported as Joern.",
+    "next": "On Dell with >=4 GiB free RAM and >=2 GiB free disk, install pinned Joern release outside Git repo, verify LICENSE/NOTICE, run isolated local-only worker on tiny synthetic fixture and return sealed JSON receipt.",
+    "now": "Joern evaluated with status HOLD.",
+    "proof": "upstream_executed=False; version=ABSENT",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "allowed_data": "SYNTHETIC_INVOICE_IMAGES_ONLY_NO_CUSTOMER_SCANS",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "Tesseract OCR",
+  "elapsed_ms": 3770.85,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "DISPATER Analysis",
+  "id": "tesseract",
+  "independent_review": "HOLD",
+  "layer": "intake",
+  "license_notes": "Debian copyright verified on disk: tesseract-ocr (Apache-2.0), tessdata_fast eng (Apache-2.0), libleptonica6 (BSD-like Leptonica license). Pillow 13.0.0 (MIT-CMU) used to render synthetic PNG fixture.",
+  "license_spdx": "Apache-2.0",
+  "limits": [
+    "Synthetic PNG fixture only; customer scans prohibited.",
+    "Candidate extracted fields only; zero financial write authority."
+  ],
+  "negative_checks": [
+    {
+      "case": "image_magic_verified_for_input",
+      "detail": "Input matched allowed format PNG; non-image rejection tested separately in pytest.",
+      "passed": true,
+      "status": "PASS"
+    },
+    {
+      "case": "non_image_rejected",
+      "detail": "Negative non-image probe NOT_RUN inside happy-path call; covered by pytest.",
+      "passed": null,
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "symlink_rejected",
+      "detail": "Negative symlink probe NOT_RUN inside happy-path call; O_NOFOLLOW active and covered by pytest.",
+      "passed": null,
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "confidence_threshold_checked",
+      "detail": "Observed mean_conf=95.27 vs threshold=70.0; low-conf quarantine tested separately in pytest.",
+      "passed": true,
+      "status": "PASS"
+    }
+  ],
+  "observed": {
+    "confirmed_recovery_usd": "0.00",
+    "dimensions": {
+      "height": 360,
+      "width": 900
+    },
+    "exact_amounts_match": true,
+    "exact_id_match": true,
+    "expected_amounts_usd": [
+      "18375.25",
+      "725.00"
+    ],
+    "expected_invoice_id": "INV-2026-0412",
+    "extracted_amounts_usd": [
+      "18375.25",
+      "725.00"
+    ],
+    "extracted_invoice_ids": [
+      "INV-2026-0412"
+    ],
+    "financial_authority": "NONE",
+    "fixture_mode": "SYNTHETIC_GENERATED_PNG",
+    "image_bytes": 26888,
+    "image_format": "PNG",
+    "image_sha256": "42abaa6530f4e89ab97ff5be80ec707184ef1aacdfbfbc1c232e42e01de13eca",
+    "low_confidence_word_count": 0,
+    "mean_confidence": 95.27,
+    "min_confidence_threshold": 70.0,
+    "ocr_text_is_untrusted_data": true,
+    "prompt_execution_forbidden": true,
+    "quarantined": false,
+    "word_count": 19
+  },
+  "order": 6,
+  "product": "DISPATER",
+  "reason": "Verified synthetic invoice OCR via tesseract 5.5.0: id=['INV-2026-0412'], amounts=['18375.25', '725.00'], mean_conf=95.27.",
+  "result_sha256": "9cffdfe13a09b320e8b4d269e9ffcfe4d4d12f1cd41e3f17d9048f60fdfe5ba1",
+  "runtime_budget": {
+    "max_bytes": 4194304,
+    "max_dim_px": 4096,
+    "max_threads": 1,
+    "timeout_s": 10.0
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "ACTIVE_LOCAL",
+  "transitive_licenses": [
+    "tesseract-ocr 5.5.0-1+b1: Apache-2.0",
+    "tesseract-ocr-eng 1:4.1.0-2: Apache-2.0",
+    "libleptonica6 1.84.1-4: BSD-like (Leptonica)",
+    "pillow 13.0.0: MIT-CMU (fixture generator & header check)"
+  ],
+  "upstream_executed": true,
+  "upstream_ref": "https://github.com/tesseract-ocr/tesseract",
+  "upstream_version": "tesseract 5.5.0",
+  "workflow": {
+    "changed": "Matched invoice ID ['INV-2026-0412'] and exact Decimal amounts ['18375.25', '725.00'].",
+    "next": "Independent Claude adversarial review; never ingest customer scans without authorization.",
+    "now": "Tesseract (tesseract 5.5.0) extracted 19 word(s) at mean confidence 95.27.",
+    "proof": "image_sha256=42abaa6530f4e89a...; id_match=True; amounts_match=True",
+    "why": "Low-confidence OCR digits must quarantine rather than trigger silent financial inference."
+  }
+}

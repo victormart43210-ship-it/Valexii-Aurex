@@ -1,0 +1,117 @@
+{
+  "allowed_data": "SYNTHETIC_TOPOLOGY_AND_SELF_REA_STATIC_EDGES",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "NetworkX",
+  "elapsed_ms": 2365.89,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "Shared Intelligence",
+  "id": "networkx",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "Verified local wheel metadata in authorized baseline venv (networkx==3.7).",
+  "license_spdx": "BSD-3-Clause",
+  "limits": [
+    "Bounded to <= 256 nodes, <= 1024 edges, <= 20 cycles.",
+    "Static directed structure only; does not infer dynamic runtime semantics."
+  ],
+  "negative_checks": [
+    {
+      "case": "missing_edge_no_path_explicit",
+      "detail": "Disconnected node Z returns explicit no-path rather than fabricating an edge.",
+      "passed": true,
+      "status": "PASS"
+    },
+    {
+      "case": "cycle_detection_exact",
+      "detail": "Detected cycles=[['C', 'E']].",
+      "passed": true,
+      "status": "PASS"
+    },
+    {
+      "case": "shortest_path_exact",
+      "detail": "Shortest path A->D = ['A', 'B', 'D'].",
+      "passed": true,
+      "status": "PASS"
+    }
+  ],
+  "observed": {
+    "component_count": 2,
+    "components": [
+      [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      [
+        "Z"
+      ]
+    ],
+    "cycles": [
+      [
+        "C",
+        "E"
+      ]
+    ],
+    "cycles_truncated": false,
+    "edge_count": 5,
+    "fixture_mode": "SYNTHETIC_CANONICAL",
+    "isolated_nodes": [
+      "Z"
+    ],
+    "max_in_degree": 2,
+    "max_out_degree": 2,
+    "node_count": 6,
+    "path_state": "PATH_FOUND",
+    "query": {
+      "source": "A",
+      "target": "D"
+    },
+    "self_loops": [],
+    "shortest_path": [
+      "A",
+      "B",
+      "D"
+    ]
+  },
+  "order": 2,
+  "product": "VALEXII",
+  "reason": "Verified directed topology via upstream networkx 3.7: 6 nodes, 5 edges, 1 cycle(s).",
+  "result_sha256": "1aebe26328885e86faab0b18fb4acbdf60863993a2d3f4fa3ba23cb8d719e718",
+  "runtime_budget": {
+    "max_edges": 1024,
+    "max_nodes": 256,
+    "max_threads": 1
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "ACTIVE_LOCAL",
+  "transitive_licenses": [
+    "Python stdlib only (no mandatory runtime deps)"
+  ],
+  "upstream_executed": true,
+  "upstream_ref": "https://github.com/networkx/networkx",
+  "upstream_version": "3.7",
+  "workflow": {
+    "changed": "Components=2, shortest path A->D=['A', 'B', 'D'], cycles=[['C', 'E']].",
+    "next": "Independent Claude adversarial review; wire Self-REA dependency graph projection.",
+    "now": "NetworkX 3.7 verified real directed graph operations (6N/5E).",
+    "proof": "networkx==3.7 (BSD-3-Clause); path_state=PATH_FOUND; isolated=['Z']",
+    "why": "Stable evidence IDs and bounded DiGraph topology prevent fabricated semantic edges."
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "allowed_data": "SYNTHETIC_RESOURCE_ALLOCATION_ONLY",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "HiGHS",
+  "elapsed_ms": 1.92,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "DISPATER Analysis",
+  "id": "highs",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "Core MIT; accepts highspy or SciPy HiGHS backend (name actual runtime).",
+  "license_spdx": "MIT",
+  "limits": [
+    "Neither highspy nor SciPy is installed in authorized offline venv.",
+    "Advisory optimization only; zero execution/scheduling/payment effect."
+  ],
+  "negative_checks": [],
+  "observed": {
+    "checked_backends": [
+      "highspy",
+      "scipy.optimize.linprog(highs)"
+    ]
+  },
+  "order": 5,
+  "product": "DISPATER",
+  "reason": "UPSTREAM_RUNTIME_ABSENT: neither highspy nor scipy.optimize (HiGHS backend) is installed.",
+  "result_sha256": "33035f909015fb76631552fd5694ab1466cb9298ee45b3e34a2a81bf919c8876",
+  "runtime_budget": {
+    "max_threads": 1,
+    "timeout_s": 5.0
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "HOLD",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED (numpy if scipy backend)"
+  ],
+  "upstream_executed": false,
+  "upstream_ref": "https://github.com/ERGO-Code/HiGHS",
+  "upstream_version": "ABSENT",
+  "workflow": {
+    "changed": "UPSTREAM_RUNTIME_ABSENT: neither highspy nor scipy.optimize (HiGHS backend) is installed.",
+    "next": "Install pinned highspy wheel in isolated venv with hash lock; verify feasible & infeasible cases.",
+    "now": "HiGHS evaluated with status HOLD.",
+    "proof": "upstream_executed=False; version=ABSENT",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

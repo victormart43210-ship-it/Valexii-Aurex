@@ -1,0 +1,77 @@
+{
+  "allowed_data": "SYNTHETIC_INTEGER_CENT_RECORDS_ONLY",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "DuckDB",
+  "elapsed_ms": 1415.86,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "DISPATER Analysis",
+  "id": "duckdb",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "Core MIT; extensions require separate provenance & license verification.",
+  "license_spdx": "MIT",
+  "limits": [
+    "Query discrepancy is advisory evidence only, never confirmed recovery."
+  ],
+  "negative_checks": [],
+  "observed": {
+    "confirmed_recovery_usd": "0.00",
+    "discrepancies": [
+      {
+        "billed_cents": 125000,
+        "delta_cents": 5000,
+        "invoice_id": "INV-1001",
+        "verified_cents": 120000
+      },
+      {
+        "billed_cents": 30000,
+        "delta_cents": -2500,
+        "invoice_id": "INV-1003",
+        "verified_cents": 32500
+      }
+    ],
+    "external_access": false,
+    "query_id": "discrepancies_nonzero_v1",
+    "row_count": 3
+  },
+  "order": 3,
+  "product": "DISPATER",
+  "reason": "Executed locked in-memory integer-cent template discrepancies_nonzero_v1 via duckdb 1.5.6.",
+  "result_sha256": "be2c2816f828e24045e3e9f7c6ab72e841e725f6bdd8b95c92114ab49a3df58b",
+  "runtime_budget": {
+    "external_access": false,
+    "max_rows": 10000,
+    "max_threads": 1,
+    "timeout_s": 5.0
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "ACTIVE_LOCAL",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED"
+  ],
+  "upstream_executed": true,
+  "upstream_ref": "https://github.com/duckdb/duckdb",
+  "upstream_version": "1.5.6",
+  "workflow": {
+    "changed": "Executed locked in-memory integer-cent template discrepancies_nonzero_v1 via duckdb 1.5.6.",
+    "next": "Independent Claude adversarial review before mainline integration.",
+    "now": "DuckDB evaluated with status ACTIVE_LOCAL.",
+    "proof": "upstream_executed=True; version=1.5.6",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

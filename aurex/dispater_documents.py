@@ -13,9 +13,19 @@ import re
 import zipfile
 from typing import Any, NoReturn
 
-import openpyxl  # type: ignore[import-untyped]
-import pypdf
-from pypdf.errors import PdfReadError
+try:
+    import openpyxl  # type: ignore[import-untyped]
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only sandbox fallback
+    openpyxl = None  # type: ignore[assignment]
+
+try:
+    import pypdf
+    from pypdf.errors import PdfReadError
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only sandbox fallback
+    pypdf = None  # type: ignore[assignment]
+
+    class PdfReadError(Exception):  # type: ignore[no-redef]
+        """Placeholder when pypdf is not installed."""
 
 from aurex.dispater_ingest import FIELDS, MAX_ROWS, REQUIRED, TABLES, IngestError, _cell
 
@@ -28,8 +38,8 @@ MAX_PAGE_TEXT = 32_000
 MAX_EDGE = 4000
 MAX_PIXELS = 8_000_000
 _DOCTYPE_OR_ENTITY = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
-PDF_PROCESSOR = f"pypdf@{pypdf.__version__}"
-XLSX_PROCESSOR = f"openpyxl@{openpyxl.__version__}"
+PDF_PROCESSOR = f"pypdf@{pypdf.__version__}" if pypdf is not None else "pypdf@NOT_AVAILABLE"
+XLSX_PROCESSOR = f"openpyxl@{openpyxl.__version__}" if openpyxl is not None else "stdlib_ooxml_readonly"
 
 
 def _pages_from_text(text: str, page_number: int, source_sha256: str) -> tuple[str, dict[str, str], list[dict[str, Any]]]:
@@ -71,6 +81,8 @@ def _pages_from_text(text: str, page_number: int, source_sha256: str) -> tuple[s
 
 
 def extract_pdf(raw: bytes, source_sha256: str) -> tuple[dict[str, list[dict[str, str]]], list[dict[str, Any]]]:
+    if pypdf is None:
+        raise IngestError("pypdf runtime unavailable (NOT_AVAILABLE)")
     try:
         reader = pypdf.PdfReader(io.BytesIO(raw))
         if reader.is_encrypted:
@@ -159,6 +171,8 @@ def extract_xlsx(
                     raise IngestError("unsafe XML declarations or encoding are rejected")
     except (zipfile.BadZipFile, UnicodeError) as exc:
         raise IngestError("xlsx is not a readable workbook") from exc
+    if openpyxl is None:
+        raise IngestError("openpyxl runtime unavailable for legacy text-cell xlsx (NOT_AVAILABLE)")
     try:
         workbook = openpyxl.load_workbook(
             io.BytesIO(raw_bytes), read_only=True, data_only=False, keep_vba=False, keep_links=False

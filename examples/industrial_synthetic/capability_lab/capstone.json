@@ -1,0 +1,76 @@
+{
+  "allowed_data": "SYNTHETIC_STATIC_BYTES_ONLY_NEVER_EXECUTE",
+  "allowed_effects": "NONE",
+  "confirmed_recovery_usd": "0.00",
+  "display_name": "Capstone",
+  "elapsed_ms": 0.33,
+  "governance_locks": {
+    "COMPLIANCE_AUTHORITY": "NONE",
+    "CUSTOMER_DATA": "PROHIBITED",
+    "DEPLOYMENT": "NONE",
+    "FINANCIAL_AUTHORITY": "NONE",
+    "GITHUB_PUSH": "NONE",
+    "INDEPENDENT_ACCEPTANCE": "HOLD",
+    "MERGE": "NONE",
+    "MODEL_TRAINING": "NOT_AUTHORIZED",
+    "OWNER_VISUAL_ACCEPTANCE": "HOLD",
+    "PAID_FALLBACK": "OFF",
+    "PERMITTED_EFFECT": "NONE",
+    "PRODUCTION": "HOLD",
+    "STATUS": "ADVISORY_ONLY"
+  },
+  "group": "REA Structural",
+  "id": "capstone",
+  "independent_review": "HOLD",
+  "layer": "audit",
+  "license_notes": "BSD-3-Clause; exact LICENSE.TXT must be checked against installed wheel.",
+  "license_spdx": "BSD-3-Clause",
+  "limits": [
+    "capstone wheel not installed in authorized offline venv.",
+    "Strictly static disassembly; never executes target bytes or emits exploit guidance."
+  ],
+  "negative_checks": [
+    {
+      "case": "unsupported_arch_rejected",
+      "detail": "Upstream capstone runtime absent; Python allowlist restricted to ['arm64', 'x86_64'].",
+      "passed": null,
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "byte_cap_enforced",
+      "detail": "Upstream capstone runtime absent; Python cap enforces <= 4096 bytes.",
+      "passed": null,
+      "status": "NOT_RUN"
+    }
+  ],
+  "observed": {
+    "arch": "x86_64",
+    "binary_executed": false,
+    "byte_length": 5,
+    "truncated": false
+  },
+  "order": 8,
+  "product": "MEDAURUS",
+  "reason": "UPSTREAM_RUNTIME_ABSENT: capstone module not installed; no byte execution performed.",
+  "result_sha256": "197832c77e6717fdee550700c92adfaa621aa890062be16c4b76bb82591c3f46",
+  "runtime_budget": {
+    "max_bytes": 4096,
+    "max_threads": 1,
+    "timeout_s": 5.0
+  },
+  "schema": "valexii.sax_os.capability_result.v1",
+  "status": "HOLD",
+  "transitive_licenses": [
+    "UNKNOWN_UNTIL_INSTALLED"
+  ],
+  "upstream_executed": false,
+  "upstream_ref": "https://github.com/capstone-engine/capstone",
+  "upstream_version": "ABSENT",
+  "workflow": {
+    "changed": "UPSTREAM_RUNTIME_ABSENT: capstone module not installed; no byte execution performed.",
+    "next": "Install pinned capstone wheel in isolated venv with hash lock; verify static-only disassembly without executing bytes.",
+    "now": "Capstone evaluated with status HOLD.",
+    "proof": "upstream_executed=False; version=ABSENT",
+    "why": "Evidence -> Qualification -> Reality -> Authority -> Effect; unavailable never defaults to PASS."
+  }
+}

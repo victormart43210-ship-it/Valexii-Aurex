@@ -604,6 +604,7 @@ def build_sarif_summary(
     *,
     scoped_report: Mapping[str, Any] | None = None,
     browser_observed: bool = False,
+    validate_schema: bool = True,
 ) -> dict[str, Any]:
     """Build bounded read-only SARIF 2.1.0 summary from scoped Self-REA + known holds."""
     scoped = (
@@ -641,13 +642,13 @@ def build_sarif_summary(
             )
         )
     findings = build_findings_from_scoped_self_rea(scoped, extra_findings=extra, source_root=target_root)
-    doc = export_sarif_document(findings, validate_schema=True)
+    doc = export_sarif_document(findings, validate_schema=validate_schema)
     run = doc["runs"][0]
     return {
         "schema": "valexii.imperium.sarif_summary.v1",
         "sarif_version": doc["version"],
         "pinned_schema_sha256": PINNED_SARIF_SCHEMA_SHA256,
-        "schema_validated": True,
+        "schema_validated": bool(validate_schema),
         "result_count": len(run["results"]),
         "observed_count": run["properties"]["observedCount"],
         "inferred_count": run["properties"]["inferredCount"],
@@ -732,7 +733,12 @@ def build_imperium_graph_projection(
         projection_path=otel_projection_path,
         expected_scope_id=otel_scope_id,
     )
-    sarif = build_sarif_summary(target_root, scoped_report=scoped)
+    sarif_validation_status = "VALIDATED"
+    try:
+        sarif = build_sarif_summary(target_root, scoped_report=scoped, validate_schema=True)
+    except ModuleNotFoundError as exc:
+        sarif = build_sarif_summary(target_root, scoped_report=scoped, validate_schema=False)
+        sarif_validation_status = f"UNAVAILABLE_DEPENDENCY_HOLD:{exc.name}"
     assurance = build_assurance_summary()
     # F1: When active admitted business_records are supplied, project THEM directly —
     # never mix legacy Mesa fixture findings into an active business operation!
@@ -1191,6 +1197,7 @@ def build_imperium_graph_projection(
         },
         "sarif_summary": {
             "schema_validated": sarif["schema_validated"],
+            "schema_validation_status": sarif_validation_status,
             "result_count": sarif["result_count"],
             "observed_count": sarif["observed_count"],
             "inferred_count": sarif["inferred_count"],
@@ -11647,3 +11654,164 @@ def build_canada_singapore_bridge(
         "governance_locks": _v45_locks(),
     }
     return {**core, "payload_sha256": _canonical_sha256(core)}
+
+
+# ---------------------------------------------------------------------------
+# V47: Industrial Digital Twin Scene Contract & Disclosure Grammar
+# ---------------------------------------------------------------------------
+
+INDUSTRIAL_SCENE_CONTRACT_SCHEMA = "valexii.surface.industrial_twin_contract.v1"
+
+ENTITY_ONTOLOGY_CLASSES: tuple[str, ...] = (
+    "PHYSICAL_ASSET",
+    "CONCEPTUAL_BUSINESS_ASSEMBLY",
+    "OBSERVED_RELATIONSHIP",
+    "DERIVED_RELATIONSHIP",
+    "HYPOTHESIS",
+    "UNKNOWN",
+)
+
+FINANCIAL_AVAILABILITY_STATES: tuple[str, ...] = (
+    "ZERO_CONFIRMED",
+    "NOT_AVAILABLE",
+    "NOT_CALCULATED",
+    "NOT_AUTHORIZED",
+)
+
+INDUSTRIAL_ASSEMBLY_FAMILIES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "revenue_collections",
+        "owner_label": "Revenue & Collections",
+        "visual_form": "manifold_station",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_100_REVENUE",
+        "overview_visible": True,
+    },
+    {
+        "id": "operations_execution",
+        "owner_label": "Operations & Job Execution",
+        "visual_form": "processing_skid",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_200_OPERATIONS",
+        "overview_visible": True,
+    },
+    {
+        "id": "fleet_equipment",
+        "owner_label": "Fleet & Equipment",
+        "visual_form": "equipment_station",
+        "ontology_class": "PHYSICAL_ASSET",
+        "process_area": "AREA_300_FLEET",
+        "overview_visible": True,
+    },
+    {
+        "id": "expenses_procurement",
+        "owner_label": "Expenses & Procurement",
+        "visual_form": "valve_manifold",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_400_PROCUREMENT",
+        "overview_visible": True,
+    },
+    {
+        "id": "payroll_workforce",
+        "owner_label": "Payroll & Workforce",
+        "visual_form": "crew_control_station",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_500_WORKFORCE",
+        "overview_visible": True,
+    },
+    {
+        "id": "cash_accounts",
+        "owner_label": "Cash & Financial Accounts",
+        "visual_form": "storage_vessel",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_600_TREASURY",
+        "overview_visible": True,
+    },
+    {
+        "id": "records_evidence",
+        "owner_label": "Records & Evidence",
+        "visual_form": "inspection_assembly",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_700_EVIDENCE",
+        "overview_visible": True,
+    },
+    {
+        "id": "risk_assurance",
+        "owner_label": "Risk & Assurance",
+        "visual_form": "safety_interlock_station",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_800_ASSURANCE",
+        "overview_visible": True,
+    },
+    {
+        "id": "business_improvements",
+        "owner_label": "Business Improvements",
+        "visual_form": "modular_expansion_bay",
+        "ontology_class": "CONCEPTUAL_BUSINESS_ASSEMBLY",
+        "process_area": "AREA_900_IMPROVEMENTS",
+        "overview_visible": False,
+    },
+)
+
+
+def build_industrial_scene_contract() -> dict[str, Any]:
+    """Return canonical V47 industrial digital twin contract (zero floats)."""
+    core: dict[str, Any] = {
+        "schema": INDUSTRIAL_SCENE_CONTRACT_SCHEMA,
+        "product": "DISPATER",
+        "layer": "surface",
+        "disclosure_levels": [
+            {
+                "id": "LEVEL_1_BUSINESS_OVERVIEW",
+                "label": "Business Overview",
+                "presentation_tier_only": True,
+                "new_auth_role": False,
+                "max_overview_labels": 8,
+                "hide_python_filenames": True,
+                "hide_technical_hypotheses": True,
+            },
+            {
+                "id": "LEVEL_2_OPERATIONAL_INSPECTION",
+                "label": "Operational Inspection",
+                "presentation_tier_only": True,
+                "new_auth_role": False,
+                "reveal_flows_and_equipment": True,
+            },
+            {
+                "id": "LEVEL_3_ENGINEERING_INSPECTION",
+                "label": "Engineering Inspection",
+                "presentation_tier_only": True,
+                "new_auth_role": False,
+                "expose_self_rea_and_ast": True,
+            },
+        ],
+        "assembly_families": list(INDUSTRIAL_ASSEMBLY_FAMILIES),
+        "ontology_classes": list(ENTITY_ONTOLOGY_CLASSES),
+        "financial_availability_states": list(FINANCIAL_AVAILABILITY_STATES),
+        "flow_channels": ["financial", "operational", "informational", "engineering"],
+        "routing_policy": {
+            "style": "ORTHOGONAL_SHARED_CORRIDORS",
+            "overview_aggregated": True,
+            "animate_without_data": False,
+        },
+        "isa101_muted_palette": {
+            "backdrop_canvas": "#070B12",
+            "structural_steel": "#1E293B",
+            "vessel_hull": "#131C2B",
+            "muted_piping": "#475569",
+            "cyan_process": "#38BDF8",
+            "teal_flow": "#2DD4BF",
+            "exception_amber": "#F59E0B",
+            "exception_critical": "#EF4444",
+        },
+        "governance_locks": {
+            "PRODUCTION": "HOLD",
+            "FINANCIAL_AUTHORITY": "NONE",
+            "COMPLIANCE_AUTHORITY": "NONE",
+            "LIVE_INFERENCE": "HOLD",
+            "MNEMOSYNE_TIER2": "LOCKED",
+            "PERMITTED_EFFECT": "NONE",
+            "CONFIRMED_RECOVERY_USD": "0.00",
+        },
+    }
+    return {**core, "contract_sha256": _canonical_sha256(core)}

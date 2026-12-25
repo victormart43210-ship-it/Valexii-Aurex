@@ -872,8 +872,12 @@ def make_visual_handler(
                         "permitted_effect": "NONE",
                         "live_inference": "HOLD",
                         "mnemosyne_tier2": "LOCKED",
-                        "renderer": "CANVAS2D_ORTHOGRAPHIC",
-                        "threejs_webgl_implemented": False,
+                        "renderer": (
+                            "THREEJS_WEBGL"
+                            if "three.module.min.js" in vendor_allowlist
+                            else "CANVAS2D_ORTHOGRAPHIC"
+                        ),
+                        "threejs_webgl_implemented": "three.module.min.js" in vendor_allowlist,
                         "optional_vendor_js_active": bool(vendor_allowlist),
                         "csp_profile": csp_profile,
                         "datasets": sorted(ALLOWED_DATASETS.keys()),
@@ -1252,7 +1256,7 @@ def make_visual_handler(
                     {
                         "schema": "valexii.surface.visual_scales.v1",
                         "renderer_default": "CANVAS2D_ORTHOGRAPHIC",
-                        "threejs_webgl_implemented": False,
+                        "threejs_webgl_implemented": "three.module.min.js" in vendor_allowlist,
                         "upstream_integrated": bool(vendor_allowlist),
                         "actual_upstream_integrations": sorted(vendor_allowlist.keys()),
                         "optional_hooks_only": [a["id"] for a in asset_matrix if not a["upstream_executing"]],
@@ -1300,7 +1304,13 @@ def make_visual_handler(
                     return
                 from aurex.surface_visual_projection import build_sarif_summary
 
-                self._send_json(200, build_sarif_summary(target_root))
+                try:
+                    summary = build_sarif_summary(target_root, validate_schema=True)
+                    summary["schema_validation_status"] = "VALIDATED"
+                except ModuleNotFoundError as exc:
+                    summary = build_sarif_summary(target_root, validate_schema=False)
+                    summary["schema_validation_status"] = f"UNAVAILABLE_DEPENDENCY_HOLD:{exc.name}"
+                self._send_json(200, summary)
                 return
 
             if route == "/api/imperium/assurance-summary":
@@ -2757,13 +2767,18 @@ def make_visual_handler(
                                 "bytes": len(raw_m),
                                 "status": "LOCAL_VERIFIED_READONLY",
                             }
-                from aurex.surface_visual_projection import build_host_runtime_readiness
+                from aurex.surface_visual_projection import (
+                    build_host_runtime_readiness,
+                    build_industrial_scene_contract,
+                )
 
                 host_runtime_readiness = build_host_runtime_readiness()
+                industrial_contract = build_industrial_scene_contract()
                 self._send_json(
                     200,
                     {
                         "schema": "valexii.surface.canonical_scene_contract.v1",
+                        "industrial_scene_contract": industrial_contract,
                         "renderer_default": "CANVAS2D_ORTHOGRAPHIC",
                         "renderer_profiles": {
                             "CANVAS2D_ORTHOGRAPHIC": "ACTIVE_FALLBACK_DEFAULT",
